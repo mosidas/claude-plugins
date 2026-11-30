@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Iterator
+from typing import Iterator, NamedTuple
 
 ASSIGNMENT = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=(.*)", re.S)
 OPERATOR_CHARS = ";&|()<>\n"
@@ -27,8 +27,8 @@ class Scanner:
     """コマンドを (演算子か, 文字列) の列に読む。引用符と `\\` を外し、`<`・`>` に接した数字(fd)を落とす。
 
     引用符の中の区切り文字と空の引用符は語になる。`$(...)` と `` `...` `` は中身を `substitutions` に読み分け、
-    語には `$`・`` ` `` を含む元の字面を残す。ヒアドキュメントの本文はコマンドとして読まず、区切りの語を
-    引用符で囲んでいなければ本文の `$(...)` と `` `...` `` だけを読む。引用符・置換・ヒアドキュメントが
+    語には `$`・`` ` `` を含む元の字面を残す。ヒアドキュメントの本文はコマンドとして読まず、区切りの語の位置の語に
+    置く。区切りの語を引用符で囲んでいなければ本文の `$(...)` と `` `...` `` だけを読む。引用符・置換・ヒアドキュメントが
     閉じていなければ ValueError を送出する。
     """
 
@@ -44,7 +44,8 @@ class Scanner:
         start = depth = 0
         quoted = False
         pending: str | None = None  # 区切りの語を待つ `<<`・`<<-`
-        heredocs: list[tuple[str, bool, bool]] = []  # 次の改行の後に本文を読む (区切りの語, タブを外すか, 展開するか)
+        # 次の改行の後に本文を読む (区切りの語, タブを外すか, 展開するか, 区切りの語の tokens の添字)
+        heredocs: list[tuple[str, bool, bool, int | None]] = []
         while True:
             ch = text[self.i : self.i + 1]
             if word is None:
@@ -82,10 +83,11 @@ class Scanner:
             else:
                 op = next((o for o in OPERATORS if text.startswith(o, self.i)), ch)
                 if word is not None:
+                    kept = not (op[:1] in ("<", ">") and FD.fullmatch(text[start : self.i]))
                     if pending is not None:
-                        heredocs.append((word, pending == "<<-", not quoted))
+                        heredocs.append((word, pending == "<<-", not quoted, len(tokens) if kept else None))
                         pending = None
-                    if not (op[:1] in ("<", ">") and FD.fullmatch(text[start : self.i])):
+                    if kept:
                         tokens.append((False, word))
                     word = None
                 if not ch:
@@ -106,8 +108,10 @@ class Scanner:
                 if op in HEREDOCS:
                     pending = op
                 elif op == "\n":
-                    for heredoc in heredocs:
-                        self.heredoc(*heredoc)
+                    for delimiter, strip_tabs, expands, index in heredocs:
+                        body = self.heredoc(delimiter, strip_tabs, expands)
+                        if index is not None:
+                            tokens[index] = (False, body)
                     heredocs = []
 
     def double_quoted(self) -> str:
@@ -156,16 +160,17 @@ class Scanner:
         self.substitutions += [tokens, *inner.substitutions]
         return text[start : self.i]
 
-    def heredoc(self, delimiter: str, strip_tabs: bool, expands: bool) -> None:
-        """改行の次から区切りの語だけの行の次まで本文を読み飛ばす。"""
-        text = self.text
+    def heredoc(self, delimiter: str, strip_tabs: bool, expands: bool) -> str:
+        """改行の次から区切りの語だけの行の次まで読み、本文を返す。strip_tabs なら本文の各行の先頭のタブを外す。"""
+        text, start = self.text, self.i
         while self.i < len(text):
             end = text.find("\n", self.i)
             end = len(text) if end < 0 else end
             line = text[self.i : end]
             if (line.lstrip("\t") if strip_tabs else line) == delimiter:
+                body = text[start : self.i]
                 self.i = min(end + 1, len(text))
-                return
+                return re.sub(r"(?m)^\t+", "", body) if strip_tabs else body
             if not expands:
                 self.i = end + 1
                 continue
@@ -180,22 +185,34 @@ class Scanner:
         raise ValueError("ヒアドキュメントの区切りの行が無い")
 
 
-def simple_commands(tokens: list[tuple[bool, str]]) -> Iterator[tuple[list[str], str | None, str]]:
-    """単純コマンドごとに (語, 前の区切り, 後の区切り) を返す。リダイレクトの演算子と対象の語は除く。"""
+class Command(NamedTuple):
+    """単純コマンド。`words` はリダイレクトを除いた語、`redirects` は (演算子, 対象の語) の列で、ヒアドキュメントの
+    対象の語は本文である。`before`・`after` は前と後の区切り(リストの先頭の `before` は None)。"""
+
+    words: list[str]
+    redirects: list[tuple[str, str]]
+    before: str | None
+    after: str
+
+
+def simple_commands(tokens: list[tuple[bool, str]]) -> Iterator[Command]:
+    """単純コマンドを前から順に返す。"""
     words: list[str] = []
+    redirects: list[tuple[str, str]] = []
     before: str | None = None
-    redirect = False
+    redirect: str | None = None
     for is_op, text in [*tokens, (True, "\n")]:
         if not is_op:
-            if redirect:
-                redirect = False
+            if redirect is not None:
+                redirects.append((redirect, text))
+                redirect = None
             else:
                 words.append(text)
         elif text[0] in "<>" or text == "&>":
-            redirect = True
+            redirect = text
         else:
-            yield words, before, text
-            words, before, redirect = [], text, False
+            yield Command(words, redirects, before, text)
+            words, redirects, before, redirect = [], [], text, None
 
 
 def strip_prefix(words: list[str]) -> tuple[list[str], dict[str, str], bool, bool]:

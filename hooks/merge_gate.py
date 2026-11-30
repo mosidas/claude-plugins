@@ -615,8 +615,8 @@ def merge_targets(command: str, cwd: str | None) -> list[Target | Unresolved]:
 def launches(tokens: list[tuple[bool, str]]) -> bool:
     """単純コマンドのどれかが LAUNCHERS で始まれば True。RUNNERS の後ろにオプション(`env -i`・`timeout -s KILL 60`)が
     あれば、オプションの値を読み分けずに残りの語のどれかが LAUNCHERS なら True とする。"""
-    for words, _, _ in sw.simple_commands(tokens):
-        rest, _, _, runner = sw.strip_prefix(words)
+    for command in sw.simple_commands(tokens):
+        rest, _, _, runner = sw.strip_prefix(command.words)
         candidates = rest if runner and rest[:1] and rest[0].startswith("-") else rest[:1]
         if any(os.path.basename(word) in LAUNCHERS for word in candidates):
             return True
@@ -626,8 +626,9 @@ def launches(tokens: list[tuple[bool, str]]) -> bool:
 def list_targets(tokens: list[tuple[bool, str]], cwd: str | None) -> Iterator[Target | Unresolved]:
     """単純コマンドの列の gh pr merge を前から順に返す。"""
     cd_lost = compound = ran_other = tracked_cd = env_lost = False
-    for words, before, after in sw.simple_commands(tokens):
-        words, env, opened, runner = sw.strip_prefix(words)
+    for command in sw.simple_commands(tokens):
+        words, env, opened, runner = sw.strip_prefix(command.words)
+        before, after = command.before, command.after
         compound = compound or opened
         # 代入だけの行と export などは、後ろのマージの環境の GH_REPO などを変えうる
         if not words or words[0] in ENV_COMMANDS:
