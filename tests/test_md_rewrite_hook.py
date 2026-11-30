@@ -18,6 +18,21 @@ GUARD = helpers.REPO_ROOT / "hooks" / "guard_md_rewrite.py"
 
 REPLACE_README = 'from pathlib import Path; p = Path("README.md"); p.write_text(p.read_text().replace("a", "b"))'
 REPLACE_README_LINES = 'from pathlib import Path\np = Path("README.md")\np.write_text(p.read_text().replace("a", "b"))\n'
+# hook が読み込む shell_words.Scanner を、コマンドをメッセージに持つ例外を投げる関数に差し替えてから、
+# hook を __main__ として実行する(hook の main と例外処理をそのまま通す)
+RAISE_IN_SCANNER = """
+import runpy, sys
+from pathlib import Path
+guard = Path(sys.argv[1])
+sys.path.insert(0, str(guard.parent))
+import shell_words
+class HookFault(Exception):
+    pass
+def scanner(command):
+    raise HookFault(command)
+shell_words.Scanner = scanner
+runpy.run_path(str(guard), run_name="__main__")
+"""
 # 止めた行・error.type の行に出てはならないコマンドの中身
 COMMAND_FRAGMENTS = ("s/a/b", "write_text", "README", "replace(", "guide.md", "日本語.md")
 
@@ -350,8 +365,15 @@ class GuardMdRewriteTest(helpers.TempDirTestCase):
     def test_構文が不正なpythonは通してpython_unparsedを書く(self) -> None:
         self.assertUnchecked(self.run_hook("python3 -c 'p.write_text('"), "python_unparsed")
 
-    def test_hookの内部の例外は通して型名を書く(self) -> None:
-        self.assertUnchecked(self.run_raw("[" * 100000), "RecursionError")
+    def test_hookの内部の例外は通して型名を書きメッセージを書かない(self) -> None:
+        payload = {"tool_name": "Bash", "tool_input": {"command": "sed -i 's/a/b/' README.md"}, "cwd": str(self.tmp)}
+        proc = subprocess.run(
+            [sys.executable, "-c", RAISE_IN_SCANNER, str(GUARD)],
+            input=json.dumps(payload),
+            capture_output=True,
+            encoding="utf-8",
+        )
+        self.assertUnchecked(proc, "HookFault")
 
 
 class RegistrationTest(unittest.TestCase):
