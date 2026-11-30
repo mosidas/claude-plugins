@@ -45,6 +45,8 @@ CHECKERS = {
     "perl": ("perl -i", "eEMmIFxd", None),
 }
 FINDERS = {"find", "xargs"}
+# 語(引数のパターン)が列挙するファイルを表すコマンド。find -exec はそれ自身の、xargs は前段の語から .md を探す
+LISTERS = {"find", "ls", "fd"}
 PYTHON = re.compile(r"python[0-9.]*")
 STDIN_CODE = {"<<", "<<-", "<<<"}
 WRITE_MODE = re.compile(r"[wax+]")
@@ -106,6 +108,24 @@ def keyword_mode(call: ast.Call) -> ast.expr | None:
     return next((k.value for k in call.keywords if k.arg == "mode"), None)
 
 
+def lists_files(words: list[str]) -> bool:
+    name = os.path.basename(words[0]) if words else ""
+    return name in LISTERS or (name == "git" and words[1:2] == ["ls-files"])
+
+
+def pairs(target: ast.expr, value: ast.expr) -> list[tuple[ast.expr, ast.expr]]:
+    """代入の左辺と右辺を名前ごとの組に分ける。要素の数が同じタプルかリストどうしなら要素を組にし、
+    それ以外(星付きの要素・関数の戻り値の展開)は左辺のすべての名前を右辺の全体に束縛する。"""
+    if (
+        isinstance(target, (ast.Tuple, ast.List))
+        and isinstance(value, (ast.Tuple, ast.List))
+        and len(target.elts) == len(value.elts)
+        and not any(isinstance(e, ast.Starred) for e in target.elts + value.elts)
+    ):
+        return [pair for t, v in zip(target.elts, value.elts) for pair in pairs(t, v)]
+    return [(target, value)]
+
+
 def writes_md(code: str) -> bool:
     """コードに書き込み先が .md の書き込みの呼び出しがあれば True。読めなければ SyntaxError か ValueError を送出する。"""
     with warnings.catch_warnings():
@@ -115,7 +135,7 @@ def writes_md(code: str) -> bool:
     bindings: list[tuple[ast.AST, ast.AST]] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign):
-            bindings += [(target, node.value) for target in node.targets]
+            bindings += [pair for target in node.targets for pair in pairs(target, node.value)]
         elif isinstance(node, (ast.AnnAssign, ast.AugAssign, ast.NamedExpr)) and node.value is not None:
             bindings.append((node.target, node.value))
         elif isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)):
@@ -155,15 +175,15 @@ def writes_md(code: str) -> bool:
 def rewrite_tool(pipeline: list[sw.Command]) -> str | None:
     """パイプラインが .md を書き換えれば止めた行の道具名を返す。python のコードが読めなければ SyntaxError か
     ValueError を送出する。"""
-    every_word = [word for command in pipeline for word in command.words]
-    for command in pipeline:
-        words = sw.strip_prefix(command.words)[0]
+    stages = [sw.strip_prefix(command.words)[0] for command in pipeline]
+    for i, (command, words) in enumerate(zip(pipeline, stages)):
         name = os.path.basename(words[0]) if words else ""
         if name in FINDERS:
-            start = next((i for i, word in enumerate(words) if os.path.basename(word) in CHECKERS), None)
+            start = next((j for j, word in enumerate(words) if os.path.basename(word) in CHECKERS), None)
             if start is not None:
                 tool, value_chars, long_flag = CHECKERS[os.path.basename(words[start])]
-                if in_place(words[start + 1 :], value_chars, long_flag) and md_target(every_word):
+                lister = stages[i - 1] if name == "xargs" and i else words
+                if in_place(words[start + 1 :], value_chars, long_flag) and lists_files(lister) and md_target(lister):
                     return tool
         elif name in CHECKERS:
             tool, value_chars, long_flag = CHECKERS[name]
@@ -192,8 +212,11 @@ def write_line(message: str) -> None:
 
 # shortcut: 次の形は読まずに通す。スクリプトのファイル・bash -c と sh -c の中・パイプで python に渡したコード・
 #   uv run python -c・引数で渡した .md(sys.argv)・fileinput の inplace と os.replace・リダイレクトと tee・
-#   BSD の sed -I・書き込み先が変数か置換の sed・perl(`for f in *.md; do sed -i ... "$f"`・`sed -i ... $(git ls-files)`)。.md を含む式から作った別の拡張子(with_suffix(".json"))の書き込みと、.md で終わる sed・perl の
-#   スクリプトの語は止める, 取りこぼしか誤検知が起きたらその形を読む
+#   BSD の sed -I・書き込み先が変数か置換の sed・perl(`for f in *.md; do sed -i ... "$f"`・
+#   `sed -i ... $(git ls-files)`)・前段がファイルを列挙するコマンドでない xargs(`grep -l ... | xargs sed -i`)・
+#   ほかの前置き(sudo・env のオプション)・オプションの結合形(python3 -uc)・長いオプションの省略形(sed --in-pla)。
+#   .md を含む式から作った別の拡張子(with_suffix(".json"))の書き込みと、.md で終わる sed・perl のスクリプトの語は
+#   止める, 取りこぼしか誤検知が起きたらその形を読む
 def main() -> int:
     try:
         payload = json.loads(sys.stdin.buffer.read().decode("utf-8"))

@@ -102,6 +102,10 @@ class GuardMdRewriteTest(helpers.TempDirTestCase):
     def test_前置きの後ろのpythonも止める(self) -> None:
         self.assertBlocked(self.run_hook(f"PYTHONUTF8=1 time python3.12 -c '{REPLACE_README}'"), "python")
 
+    def test_タプルへの代入でmdを束縛した名前を書き込みで開けば止める(self) -> None:
+        code = 'src, dst = "out.txt", "README.md"; open(dst, "w")'
+        self.assertBlocked(self.run_hook(f"python3 -c '{code}'"), "python")
+
     # 止める(sed・perl)
 
     def test_GNUのsed_iでmdを書き換えれば止める(self) -> None:
@@ -134,6 +138,14 @@ class GuardMdRewriteTest(helpers.TempDirTestCase):
         ):
             with self.subTest(command=command):
                 self.assertBlocked(self.run_hook(command), "perl -i")
+
+    def test_置換の中のsed_iも止める(self) -> None:
+        for command in (
+            "echo \"$(sed -i 's/a/b/' README.md)\"",
+            "echo `sed -i 's/a/b/' README.md`",
+        ):
+            with self.subTest(command=command):
+                self.assertBlocked(self.run_hook(command), "sed -i")
 
     def test_find_execのsed_iを止める(self) -> None:
         self.assertBlocked(self.run_hook("find . -name '*.md' -exec sed -i 's/a/b/' {} +"), "sed -i")
@@ -197,6 +209,18 @@ class GuardMdRewriteTest(helpers.TempDirTestCase):
         self.assertPassed(self.run_hook(f"python3 -c '{code}'"))
         lines = 'import json\nfrom pathlib import Path\nd = Path("README.md").read_text()\njson.dump(d, open("out.json", "w"))\nPath("out.txt").write_text(d)\n'
         self.assertPassed(self.run_hook(f"python3 - <<'EOF'\n{lines}EOF"))
+
+    def test_タプルへの代入でmdを読んで別のファイルに書くpythonは通す(self) -> None:
+        code = 'src, dst = "README.md", "out.txt"; open(dst, "w").write(open(src).read())'
+        self.assertPassed(self.run_hook(f"python3 -c '{code}'"))
+
+    def test_grepで選んだファイルへのxargsのsed_iはgrepのパターンのmdで止めない(self) -> None:
+        for command in (
+            "grep -rl 'README.md' src | xargs sed -i 's/x/y/'",
+            "grep -rl \"docs/guide.md\" --include='*.py' . | xargs sed -i 's#docs/guide\\.md#docs/handbook.md#g'",
+        ):
+            with self.subTest(command=command):
+                self.assertPassed(self.run_hook(command))
 
     def test_mdを読み取りのモードで開くpythonは通す(self) -> None:
         self.assertPassed(self.run_hook("python3 -c 'print(open(\"README.md\").read())'"))
