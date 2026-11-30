@@ -148,11 +148,19 @@ class GuardMdRewriteTest(helpers.TempDirTestCase):
                 self.assertBlocked(self.run_hook(command), "sed -i")
 
     def test_find_execのsed_iを止める(self) -> None:
-        self.assertBlocked(self.run_hook("find . -name '*.md' -exec sed -i 's/a/b/' {} +"), "sed -i")
+        for command in (
+            "find . -name '*.md' -exec sed -i 's/a/b/' {} +",
+            "find . -name '*.md' -exec sed -i 's/a/b/' {} \\;",
+            "find . -name '*.md' -exec head -1 {} \\; -exec sed -i 's/a/b/' {} \\;",
+        ):
+            with self.subTest(command=command):
+                self.assertBlocked(self.run_hook(command), "sed -i")
 
     def test_xargsのsed_iは上流の列挙するコマンドのmdで止める(self) -> None:
         for command in (
             "git ls-files '*.md' | xargs sed -i 's/a/b/'",
+            "git ls-files ':/*.md' | xargs sed -i 's/a/b/'",
+            "find . -name '*.md' | xargs -n 1 -P 4 sed -i 's/a/b/'",
             "find . -name '*.md' | xargs sed -i 's/a/b/'",
             "find . -name '*.md' | sort | xargs sed -i 's/a/b/'",
             "find . -name '*.md' | grep -v node_modules | xargs sed -i 's/a/b/'",
@@ -232,6 +240,17 @@ class GuardMdRewriteTest(helpers.TempDirTestCase):
             "sed -i 's/x/README.md/' a.py",
             "find . -name '*.md' -exec grep -l x {} +",
             "git ls-files '*.md' | xargs wc -l",
+        ):
+            with self.subTest(command=command):
+                self.assertPassed(self.run_hook(command))
+
+    def test_find_execとxargsで読むだけのsed_perlとほかのコマンドの引数のsed_perlは通す(self) -> None:
+        for command in (
+            "find . -name '*.md' -exec sed -n '1p' {} \\; -print",
+            "find . -name '*.md' -exec perl -ne 'print' {} \\; -print",
+            "find . -name '*.md' -exec sed -n '1p' {} \\; -mtime -1",
+            "find . -name '*.md' -exec grep -l sed -i {} +",
+            "git ls-files '*.md' | xargs grep -n perl -i",
         ):
             with self.subTest(command=command):
                 self.assertPassed(self.run_hook(command))

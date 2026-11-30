@@ -44,7 +44,8 @@ CHECKERS = {
     "sed": ("sed -i", "efl", "--in-place"),
     "perl": ("perl -i", "eEMmIFxd", None),
 }
-FINDERS = {"find", "xargs"}
+FIND_EXECS = {"-exec", "-execdir", "-ok", "-okdir"}
+XARGS_VALUE_CHARS = "InPLsdaE"
 FIND_INCLUDES = {"-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename", "-regex", "-iregex"}
 FIND_NEGATIONS = {"!", "-not"}
 GIT_EXCLUDES = {"-x", "--exclude", "-X", "--exclude-from", "--exclude-per-directory"}
@@ -138,6 +139,40 @@ def lists_md(words: list[str]) -> bool:
     return md_target(listed)
 
 
+def exec_commands(words: list[str]) -> list[list[str]]:
+    """find の `-exec` の類が実行するコマンドの語を区間ごとに返す。区間は `;` か `{}` の直後の `+` の手前で終わる。"""
+    commands = []
+    i = 0
+    while i < len(words):
+        if words[i] not in FIND_EXECS:
+            i += 1
+            continue
+        end = i + 1
+        while end < len(words) and not (words[end] == ";" or (words[end] == "+" and words[end - 1] == "{}")):
+            end += 1
+        commands.append(words[i + 1 : end])
+        i = end + 1
+    return commands
+
+
+def xargs_command(words: list[str]) -> list[str]:
+    """xargs が実行するコマンドの語を返す。xargs のオプションと、値を取る短いオプションの値を読み飛ばす。"""
+    i = 1
+    while i < len(words) and words[i].startswith("-"):
+        word = words[i]
+        i += 1
+        if word == "--":
+            break
+        if word.startswith("--"):
+            continue
+        for j, ch in enumerate(word[1:], 1):
+            if ch in XARGS_VALUE_CHARS:
+                if j == len(word) - 1:
+                    i += 1
+                break
+    return words[i:]
+
+
 def pairs(target: ast.expr, value: ast.expr) -> list[tuple[ast.expr, ast.expr]]:
     """代入の左辺と右辺を名前ごとの組に分ける。要素の数が同じタプルかリストどうしなら要素を組にし、
     それ以外(星付きの要素・関数の戻り値の展開)は左辺のすべての名前を右辺の全体に束縛する。"""
@@ -208,16 +243,16 @@ def rewrite_tool(pipeline: list[sw.Command]) -> str | None:
             if code is not None and writes_md(code):
                 return "python"
             continue
-        start = 0 if name in CHECKERS else None
-        if name in FINDERS:
-            start = next((j for j, word in enumerate(words) if os.path.basename(word) in CHECKERS), None)
-        if start is None:
-            continue
-        tool, value_chars, long_flag = CHECKERS[os.path.basename(words[start])]
-        args = words[start + 1 :]
+        commands = {"find": exec_commands(words), "xargs": [xargs_command(words)]}.get(name, [words])
         listers = {"find": [words], "xargs": stages[:i]}.get(name, [])
-        if in_place(args, value_chars, long_flag) and (md_target(args) or any(lists_md(s) for s in listers)):
-            return tool
+        for run in commands:
+            checker = CHECKERS.get(os.path.basename(run[0])) if run else None
+            if checker is None:
+                continue
+            tool, value_chars, long_flag = checker
+            args = run[1:]
+            if in_place(args, value_chars, long_flag) and (md_target(args) or any(lists_md(s) for s in listers)):
+                return tool
     return None
 
 
@@ -240,13 +275,17 @@ def write_line(message: str) -> None:
 #   BSD の sed -I・書き込み先が変数か置換の sed・perl(`for f in *.md; do sed -i ... "$f"`・
 #   `sed -i ... $(git ls-files)`)・上流の列挙するコマンドの語に .md が無い xargs(`grep -l ... | xargs sed -i`・
 #   `find . -type f | grep '\.md$' | xargs sed -i`)・
-#   fd の拡張子の指定(fd -e md)・git -C dir ls-files・
+#   fd の拡張子の指定と正規表現(fd -e md・`fd '\.md$' | xargs sed -i`)・git -C dir ls-files・
+#   値を別の語に書く xargs の長いオプション(--max-args 1)か、-I・-n・-P・-L・-s・-d・-a・-E 以外の値を取る
+#   xargs の短いオプション(BSD の -J・-R)の後ろの sed・perl・
 #   find の始点でも包含の述語(-name・-path・-regex の類)の値でもない語の .md(オプションの後ろの始点
 #   `find -L README.md`)・.md で終わらない包含の述語の値(`-regex '.*\.md$'`)・
 #   BSD の ls で -I の直後に置いた .md(-I の直後の語は GNU の ls の除外のパターンとして読む)・
 #   ほかの前置き(sudo・env のオプション)・オプションの結合形(python3 -uc)・長いオプションの省略形(sed --in-pla)。
 #   .md を含む式から作った別の拡張子(with_suffix(".json"))の書き込みと、.md で終わる sed・perl のスクリプトの語と、
-#   find の括弧でまとめて否定か -prune した .md(`! \( -name '*.md' \)`)と、fd で除外した .md(`fd -E '*.md'`)は
+#   find の括弧でまとめて否定か -prune した .md(`! \( -name '*.md' \)`)と、括弧の無い `-a -prune`・`-type d -prune`
+#   で除いた .md と、fd で除外した .md(`fd -E '*.md'`)と、上流の列挙の .md を xargs の sed・perl が書き込み先に
+#   受け取らない形(`xargs -I{}` で置換の中だけに使う形・途中の段で名前を変えた形)は
 #   止める, 取りこぼしか誤検知が起きたらその形を読む
 def main() -> int:
     try:
