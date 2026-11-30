@@ -45,10 +45,11 @@ CHECKERS = {
     "perl": ("perl -i", "eEMmIFxd", None),
 }
 FINDERS = {"find", "xargs"}
-LISTERS = {"find", "ls", "fd"}
-NEGATIONS = {"!", "-not"}
-REFERENCE_FILES = {"-newer", "-anewer", "-cnewer", "-samefile"}
-EXCLUDED_PATHSPECS = (":!", ":^", ":(exclude")
+FIND_INCLUDES = {"-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename", "-regex", "-iregex"}
+FIND_NEGATIONS = {"!", "-not"}
+GIT_EXCLUDES = {"-x", "--exclude", "-X", "--exclude-from", "--exclude-per-directory"}
+LS_EXCLUDES = {"-I", "--ignore", "--hide"}
+EXCLUDED_PATHSPEC = re.compile(r":(?:[/!^]*[!^]|\([^)]*\bexclude\b)")
 PYTHON = re.compile(r"python[0-9.]*")
 STDIN_CODE = {"<<", "<<-", "<<<"}
 WRITE_MODE = re.compile(r"[wax+]")
@@ -110,26 +111,30 @@ def keyword_mode(call: ast.Call) -> ast.expr | None:
     return next((k.value for k in call.keywords if k.arg == "mode"), None)
 
 
+def operands(args: list[str], excludes: set[str]) -> list[str]:
+    """args から excludes のオプションの直後の語(オプションの値)を除いて返す。"""
+    return [word for before, word in zip([""] + args, args) if before not in excludes]
+
+
 def lists_md(words: list[str]) -> bool:
-    """words がファイルを列挙するコマンドで、列挙する対象に .md の語があれば True。find の否定(`!`・`-not`)の
-    直後の述語とその値、参照ファイルを取る述語の値、git ls-files の除外のパス指定は対象に数えない。"""
+    """words がファイルを列挙するコマンドで、列挙に含める語に .md があれば True。find は始点(最初の `-`・`!`・`(` より
+    前の語)と包含の述語の値だけを読み、否定(`!`・`-not`)の直後の述語の値と `-prune` の直前の述語の値は数えない。
+    git ls-files と ls は除外のオプションの値を、git ls-files は除外のパス指定も数えない。"""
     name = os.path.basename(words[0]) if words else ""
-    if not (name in LISTERS or (name == "git" and words[1:2] == ["ls-files"])):
+    if name == "find":
+        start = next((i for i, word in enumerate(words) if word.startswith("-") or word in ("!", "(")), len(words))
+        listed = words[1:start]
+        for i in range(start, len(words) - 1):
+            if words[i] in FIND_INCLUDES and words[i - 1] not in FIND_NEGATIONS and words[i + 2 : i + 3] != ["-prune"]:
+                listed.append(words[i + 1])
+    elif name == "git" and words[1:2] == ["ls-files"]:
+        listed = [word for word in operands(words[2:], GIT_EXCLUDES) if not EXCLUDED_PATHSPEC.match(word)]
+    elif name == "ls":
+        listed = operands(words[1:], LS_EXCLUDES)
+    elif name == "fd":
+        listed = words[1:]
+    else:
         return False
-    listed: list[str] = []
-    i = 1
-    while i < len(words):
-        word = words[i]
-        if word in NEGATIONS:
-            i += 2
-            if i < len(words) and not words[i].startswith("-"):
-                i += 1
-        elif word in REFERENCE_FILES:
-            i += 2
-        else:
-            if not word.startswith(EXCLUDED_PATHSPECS):
-                listed.append(word)
-            i += 1
     return md_target(listed)
 
 
@@ -236,9 +241,13 @@ def write_line(message: str) -> None:
 #   `sed -i ... $(git ls-files)`)・上流の列挙するコマンドの語に .md が無い xargs(`grep -l ... | xargs sed -i`・
 #   `find . -type f | grep '\.md$' | xargs sed -i`)・
 #   fd の拡張子の指定(fd -e md)・git -C dir ls-files・
+#   find の始点でも包含の述語(-name・-path・-regex の類)の値でもない語の .md(オプションの後ろの始点
+#   `find -L README.md`)・.md で終わらない包含の述語の値(`-regex '.*\.md$'`)・
+#   BSD の ls で -I の直後に置いた .md(-I の直後の語は GNU の ls の除外のパターンとして読む)・
 #   ほかの前置き(sudo・env のオプション)・オプションの結合形(python3 -uc)・長いオプションの省略形(sed --in-pla)。
 #   .md を含む式から作った別の拡張子(with_suffix(".json"))の書き込みと、.md で終わる sed・perl のスクリプトの語と、
-#   find の括弧で否定した .md(`! \( -name '*.md' \)`)は止める, 取りこぼしか誤検知が起きたらその形を読む
+#   find の括弧でまとめて否定か -prune した .md(`! \( -name '*.md' \)`)と、fd で除外した .md(`fd -E '*.md'`)は
+#   止める, 取りこぼしか誤検知が起きたらその形を読む
 def main() -> int:
     try:
         payload = json.loads(sys.stdin.buffer.read().decode("utf-8"))

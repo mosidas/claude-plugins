@@ -169,6 +169,32 @@ class GuardMdRewriteTest(helpers.TempDirTestCase):
             "find . -not -name 'CHANGELOG.md' -name '*.md' -exec sed -i 's/a/b/' {} +",
             "git ls-files ':!docs/*.md' '*.md' | xargs sed -i 's/a/b/'",
             "find . -newer a.md -name '*.md' -exec sed -i 's/a/b/' {} +",
+            "find . -path ./node_modules -prune -o -name '*.md' -print | xargs sed -i 's/a/b/'",
+            "find . -type f ! -empty -name '*.md' | xargs sed -i 's/a/b/'",
+            "git ls-files -o -x '*.pyc' '*.md' | xargs sed -i 's/a/b/'",
+            "git ls-files ':(glob)**/*.md' | xargs sed -i 's/a/b/'",
+            "ls -I '*.txt' docs/*.md | xargs sed -i 's/a/b/'",
+        ):
+            with self.subTest(command=command):
+                self.assertBlocked(self.run_hook(command), "sed -i")
+
+    def test_findの包含の述語の値のmdは止める(self) -> None:
+        for command in (
+            "find . -iname '*.MD' -print0 | xargs -0 sed -i 's/a/b/'",
+            "find . -path './docs/*.md' -exec sed -i 's/a/b/' {} +",
+            "find . -ipath './docs/*.md' | xargs sed -i 's/a/b/'",
+            "find . -wholename './docs/*.md' | xargs sed -i 's/a/b/'",
+            "find . -iwholename './docs/*.md' | xargs sed -i 's/a/b/'",
+            "find . -regex '.*\\.md' | xargs sed -i 's/a/b/'",
+            "find . -iregex '.*\\.md' -exec sed -i 's/a/b/' {} +",
+        ):
+            with self.subTest(command=command):
+                self.assertBlocked(self.run_hook(command), "sed -i")
+
+    def test_findの始点のmdは止める(self) -> None:
+        for command in (
+            "find README.md docs -type f | xargs sed -i 's/a/b/'",
+            "find docs/guide.md -exec sed -i 's/a/b/' {} +",
         ):
             with self.subTest(command=command):
                 self.assertBlocked(self.run_hook(command), "sed -i")
@@ -254,6 +280,19 @@ class GuardMdRewriteTest(helpers.TempDirTestCase):
             "git ls-files ':!*.md' | xargs sed -i 's/a/b/'",
             "git ls-files ':^*.md' | xargs sed -i 's/a/b/'",
             "git ls-files ':(exclude)*.md' | xargs sed -i 's/a/b/'",
+            "find . -type f ! -empty ! -name '*.md' -exec sed -i 's/a/b/' {} +",
+            "find . -type f ! -empty -not -name '*.md' | xargs sed -i 's/a/b/'",
+            "find docs -name '*.md' -prune -o -type f -print | xargs sed -i 's/a/b/'",
+            "find . -type f -newermm README.md -name '*.py' | xargs sed -i 's/a/b/'",
+            "git ls-files ':(glob,exclude)**/*.md' | xargs sed -i 's/a/b/'",
+            "git ls-files ':/!*.md' | xargs sed -i 's/a/b/'",
+            "git ls-files -o -x '*.md' | xargs sed -i 's/a/b/'",
+            "git ls-files -o --exclude '*.md' | xargs sed -i 's/a/b/'",
+            "git ls-files -o -X ignore.md | xargs sed -i 's/a/b/'",
+            "git ls-files -o --exclude-from ignore.md | xargs sed -i 's/a/b/'",
+            "ls -I '*.md' | xargs sed -i 's/a/b/'",
+            "ls --ignore '*.md' | xargs sed -i 's/a/b/'",
+            "ls --hide '*.md' | xargs sed -i 's/a/b/'",
         ):
             with self.subTest(command=command):
                 self.assertPassed(self.run_hook(command))
