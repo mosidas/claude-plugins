@@ -150,8 +150,28 @@ class GuardMdRewriteTest(helpers.TempDirTestCase):
     def test_find_execのsed_iを止める(self) -> None:
         self.assertBlocked(self.run_hook("find . -name '*.md' -exec sed -i 's/a/b/' {} +"), "sed -i")
 
-    def test_xargsのsed_iはパイプラインの前のmdで止める(self) -> None:
-        self.assertBlocked(self.run_hook("git ls-files '*.md' | xargs sed -i 's/a/b/'"), "sed -i")
+    def test_xargsのsed_iは上流の列挙するコマンドのmdで止める(self) -> None:
+        for command in (
+            "git ls-files '*.md' | xargs sed -i 's/a/b/'",
+            "find . -name '*.md' | xargs sed -i 's/a/b/'",
+            "find . -name '*.md' | sort | xargs sed -i 's/a/b/'",
+            "find . -name '*.md' | grep -v node_modules | xargs sed -i 's/a/b/'",
+        ):
+            with self.subTest(command=command):
+                self.assertBlocked(self.run_hook(command), "sed -i")
+        self.assertBlocked(self.run_hook("ls docs/*.md | xargs perl -pi -e 's/a/b/'"), "perl -i")
+
+    def test_xargsのsed_i自身の引数のmdで止める(self) -> None:
+        self.assertBlocked(self.run_hook("echo foo | xargs -I{} sed -i 's/{}/bar/' README.md"), "sed -i")
+
+    def test_除外と並べて列挙したmdは止める(self) -> None:
+        for command in (
+            "find . -not -name 'CHANGELOG.md' -name '*.md' -exec sed -i 's/a/b/' {} +",
+            "git ls-files ':!docs/*.md' '*.md' | xargs sed -i 's/a/b/'",
+            "find . -newer a.md -name '*.md' -exec sed -i 's/a/b/' {} +",
+        ):
+            with self.subTest(command=command):
+                self.assertBlocked(self.run_hook(command), "sed -i")
 
     def test_markdownの拡張子とglobと大文字の拡張子も止める(self) -> None:
         for command in (
@@ -218,6 +238,22 @@ class GuardMdRewriteTest(helpers.TempDirTestCase):
         for command in (
             "grep -rl 'README.md' src | xargs sed -i 's/x/y/'",
             "grep -rl \"docs/guide.md\" --include='*.py' . | xargs sed -i 's#docs/guide\\.md#docs/handbook.md#g'",
+        ):
+            with self.subTest(command=command):
+                self.assertPassed(self.run_hook(command))
+
+    def test_列挙から除いたmdと比較の基準のmdでは止めない(self) -> None:
+        for command in (
+            "find . -type f ! -name '*.md' -exec sed -i 's/a/b/' {} +",
+            "find . -type f -not -name '*.md' | xargs sed -i 's/a/b/'",
+            "find . -name '*.py' -not -path './docs/*.md' -exec perl -pi -e 's/a/b/' {} +",
+            "find . -name '*.py' -newer README.md | xargs sed -i 's/a/b/'",
+            "find . -name '*.py' -anewer README.md | xargs sed -i 's/a/b/'",
+            "find . -name '*.py' -cnewer README.md | xargs sed -i 's/a/b/'",
+            "find . -name '*.py' -samefile README.md | xargs sed -i 's/a/b/'",
+            "git ls-files ':!*.md' | xargs sed -i 's/a/b/'",
+            "git ls-files ':^*.md' | xargs sed -i 's/a/b/'",
+            "git ls-files ':(exclude)*.md' | xargs sed -i 's/a/b/'",
         ):
             with self.subTest(command=command):
                 self.assertPassed(self.run_hook(command))

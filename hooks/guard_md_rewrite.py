@@ -45,8 +45,10 @@ CHECKERS = {
     "perl": ("perl -i", "eEMmIFxd", None),
 }
 FINDERS = {"find", "xargs"}
-# 語(引数のパターン)が列挙するファイルを表すコマンド。find -exec はそれ自身の、xargs は前段の語から .md を探す
 LISTERS = {"find", "ls", "fd"}
+NEGATIONS = {"!", "-not"}
+REFERENCE_FILES = {"-newer", "-anewer", "-cnewer", "-samefile"}
+EXCLUDED_PATHSPECS = (":!", ":^", ":(exclude")
 PYTHON = re.compile(r"python[0-9.]*")
 STDIN_CODE = {"<<", "<<-", "<<<"}
 WRITE_MODE = re.compile(r"[wax+]")
@@ -108,9 +110,27 @@ def keyword_mode(call: ast.Call) -> ast.expr | None:
     return next((k.value for k in call.keywords if k.arg == "mode"), None)
 
 
-def lists_files(words: list[str]) -> bool:
+def lists_md(words: list[str]) -> bool:
+    """words がファイルを列挙するコマンドで、列挙する対象に .md の語があれば True。find の否定(`!`・`-not`)の
+    直後の述語とその値、参照ファイルを取る述語の値、git ls-files の除外のパス指定は対象に数えない。"""
     name = os.path.basename(words[0]) if words else ""
-    return name in LISTERS or (name == "git" and words[1:2] == ["ls-files"])
+    if not (name in LISTERS or (name == "git" and words[1:2] == ["ls-files"])):
+        return False
+    listed: list[str] = []
+    i = 1
+    while i < len(words):
+        word = words[i]
+        if word in NEGATIONS:
+            i += 2
+            if i < len(words) and not words[i].startswith("-"):
+                i += 1
+        elif word in REFERENCE_FILES:
+            i += 2
+        else:
+            if not word.startswith(EXCLUDED_PATHSPECS):
+                listed.append(word)
+            i += 1
+    return md_target(listed)
 
 
 def pairs(target: ast.expr, value: ast.expr) -> list[tuple[ast.expr, ast.expr]]:
@@ -178,21 +198,21 @@ def rewrite_tool(pipeline: list[sw.Command]) -> str | None:
     stages = [sw.strip_prefix(command.words)[0] for command in pipeline]
     for i, (command, words) in enumerate(zip(pipeline, stages)):
         name = os.path.basename(words[0]) if words else ""
-        if name in FINDERS:
-            start = next((j for j, word in enumerate(words) if os.path.basename(word) in CHECKERS), None)
-            if start is not None:
-                tool, value_chars, long_flag = CHECKERS[os.path.basename(words[start])]
-                lister = stages[i - 1] if name == "xargs" and i else words
-                if in_place(words[start + 1 :], value_chars, long_flag) and lists_files(lister) and md_target(lister):
-                    return tool
-        elif name in CHECKERS:
-            tool, value_chars, long_flag = CHECKERS[name]
-            if in_place(words[1:], value_chars, long_flag) and md_target(words[1:]):
-                return tool
-        elif PYTHON.fullmatch(name):
+        if PYTHON.fullmatch(name):
             code = python_code(words, command.redirects)
             if code is not None and writes_md(code):
                 return "python"
+            continue
+        start = 0 if name in CHECKERS else None
+        if name in FINDERS:
+            start = next((j for j, word in enumerate(words) if os.path.basename(word) in CHECKERS), None)
+        if start is None:
+            continue
+        tool, value_chars, long_flag = CHECKERS[os.path.basename(words[start])]
+        args = words[start + 1 :]
+        listers = {"find": [words], "xargs": stages[:i]}.get(name, [])
+        if in_place(args, value_chars, long_flag) and (md_target(args) or any(lists_md(s) for s in listers)):
+            return tool
     return None
 
 
@@ -213,10 +233,12 @@ def write_line(message: str) -> None:
 # shortcut: 次の形は読まずに通す。スクリプトのファイル・bash -c と sh -c の中・パイプで python に渡したコード・
 #   uv run python -c・引数で渡した .md(sys.argv)・fileinput の inplace と os.replace・リダイレクトと tee・
 #   BSD の sed -I・書き込み先が変数か置換の sed・perl(`for f in *.md; do sed -i ... "$f"`・
-#   `sed -i ... $(git ls-files)`)・前段がファイルを列挙するコマンドでない xargs(`grep -l ... | xargs sed -i`)・
+#   `sed -i ... $(git ls-files)`)・上流の列挙するコマンドの語に .md が無い xargs(`grep -l ... | xargs sed -i`・
+#   `find . -type f | grep '\.md$' | xargs sed -i`)・
+#   fd の拡張子の指定(fd -e md)・git -C dir ls-files・
 #   ほかの前置き(sudo・env のオプション)・オプションの結合形(python3 -uc)・長いオプションの省略形(sed --in-pla)。
-#   .md を含む式から作った別の拡張子(with_suffix(".json"))の書き込みと、.md で終わる sed・perl のスクリプトの語は
-#   止める, 取りこぼしか誤検知が起きたらその形を読む
+#   .md を含む式から作った別の拡張子(with_suffix(".json"))の書き込みと、.md で終わる sed・perl のスクリプトの語と、
+#   find の括弧で否定した .md(`! \( -name '*.md' \)`)は止める, 取りこぼしか誤検知が起きたらその形を読む
 def main() -> int:
     try:
         payload = json.loads(sys.stdin.buffer.read().decode("utf-8"))
