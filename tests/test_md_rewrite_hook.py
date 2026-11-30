@@ -147,11 +147,23 @@ class GuardMdRewriteTest(helpers.TempDirTestCase):
             with self.subTest(command=command):
                 self.assertBlocked(self.run_hook(command), "sed -i")
 
+    def test_gsed_iでmdを書き換えれば止める(self) -> None:
+        for command in (
+            "gsed -i 's/a/b/' README.md",
+            "find . -name '*.md' | xargs gsed -i 's/a/b/'",
+        ):
+            with self.subTest(command=command):
+                self.assertBlocked(self.run_hook(command), "sed -i")
+
     def test_find_execのsed_iを止める(self) -> None:
         for command in (
             "find . -name '*.md' -exec sed -i 's/a/b/' {} +",
             "find . -name '*.md' -exec sed -i 's/a/b/' {} \\;",
             "find . -name '*.md' -exec head -1 {} \\; -exec sed -i 's/a/b/' {} \\;",
+            "find . -name '*.md' -exec echo {} + -exec sed -i 's/a/b/' {} +",
+            "find . -name '*.md' -execdir sed -i 's/a/b/' {} +",
+            "find . -name '*.md' -ok sed -i 's/a/b/' {} \\;",
+            "find . -name '*.md' -okdir sed -i 's/a/b/' {} \\;",
         ):
             with self.subTest(command=command):
                 self.assertBlocked(self.run_hook(command), "sed -i")
@@ -249,6 +261,7 @@ class GuardMdRewriteTest(helpers.TempDirTestCase):
             "find . -name '*.md' -exec sed -n '1p' {} \\; -print",
             "find . -name '*.md' -exec perl -ne 'print' {} \\; -print",
             "find . -name '*.md' -exec sed -n '1p' {} \\; -mtime -1",
+            "find . -name '*.md' -exec sed -n 1p {} + -print",
             "find . -name '*.md' -exec grep -l sed -i {} +",
             "git ls-files '*.md' | xargs grep -n perl -i",
         ):

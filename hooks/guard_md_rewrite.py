@@ -42,6 +42,7 @@ MD_SUFFIXES = tuple(MARKDOWN_SUFFIXES)
 # 道具の名前 → (止めた行の道具名, 値を取る短いオプションの文字, in-place の長いオプション)
 CHECKERS = {
     "sed": ("sed -i", "efl", "--in-place"),
+    "gsed": ("sed -i", "efl", "--in-place"),
     "perl": ("perl -i", "eEMmIFxd", None),
 }
 FIND_EXECS = {"-exec", "-execdir", "-ok", "-okdir"}
@@ -285,7 +286,8 @@ def write_line(message: str) -> None:
 #   .md を含む式から作った別の拡張子(with_suffix(".json"))の書き込みと、.md で終わる sed・perl のスクリプトの語と、
 #   find の括弧でまとめて否定か -prune した .md(`! \( -name '*.md' \)`)と、括弧の無い `-a -prune`・`-type d -prune`
 #   で除いた .md と、fd で除外した .md(`fd -E '*.md'`)と、上流の列挙の .md を xargs の sed・perl が書き込み先に
-#   受け取らない形(`xargs -I{}` で置換の中だけに使う形・途中の段で名前を変えた形)は
+#   受け取らない形(`xargs -I{}` で置換の中だけに使う形・途中の段で名前を変えた形)と、find の `-o` の別の枝で
+#   列挙した .md(`find . -name '*.md' -print -o -name '*.py' -exec sed -i ... {} +`)は
 #   止める, 取りこぼしか誤検知が起きたらその形を読む
 def main() -> int:
     try:
