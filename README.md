@@ -136,16 +136,16 @@ CLI が 3 秒以内に応答しないときと、出力が想定の形でない�
 `guard_md_rewrite.py`(PreToolUse(Bash))は、`.md`・`.markdown`(大文字と小文字を区別しない)を書き換える Bash のコマンドを実行前に止める。`inspect_write.py` の検査は Edit と Write の書き込みにだけ掛かり、コマンドでの書き換えは検査を通らないためである。止めるときは exit 2 を返し、Edit で 1 か所ずつ直すか、直した全文を Write で書くよう 1 行で返す。対象は次の 3 つの形である。
 
 - `sed -i`(`gsed` を含む)と `perl -i` の引数に、`.md`・`.markdown` で終わる語がある。`-i ''`・`-i.bak`・`--in-place`・`-Ei`・`-pi`・`-0pi` の書き方も読む。
-- `find` の `-exec`・`-execdir`・`-ok`・`-okdir` と `xargs` が実行する `sed -i`・`perl -i` が `.md` を受け取る。書き込み先は、sed・perl の引数と、find の始点と `-name`・`-path` などの値と、`xargs` より前の段の `git ls-files`・`ls`・`fd` の引数から探す。
+- `find` の `-exec`・`-execdir`・`-ok`・`-okdir` と `xargs` が実行する `sed -i`・`perl -i` が `.md` を受け取る。書き込み先は、sed・perl の引数と、`-exec` を持つ find の始点と `-name`・`-path` などの値と、`xargs` より前の段の `find`・`git ls-files`・`ls`・`fd` の引数から探す。
 - `python -c` の引数か、標準入力(ヒアドキュメント・here-string)で渡した python のコードが、`.md` に `write_text`・`write_bytes` するか、書き込みのモードで `open` する。コードは ast で読み、実行しない。
 
-python 以外に渡したヒアドキュメントの本文と、引用符の中の字面(コミットメッセージ・`--append-notes` の文)はコマンドとして読まない。次の形も読まずに通す。
+python 以外に渡したヒアドキュメントの本文と、引用符の中の字面(コミットメッセージ・`--append-notes` の文)はコマンドとして読まない。hook を避けるために組んだコマンドは対象の外とし、次の形も読まずに通す。
 
 - スクリプトのファイル(`python3 fix.py README.md`)・`bash -c` と `sh -c` の中・パイプで python に渡したコード・`uv run python -c`
 - リダイレクトと `tee` での書き込み
 - 書き込み先が変数かコマンド置換の sed・perl(`for f in *.md; do sed -i ... "$f"; done`)と、`grep -l` で選んだファイルを受け取る `xargs sed -i`
 
-逆に、`.md` のパスから作った別の拡張子のパスへの書き込み(`Path("a.md").with_suffix(".json").write_text(...)`)と、`sed -i -f fix.md a.py` のように `.md` で終わるスクリプトのファイルを渡す形は、`.md` を書き換えなくても止める。読まない形と誤って止める形をすべて確かめるときは、`hooks/guard_md_rewrite.py` の `shortcut:` のコメントを読む。hook を避けるために組んだコマンドは対象の外とする。
+逆に、`.md` のパスから作った別の拡張子のパスへの書き込み(`Path("a.md").with_suffix(".json").write_text(...)`)と、`sed -i -f fix.md a.py` のように `.md` で終わるスクリプトのファイルを渡す形は、`.md` を書き換えなくても止める。読まない形と誤って止める形をすべて確かめるときは、`hooks/guard_md_rewrite.py` の `shortcut:` のコメントを読む。
 
 hook は検査の設定(`inspection.config.json`)を読まず、`uv` も使わない。そのため、日本語文字の数・除外パターン・文書種別に依らず、すべての `.md`・`.markdown` が対象になる。
 
