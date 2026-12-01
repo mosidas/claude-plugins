@@ -80,7 +80,7 @@ $ claude plugin install dev-skills@mosidas
 $ claude plugin install doc@mosidas
 ```
 
-2 つのプラグインは別々にインストールできる。片方だけをインストールしたときは、スキルはもう片方のスキルを指す参照を読まずに進める。
+2 つのプラグインは別々にインストールできる。パスで指す参照は「有効なら読む」の形にしてあり、doc が無効でもスキルはその参照を読まずに進む。ただし、dev-skills の design-ui・explain・reviewer・gate-reviewer は doc の write-doc と draw-diagram に頼るので、dev-skills を使うときは doc も有効にする。
 
 設定ファイルで宣言してもよい。マーケットプレイスの宣言はユーザー設定(`~/.claude/settings.json`)に書く。ネットワーク上のマーケットプレイスはプロジェクト設定では信頼されないためである。
 
