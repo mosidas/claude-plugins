@@ -53,7 +53,7 @@ description: HTML で配布する説明資料(図・表・切り替えの UI を
 | 規範 | 参照する範囲 | 参照しない範囲 |
 | :-- | :-- | :-- |
 | `../draw-diagram/` | SKILL.md と references の全部(図の判断・工程・`.mmd`・SVG・`render.py`)。`references/svg.md` 8. は接頭辞の規則を参照する | `references/svg.md` 8. の雛形の HTML |
-| design-ui(`dev-skills:design-ui`)。無効なら読まずに進める | 閲読モード(SKILL.md 2.)、スケール(4.)、階層と強調(5.)、構造は情報(6.)、`references/anti-ai.md`、`references/checklist.md` の共通と Web の節、`references/session.md` 3.1・3.2・3.4・3.5 | 操作・説得・体験のモード、`references/text.md`、`references/native.md`、`references/brief.md`、`references/session.md` 3.3 |
+| design-ui(`dev-skills:design-ui`) | 閲読モード(SKILL.md 2.)、スケール(4.)、階層と強調(5.)、構造は情報(6.)、`references/anti-ai.md`、`references/checklist.md` の共通と Web の節、`references/session.md` 3.1・3.2・3.4・3.5 | 操作・説得・体験のモード、`references/text.md`、`references/native.md`、`references/brief.md`、`references/session.md` 3.3 |
 
 - design-ui の `references/text.md` は利用者向けの敬体の文言を定める。資料の本文は write-doc の常体である。
 - 資料の中に画面のモックを載せるときも、モックの作り方は design-ui に従う。
