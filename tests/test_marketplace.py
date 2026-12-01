@@ -15,15 +15,16 @@ import helpers
 PLUGIN_ROOT_VAR = "${CLAUDE_PLUGIN_ROOT}"
 
 
-def plugin_roots() -> list[Path]:
+def plugins() -> list[tuple[str, Path]]:
+    """(プラグインの name, root) をマーケットプレイスの登録から集める。"""
     marketplace = json.loads((helpers.REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
-    return [(helpers.REPO_ROOT / plugin["source"]).resolve() for plugin in marketplace["plugins"]]
+    return [(plugin["name"], (helpers.REPO_ROOT / plugin["source"]).resolve()) for plugin in marketplace["plugins"]]
 
 
 def hook_commands() -> list[tuple[Path, str, str, str, int]]:
     """(プラグインの root, event, matcher, command, timeout) を全プラグインから集める。"""
     commands = []
-    for root in plugin_roots():
+    for _, root in plugins():
         hooks_json = root / "hooks" / "hooks.json"
         if not hooks_json.exists():
             continue
@@ -35,7 +36,9 @@ def hook_commands() -> list[tuple[Path, str, str, str, int]]:
 
 
 def script_path(command: str) -> str:
-    return next(word for word in shlex.split(command) if PLUGIN_ROOT_VAR in word)
+    path = next((word for word in shlex.split(command) if PLUGIN_ROOT_VAR in word), None)
+    assert path is not None, f"hook のコマンド {command!r} が {PLUGIN_ROOT_VAR} の下のスクリプトを指していない"
+    return path
 
 
 class MarketplaceTest(unittest.TestCase):
@@ -63,15 +66,16 @@ class MarketplaceTest(unittest.TestCase):
         self.assertEqual(registered, expected)
 
     def test_全プラグインのスキルとエージェントが分割の前と同じ(self) -> None:
-        roots = plugin_roots()
-        skills = sorted(path.parent.name for root in roots for path in root.glob("skills/*/SKILL.md"))
-        agents = sorted(path.stem for root in roots for path in root.glob("agents/*.md"))
+        skills = sorted(path.parent.name for _, root in plugins() for path in root.glob("skills/*/SKILL.md"))
+        agents = sorted(f"{name}:{path.stem}" for name, root in plugins() for path in root.glob("agents/*.md"))
         self.assertEqual(skills, [
             "build", "design-ui", "develop", "draw-diagram", "explain", "interview",
             "observe", "ponytail", "recover", "respond", "retro", "secure",
             "specify", "verify", "write-doc", "write-message", "write-page", "write-slide",
         ])
-        self.assertEqual(agents, ["gate-reviewer", "implementer", "planner", "reviewer"])
+        self.assertEqual(agents, [
+            "dev-skills:gate-reviewer", "dev-skills:implementer", "dev-skills:planner", "dev-skills:reviewer",
+        ])
 
     def test_hookのコマンドが指すスクリプトがそのプラグインの中にある(self) -> None:
         commands = hook_commands()
