@@ -57,6 +57,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import BinaryIO, Iterator, Literal
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import shell_words as sw  # noqa: E402
+
 GATE_AGENT = "dev-skills:gate-reviewer"
 RECORD_LIMIT = 4 * 1024
 # GitHub の PR 本文の上限 65,536 字 × 1 字 4 バイト
@@ -94,29 +98,17 @@ DIGEST = re.compile(r"[0-9a-f]{64}")
 PR_URL = re.compile(r"(https://[A-Za-z0-9.-]+/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+))/pull/([0-9]+)")
 SELECTOR = re.compile(rf"[0-9]+|{PR_URL.pattern}|[A-Za-z0-9._/-]+")
 REPO_FLAG = re.compile(r"(?:[A-Za-z0-9.-]+/)?[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
-ASSIGNMENT = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=(.*)", re.S)
 MERGE_HINT = re.compile(r"\bgh\b.*\bpr\b.*\bmerge\b")
-OPERATOR_CHARS = ";&|()<>\n"
-SEPARATORS = " \t\r" + OPERATOR_CHARS
-OPERATORS = ("<<<", "<<-", "&&", "||", "|&", "&>", ">>", ">&", "<&", ">|", "<>", "<<")
-HEREDOCS = ("<<", "<<-")
-# 単純コマンドの先頭で剥がす語。OPENERS は複合コマンドを始め、RUNNERS は後ろのコマンドを起動する
-OPENERS = {"{", "if", "while", "until", "for", "case", "select"}
-KEYWORDS = {"!", "then", "do", "else", "elif"}
-# builtin は bash と zsh の、noglob は zsh の前置き
-RUNNERS = {"time", "command", "nohup", "exec", "env", "timeout", "noglob", "builtin"}
 # 渡した文字列・標準入力・引数をコマンドとして走らせる。先頭にあればそのコマンドのマージを読まずに確認を求める
 LAUNCHERS = {
     "sh", "bash", "zsh", "dash", "ksh", "fish", "eval", "source", ".",
     "sudo", "doas", "su", "xargs", "nice", "watch", "parallel",
 }
-DURATION = re.compile(r"[0-9]+(?:\.[0-9]+)?[smhd]?")
 CD = ("cd", "pushd", "popd")
 # gh pr view が照合する PR を変える環境変数。前置きの代入のうちこれだけを照合に渡す
 REPO_ENV = {"GH_REPO", "GH_HOST", "GIT_DIR", "GIT_WORK_TREE"}
 ENV_COMMANDS = {"export", "declare", "typeset", "unset", "local", "readonly"}
 UNTRACKED_PATH = re.compile(r"^-|[$~`]")
-FD = re.compile(r"[0-9]+")
 VALUE_FLAGS = {"--author-email", "--body", "--body-file", "--subject", "--match-head-commit", "--repo"}
 SHORT_VALUE_FLAGS = "AbFtR"
 
@@ -584,181 +576,6 @@ def foreign_host(target: Target) -> bool:
     return any(host is not None and host.lower() != GITHUB for host in hosts)
 
 
-class Scanner:
-    """コマンドを (演算子か, 文字列) の列に読む。引用符と `\\` を外し、`<`・`>` に接した数字(fd)を落とす。
-
-    引用符の中の区切り文字と空の引用符は語になる。`$(...)` と `` `...` `` は中身を `substitutions` に読み分け、
-    語には `$`・`` ` `` を含む元の字面を残す。ヒアドキュメントの本文はコマンドとして読まず、区切りの語を
-    引用符で囲んでいなければ本文の `$(...)` と `` `...` `` だけを読む。引用符・置換・ヒアドキュメントが
-    閉じていなければ ValueError を送出する。
-    """
-
-    def __init__(self, text: str) -> None:
-        self.text, self.i = text, 0
-        self.substitutions: list[list[tuple[bool, str]]] = []
-
-    def words(self, nested: bool = False) -> list[tuple[bool, str]]:
-        """位置 i から読む。nested なら `$(` の中として、対になる `)` の次で止まる。"""
-        text = self.text
-        tokens: list[tuple[bool, str]] = []
-        word: str | None = None
-        start = depth = 0
-        quoted = False
-        pending: str | None = None  # 区切りの語を待つ `<<`・`<<-`
-        heredocs: list[tuple[str, bool, bool]] = []  # 次の改行の後に本文を読む (区切りの語, タブを外すか, 展開するか)
-        while True:
-            ch = text[self.i : self.i + 1]
-            if word is None:
-                start, quoted = self.i, False
-            if ch == "\\":
-                if text[self.i + 1 : self.i + 2] != "\n":
-                    word, quoted = (word or "") + text[self.i + 1 : self.i + 2], True
-                self.i += 2
-            elif ch == "'":
-                end = text.index("'", self.i + 1)
-                word, quoted = (word or "") + text[self.i + 1 : end], True
-                self.i = end + 1
-            elif ch == '"':
-                self.i += 1
-                word, quoted = (word or "") + self.double_quoted(), True
-            elif ch == "`":
-                word = (word or "") + self.backquoted()
-            elif text.startswith("$(", self.i):
-                word = (word or "") + self.substitution()
-            elif text.startswith("$'", self.i):
-                # $'...' の中の `\'` は引用符を閉じない。語には `$` を含む元の字面を残す
-                end = self.i + 2
-                while text[end : end + 1] != "'":
-                    if not text[end : end + 1]:
-                        raise ValueError("引用符が閉じていない")
-                    end += 2 if text[end] == "\\" else 1
-                word, quoted = (word or "") + text[self.i : end + 1], True
-                self.i = end + 1
-            elif ch == "#" and word is None:
-                end = text.find("\n", self.i)
-                self.i = len(text) if end < 0 else end
-            elif ch and ch not in SEPARATORS:
-                word = (word or "") + ch
-                self.i += 1
-            else:
-                op = next((o for o in OPERATORS if text.startswith(o, self.i)), ch)
-                if word is not None:
-                    if pending is not None:
-                        heredocs.append((word, pending == "<<-", not quoted))
-                        pending = None
-                    if not (op[:1] in ("<", ">") and FD.fullmatch(text[start : self.i])):
-                        tokens.append((False, word))
-                    word = None
-                if not ch:
-                    if nested or pending is not None or heredocs:
-                        raise ValueError("置換かヒアドキュメントが閉じていない")
-                    return tokens
-                self.i += len(op)
-                if op in " \t\r":
-                    continue
-                if pending is not None:
-                    raise ValueError("ヒアドキュメントの区切りの語が無い")
-                if nested and op == ")" and depth == 0:
-                    if heredocs:
-                        raise ValueError("ヒアドキュメントが閉じていない")
-                    return tokens
-                depth += {"(": 1, ")": -1}.get(op, 0)
-                tokens.append((True, op))
-                if op in HEREDOCS:
-                    pending = op
-                elif op == "\n":
-                    for heredoc in heredocs:
-                        self.heredoc(*heredoc)
-                    heredocs = []
-
-    def double_quoted(self) -> str:
-        """`"` の次から閉じる `"` の次まで読み、中身を返す。"""
-        text, chars = self.text, []
-        while True:
-            ch = text[self.i : self.i + 1]
-            if not ch:
-                raise ValueError("引用符が閉じていない")
-            if ch == '"':
-                self.i += 1
-                return "".join(chars)
-            if ch == "`":
-                chars.append(self.backquoted())
-            elif text.startswith("$(", self.i):
-                chars.append(self.substitution())
-            elif ch == "\\" and text[self.i + 1 : self.i + 2] in ("\\", '"', "$", "`", "\n"):
-                chars.append(text[self.i + 1].replace("\n", ""))
-                self.i += 2
-            else:
-                chars.append(ch)
-                self.i += 1
-
-    def substitution(self) -> str:
-        """`$(` から対になる `)` の次まで読み、中身を substitutions に足して元の字面を返す。"""
-        start = self.i
-        self.i += 2
-        self.substitutions.append(self.words(nested=True))
-        return self.text[start : self.i]
-
-    def backquoted(self) -> str:
-        """`` ` `` から閉じる `` ` `` の次まで読み、中身を substitutions に足して元の字面を返す。"""
-        text, start, chars = self.text, self.i, []
-        self.i += 1
-        while text[self.i : self.i + 1] != "`":
-            if not text[self.i : self.i + 1]:
-                raise ValueError("バッククォートが閉じていない")
-            # バッククォートの中の `\\` は `$`・`` ` ``・`\\` の前でだけ外れる
-            if text[self.i] == "\\" and text[self.i + 1 : self.i + 2] in ("$", "`", "\\"):
-                self.i += 1
-            chars.append(text[self.i])
-            self.i += 1
-        self.i += 1
-        inner = Scanner("".join(chars))
-        tokens = inner.words()
-        self.substitutions += [tokens, *inner.substitutions]
-        return text[start : self.i]
-
-    def heredoc(self, delimiter: str, strip_tabs: bool, expands: bool) -> None:
-        """改行の次から区切りの語だけの行の次まで本文を読み飛ばす。"""
-        text = self.text
-        while self.i < len(text):
-            end = text.find("\n", self.i)
-            end = len(text) if end < 0 else end
-            line = text[self.i : end]
-            if (line.lstrip("\t") if strip_tabs else line) == delimiter:
-                self.i = min(end + 1, len(text))
-                return
-            if not expands:
-                self.i = end + 1
-                continue
-            while self.i < len(text) and text[self.i] != "\n":
-                if text[self.i] == "`":
-                    self.backquoted()
-                elif text.startswith("$(", self.i):
-                    self.substitution()
-                else:
-                    self.i += 2 if text[self.i] == "\\" else 1
-            self.i += 1
-        raise ValueError("ヒアドキュメントの区切りの行が無い")
-
-
-def simple_commands(tokens: list[tuple[bool, str]]) -> Iterator[tuple[list[str], str | None, str]]:
-    """単純コマンドごとに (語, 前の区切り, 後の区切り) を返す。リダイレクトの演算子と対象の語は除く。"""
-    words: list[str] = []
-    before: str | None = None
-    redirect = False
-    for is_op, text in [*tokens, (True, "\n")]:
-        if not is_op:
-            if redirect:
-                redirect = False
-            else:
-                words.append(text)
-        elif text[0] in "<>" or text == "&>":
-            redirect = True
-        else:
-            yield words, before, text
-            words, before, redirect = [], text, False
-
-
 def cd_dest(words: list[str], cwd: str | None) -> str | None:
     """cd・pushd の行き先の絶対パスを返す。引数が 1 つの実在するディレクトリでなければ None。"""
     if words[0] == "popd" or len(words) != 2 or UNTRACKED_PATH.search(words[1]):
@@ -781,7 +598,7 @@ def cd_dest(words: list[str], cwd: str | None) -> str | None:
 # shortcut: cd は書かれた順に、リストの先頭か追えた cd の後の && で前景のものだけを追う。サブシェル・<(...)・if・ループ・関数が現れた後の cd と、ほかの &&・|| の後の cd は cwd を不明にする, 不明で確認が続いたら制御の流れを読み分ける
 def merge_targets(command: str, cwd: str | None) -> list[Target | Unresolved]:
     """コマンドの gh pr merge を返す。cwd は hook の入力の作業ディレクトリ。"""
-    scanner = Scanner(command)
+    scanner = sw.Scanner(command)
     try:
         tokens = scanner.words()
     except ValueError:
@@ -795,32 +612,11 @@ def merge_targets(command: str, cwd: str | None) -> list[Target | Unresolved]:
     return targets
 
 
-def strip_prefix(words: list[str]) -> tuple[list[str], dict[str, str], bool, bool]:
-    """単純コマンドの前置き(代入・OPENERS・KEYWORDS・RUNNERS)を剥がし、(残りの語, 代入, OPENERS があったか,
-    RUNNERS があったか) を返す。"""
-    env: dict[str, str] = {}
-    opened = runner = False
-    while words:
-        head = words[0]
-        if m := ASSIGNMENT.fullmatch(head):
-            env[m.group(1)] = m.group(2)
-        elif head in OPENERS:
-            opened = True
-        elif (name := os.path.basename(head)) in RUNNERS:
-            runner = True
-            if name == "timeout" and len(words) > 1 and DURATION.fullmatch(words[1]):
-                words = words[1:]
-        elif head not in KEYWORDS:
-            break
-        words = words[1:]
-    return words, env, opened, runner
-
-
 def launches(tokens: list[tuple[bool, str]]) -> bool:
     """単純コマンドのどれかが LAUNCHERS で始まれば True。RUNNERS の後ろにオプション(`env -i`・`timeout -s KILL 60`)が
     あれば、オプションの値を読み分けずに残りの語のどれかが LAUNCHERS なら True とする。"""
-    for words, _, _ in simple_commands(tokens):
-        rest, _, _, runner = strip_prefix(words)
+    for command in sw.simple_commands(tokens):
+        rest, _, _, runner = sw.strip_prefix(command.words)
         candidates = rest if runner and rest[:1] and rest[0].startswith("-") else rest[:1]
         if any(os.path.basename(word) in LAUNCHERS for word in candidates):
             return True
@@ -830,8 +626,9 @@ def launches(tokens: list[tuple[bool, str]]) -> bool:
 def list_targets(tokens: list[tuple[bool, str]], cwd: str | None) -> Iterator[Target | Unresolved]:
     """単純コマンドの列の gh pr merge を前から順に返す。"""
     cd_lost = compound = ran_other = tracked_cd = env_lost = False
-    for words, before, after in simple_commands(tokens):
-        words, env, opened, runner = strip_prefix(words)
+    for command in sw.simple_commands(tokens):
+        words, env, opened, runner = sw.strip_prefix(command.words)
+        before, after = command.before, command.after
         compound = compound or opened
         # 代入だけの行と export などは、後ろのマージの環境の GH_REPO などを変えうる
         if not words or words[0] in ENV_COMMANDS:

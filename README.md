@@ -1,6 +1,6 @@
 # dev-skills
 
-Claude Code のプラグインである。開発作業で使うスキルとサブエージェントを提供し、セッション開始時に respond を、会話の要約の後に In Progress のタスクの Notes を読み直す指示を注入し、日本語 Markdown を書き込むたびに検査し、コミットと PR 本文のセッション URL を拒否し、本人への質問をまとめたフォームを出す前に止める hooks も提供する。gate-reviewer の判定を記録し、`gh pr merge` の前にゲートの記録と照合する hook もある。planner を起動していないセッションの 2 ステップ以上の implementer の起動を止める hook もある。応答の最後の「次:」の行が記号で名付けた案を選ばせるときに完了を止める hook もある。応答に読み手が持たない文脈に頼る語(番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定)があれば、同じターンの続きの応答で直させる hook もある。
+Claude Code のプラグインである。開発作業で使うスキルとサブエージェントを提供し、セッション開始時に respond を、会話の要約の後に In Progress のタスクの Notes を読み直す指示を注入し、日本語 Markdown を書き込むたびに検査し、コミットと PR 本文のセッション URL を拒否し、sed・perl・python のコマンドで .md を書き換える前に止め、本人への質問をまとめたフォームを出す前に止める hooks も提供する。gate-reviewer の判定を記録し、`gh pr merge` の前にゲートの記録と照合する hook もある。planner を起動していないセッションの 2 ステップ以上の implementer の起動を止める hook もある。応答の最後の「次:」の行が記号で名付けた案を選ばせるときに完了を止める hook もある。応答に読み手が持たない文脈に頼る語(番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定)があれば、同じターンの続きの応答で直させる hook もある。
 
 ## 1. 提供するもの
 
@@ -28,6 +28,7 @@ Claude Code のプラグインである。開発作業で使うスキルとサ�
 | `hooks/inject_respond.py` | hook(SessionStart) | セッション開始時に `skills/respond/SKILL.md` の本文を注入する |
 | `hooks/inject_reread_notes.py` | hook(SessionStart の compact) | 会話の要約の後に、In Progress のタスクの一覧と、要約に書かれたタスクの Implementation Notes を読み直す指示を注入する |
 | `hooks/guard_session_url.py` | hook(PreToolUse) | コミットと PR 本文に入るセッション URL を実行前に止める |
+| `hooks/guard_md_rewrite.py` | hook(PreToolUse) | sed・perl・python のコマンドで `.md`・`.markdown` を書き換える操作を実行前に止め、Edit か Write で直すよう返す |
 | `hooks/guard_ask_one_question.py` | hook(PreToolUse) | 本人への質問を 2 問以上まとめた AskUserQuestion を、フォームを出す前に止める |
 | `hooks/inspect_write.py` | hook(PostToolUse) | 日本語 Markdown の書き込み直後に `lint.py` を実行し、検出があれば書き直しを促す警告を、見出しが 10 を超える文書では推敲の分担の通知を返す(通知は同じファイルに対して状態ファイルが削除されるまで初回だけ出す。Stop は重大カテゴリの検出が残っていない完了のときに状態ファイルを削除するので、通常は 1 回の応答につき初回だけになる。検出が残ったままブロックの上限に達すると、重大カテゴリの検出がすべて解消された完了(状態ファイルの削除)まで再び出ない) |
 | `hooks/inspect_stop.py` | hook(Stop) | セッション完了時に再検査し、重大カテゴリの検出が残るあいだ完了を差し戻す |
@@ -41,6 +42,7 @@ Claude Code のプラグインである。開発作業で使うスキルとサ�
 - セッション開始
 - 会話の要約の後
 - `git commit`・`gh pr create`・`gh pr edit`・`gh pr merge` の実行前
+- sed・perl・python で .md を書き換えるコマンドの実行前
 - AskUserQuestion の実行前
 - planner の起動
 - implementer の起動の前
@@ -104,6 +106,7 @@ hooks はセッション開始時に読み込まれるため、有効化した�
 | SessionStart(すべての source) | セッション開始時 | `skills/respond/SKILL.md` の本文を frontmatter を除いて注入する |
 | SessionStart(compact) | 会話の要約の後 | In Progress のタスクの一覧と、要約に書かれたタスクの Implementation Notes を読んで再開点を決めてから続ける指示を注入する |
 | PreToolUse(Bash) | `git commit`・`gh pr create`・`gh pr edit` の実行前 | セッション URL か `Claude-Session:` の行があれば exit 2 で止め、理由を 1 行で返す |
+| PreToolUse(Bash) | sed・perl・python で `.md`・`.markdown` を書き換えるコマンドの実行前 | exit 2 で止め、前後の文を読んで Edit で 1 か所ずつ直すか、直した全文を Write で書くよう 1 行で返す |
 | PreToolUse(Bash) | `gh pr merge` の実行前 | PR の head と本文を gate-reviewer の判定の記録と照合する。記録どおりなら何も返さずに通し、ゲートの後に本文を変えたかコミットを追加したなら deny し、記録が無いか照合できなければ本人の確認(ask)を求める |
 | PreToolUse(AskUserQuestion) | AskUserQuestion の実行前 | `questions` が 2 問以上なら deny し、1 問ずつ聞くよう理由を返す |
 | PreToolUse(Agent) | implementer(`dev-skills:implementer`)の起動の前 | そのセッションで planner を起動しておらず、プロンプトの計画のステップ数が 2 以上なら deny し、planner の起動・`planner の計画:` の行・1 ステップの変更なら `ステップ 1/1` の行を求める理由を返す |
@@ -129,6 +132,24 @@ CLI が 3 秒以内に応答しないときと、出力が想定の形でない�
 `guard_session_url.py`(PreToolUse(Bash))の対象は、`git commit`(`git -C <path> commit` を含む)・`gh pr create`・`gh pr edit` を含む Bash のコマンドである。`claude.ai/code/session_` の URL と `Claude-Session:` の行(大文字と小文字を区別しない)を、コマンド文字列全体と、`-F`・`--file`・`--body-file` で渡した本文ファイルから探す。相対パスは `cwd` から解決し、`-` は読まない。`Co-Authored-By` と `Generated with` の行は止めない。再利用するメッセージ(`--amend --no-edit`・`-C <commit>`)と、中身がコマンド文字列に現れない `--body "$(cat body.md)"`・`-m "$(cat msg.txt)"` は検査しない。
 
 `guard_session_url.py` は、対象と判定したコマンドを、本文が読めないときや検査に失敗したときも止める(fail-closed)。同じコマンドで作ったファイルや `cd` のあとの相対パスも止まるため、先に作って絶対パスで渡す。標準入力の JSON は、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らず UTF-8 として読む。
+
+`guard_md_rewrite.py`(PreToolUse(Bash))は、`.md`・`.markdown`(大文字と小文字を区別しない)を書き換える Bash のコマンドを実行前に止める。`inspect_write.py` の検査は Edit と Write の書き込みにだけ掛かり、コマンドでの書き換えは検査を通らないためである。止めるときは exit 2 を返し、Edit で 1 か所ずつ直すか、直した全文を Write で書くよう 1 行で返す。対象は次の 3 つの形である。
+
+- `sed -i`(`gsed` を含む)と `perl -i` の引数に、`.md`・`.markdown` で終わる語がある。`-i ''`・`-i.bak`・`--in-place`・`-Ei`・`-pi`・`-0pi` の書き方も読む。
+- `find` の `-exec`・`-execdir`・`-ok`・`-okdir` と `xargs` が実行する `sed -i`・`perl -i` が `.md` を受け取る。書き込み先は、sed・perl の引数と、`-exec` を持つ find の始点と `-name`・`-path` などの値と、`xargs` より前の段の `find`・`git ls-files`・`ls`・`fd` の引数から探す。
+- `python -c` の引数か、標準入力(ヒアドキュメント・here-string)で渡した python のコードが、`.md` に `write_text`・`write_bytes` するか、書き込みのモードで `open` する。コードは ast で読み、実行しない。
+
+python 以外に渡したヒアドキュメントの本文と、引用符の中の字面(コミットメッセージ・`--append-notes` の文)はコマンドとして読まない。hook を避けるために組んだコマンドは対象の外とし、次の形も読まずに通す。
+
+- スクリプトのファイル(`python3 fix.py README.md`)・`bash -c` と `sh -c` の中・パイプで python に渡したコード・`uv run python -c`
+- リダイレクトと `tee` での書き込み
+- 書き込み先が変数かコマンド置換の sed・perl(`for f in *.md; do sed -i ... "$f"; done`)と、`grep -l` で選んだファイルを受け取る `xargs sed -i`
+
+逆に、`.md` のパスから作った別の拡張子のパスへの書き込み(`Path("a.md").with_suffix(".json").write_text(...)`)と、`sed -i -f fix.md a.py` のように `.md` で終わるスクリプトのファイルを渡す形は、`.md` を書き換えなくても止める。読まない形と誤って止める形をすべて確かめるときは、`hooks/guard_md_rewrite.py` の `shortcut:` のコメントを読む。
+
+hook は検査の設定(`inspection.config.json`)を読まず、`uv` も使わない。そのため、日本語文字の数・除外パターン・文書種別に依らず、すべての `.md`・`.markdown` が対象になる。
+
+閉じない引用符のシェル・構文エラーの python・hook の想定外の例外のように検査できない入力は、止めずに通し(fail-open)、`error.type=<種類>`(`shell_unparsed`・`python_unparsed`・例外の型名)の 1 行を標準エラーに書く。この hook は直し方の誘導であって安全の境界ではなく、誤って止める費用のほうが高いためである。構文エラーの python は python 自身も実行しない。止めた行と `error.type` の行にはコマンドの中身を書かない。標準入力の JSON は、環境の符号化に依らず UTF-8 として読み、読めなければ何も書かずに通す。
 
 PreToolUse(AskUserQuestion)は、止めた直後に同じ内容で呼び直した 1 回だけを通す。ほかのプラグインの手順が複数の問いを 1 回で聞くと定めている場合のためである。止めた内容を一時ディレクトリに記録できないときや、記録を消せないときは、呼び直しも止める。入力を読めないときは止めずに通す。
 
