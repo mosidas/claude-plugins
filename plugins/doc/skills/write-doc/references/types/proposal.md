@@ -19,7 +19,7 @@
 7. 費用と期間
 8. 決めてほしいこと
 
-PRD は specify の雛形 `../../../specify/references/prd.md` の節に従い、本ファイルに雛形を写さない。
+PRD は、specify(`dev-skills:specify`)が有効なら、その雛形 `specify/references/prd.md` の節に従う。無効なら雛形を読まずに書く。本ファイルに雛形を写さない。
 
 ## 3. 足す規則
 

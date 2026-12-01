@@ -7,6 +7,7 @@ Python 3 標準ライブラリのみを使用する。
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import sys
@@ -75,6 +76,17 @@ class HookProcessTest(helpers.TempDirTestCase):
         proc = self.run_hook(script)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout, "")
+
+
+class RegistrationTest(unittest.TestCase):
+    def test_SessionStartのmatcherの無い要素にinject_respondを登録する(self) -> None:
+        hooks = json.loads((HOOKS / "hooks.json").read_text(encoding="utf-8"))["hooks"]
+        unmatched = [entry for entry in hooks["SessionStart"] if "matcher" not in entry]
+        self.assertEqual(len(unmatched), 1, unmatched)
+        self.assertEqual(
+            [hook["command"] for hook in unmatched[0]["hooks"]],
+            ['python3 "${CLAUDE_PLUGIN_ROOT}/hooks/inject_respond.py"'],
+        )
 
 
 if __name__ == "__main__":

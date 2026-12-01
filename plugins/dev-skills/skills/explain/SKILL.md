@@ -64,7 +64,7 @@ description: コードを変えずに読み取りだけで調べて答える手�
 6. 図は主体・コンポーネントが 3 つ以上あるとき draw-diagram 1.(図を描くかどうかの判断)の図の列に従う。1 つの単純な点に図は不要である。
 7. 経緯の確信度の語は書き換えない。確信度のラベルは所見であり文体ではないためである。ほかの部分は説明のために言い換えてよい。
 
-文体は respond と write-doc の言語の束(`../write-doc/references/sentence.md`・`../write-doc/references/paragraph.md`)に従う。
+文体は respond と write-doc(`doc:write-doc`)の言語の束(write-doc の `references/sentence.md`・`references/paragraph.md`)に従う。write-doc が無効なら読まずに進める。
 
 ## 5. 他スキルとの関係
 
@@ -73,7 +73,7 @@ description: コードを変えずに読み取りだけで調べて答える手�
 - develop 11.(再開する): 1 つのタスクを中断した箇所から続ける手順である。複数のタスクと会話をまたいで文脈を組み直すときは本スキルの再開の問いを使う。
 - develop の `references/blast-radius.md`: 変更の影響を点検する手順である。本スキルは変更を伴わない問いに答える。
 - respond: 再開の問いの状態タグは respond 3.4(状態を毎回書き直す)に従う。経緯の確信度の推定と推測は respond 3.5(事実と見立てを分ける)と同じ語を使う。
-- write-doc: 確信度のラベル(【要確認】・推定)は `../write-doc/references/sentence.md` 4. と同じ語を使う。
+- write-doc: 確信度のラベル(【要確認】・推定)は、write-doc が有効なら、その `references/sentence.md` 4. と同じ語を使う。
 - draw-diagram: 図の列の規則は draw-diagram 1. にある。本スキルは引くだけである。
 - retro: 会話の記録の置き場の slug の求め方は retro 3.(集める)の memory の段落と同じである。
 

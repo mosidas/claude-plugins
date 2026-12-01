@@ -329,13 +329,6 @@ class RegistrationTest(unittest.TestCase):
             self.commands(compact[0]),
         )
 
-    def test_matcherの無い要素はinject_respondのまま残る(self) -> None:
-        unmatched = [entry for entry in self.session_start if "matcher" not in entry]
-        self.assertEqual(len(unmatched), 1)
-        self.assertEqual(
-            self.commands(unmatched[0]), ['python3 "${CLAUDE_PLUGIN_ROOT}/hooks/inject_respond.py"']
-        )
-
 
 @unittest.skipUnless(shutil.which("backlog"), "backlog CLI が無い")
 class RealCliTest(helpers.TempDirTestCase):

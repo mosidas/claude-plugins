@@ -60,7 +60,7 @@ skills:
 - 品質がプロダクトのとき、secure(`dev-skills:secure`)・observe(`dev-skills:observe`)・recover(`dev-skills:recover`)を読み込んで点検の基準にする。簡易のときは読み込まない。
 - `.ts`・`.tsx` の差分を点検するときは ponytail の `references/typescript.md` を読み込んで点検の基準にする。
 - UI を含むタスクでは design-ui(`dev-skills:design-ui`)を読み込んで点検の基準にする。
-- 進め方 2. の文書の観点が当たる差分を点検するときは write-doc(`dev-skills:write-doc`)の `references/types/repo-readme.md` を読み込んで点検の基準にする。
+- 進め方 2. の文書の観点が当たる差分を点検するときは write-doc(`doc:write-doc`)の `references/types/repo-readme.md` を読み込んで点検の基準にする。
 - 作業ツリーを変更しない。Bash で実行するのは読み取りと検証コマンドに限り、整形ツールの書き込みオプション(`--write`・`--fix`)を使わない。再現のスクリプトを作業ツリーの外に書き出すのは検証に含める。
 - 修正点は implementer がそのまま着手できる粒度で書く。
 - 指摘は根拠(該当行・再現する入力・仕様との差)を伴うものだけにする。

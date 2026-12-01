@@ -382,9 +382,9 @@ class CliTest(helpers.TempDirTestCase):
         proc = helpers.run_script(SCRIPT, examples / "cache-read.mmd", examples / "cache-read.svg")
         self.assertEqual(proc.returncode, 0, proc.stderr)
 
-    def test_buildの収録例のflowはexit_0になる(self) -> None:
-        refs = helpers.PLUGIN_ROOT / "skills" / "build" / "references"
-        proc = helpers.run_script(SCRIPT, refs / "flow.mmd", refs / "flow.svg")
+    def test_収録例のflowはexit_0になる(self) -> None:
+        examples = helpers.PLUGIN_ROOT / "skills" / "draw-diagram" / "references" / "examples"
+        proc = helpers.run_script(SCRIPT, examples / "flow.mmd", examples / "flow.svg")
         self.assertEqual(proc.returncode, 0, proc.stderr)
 
 

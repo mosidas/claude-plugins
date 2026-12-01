@@ -50,4 +50,4 @@ description: 着手の前に本人から「何を作るか」「誰に何を判�
 
 - specify 2.(聞く)が PRD を書く前に使う。終了条件は specify 4.(確かめて終える)にあり書き先は PRD の各節である。
 - develop 2.(要件を確かめる)が使う。本人が「詰めて」と言ったときと完了条件の確かめ方を統括が補えないときである。答えは要件の 4 行と Implementation Notes の決定事項に書く。
-- write-doc の `../write-doc/references/process.md` 2. が使う。brief を既定値で埋められないときと本人が「詰めて」と言ったときである。答えは brief と節の表(`../write-doc/references/paragraph.md` 3.)に書く。
+- write-doc(`doc:write-doc`)の `references/process.md` 2. が使う。brief を既定値で埋められないときと本人が「詰めて」と言ったときである。答えは brief と節の表(write-doc の `references/paragraph.md` 3.)に書く。

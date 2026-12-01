@@ -86,6 +86,25 @@ class MarketplaceTest(unittest.TestCase):
                 self.assertTrue(path.is_file(), f"{path} が無い")
                 self.assertTrue(path.is_relative_to(root), f"{path} が {root} の外にある")
 
+    def test_docのプラグインが文書の6スキルと7つのhookを持つ(self) -> None:
+        (root,) = [root for name, root in plugins() if name == "doc"]
+        skills = sorted(path.parent.name for path in root.glob("skills/*/SKILL.md"))
+        scripts = sorted(Path(script_path(command)).name for hook_root, _, _, command, _ in hook_commands() if hook_root == root)
+        self.assertEqual(skills, ["draw-diagram", "respond", "write-doc", "write-message", "write-page", "write-slide"])
+        self.assertEqual(scripts, [
+            "guard_ask_one_question.py", "guard_md_rewrite.py", "guard_next_line.py", "guard_reader_context.py",
+            "inject_respond.py", "inspect_stop.py", "inspect_write.py",
+        ])
+
+    def test_respondを注入するのはdocのプラグインだけ(self) -> None:
+        names = {root: name for name, root in plugins()}
+        injecting = sorted(
+            names[root]
+            for root, event, _, command, _ in hook_commands()
+            if event == "SessionStart" and Path(script_path(command)).name == "inject_respond.py"
+        )
+        self.assertEqual(injecting, ["doc"])
+
 
 if __name__ == "__main__":
     unittest.main()

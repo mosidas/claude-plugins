@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unittest
 from pathlib import Path
 from unittest import mock
 
@@ -1258,3 +1259,13 @@ class TestRunEnvironmentTest(MergeGateCase):
         self.assertEqual(git(origin, "rev-parse", "main"), self.head, "一時の bare リポジトリへ push した")
         self.assertTrue(self.record_path().exists(), "hook は一時のリポジトリの head を記録した")
         self.assertEqual(self.snapshot(), self.before, "GIT_DIR のリポジトリの config・HEAD・ref は変わらない")
+
+
+class RegistrationTest(unittest.TestCase):
+    def test_PreToolUseのBashにguard_session_urlと並べて登録する(self) -> None:
+        hooks = json.loads((helpers.PLUGIN_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
+        entries = [entry for entry in hooks["PreToolUse"] if entry.get("matcher") == "Bash"]
+        self.assertEqual(len(entries), 1, entries)
+        commands = [hook["command"] for hook in entries[0]["hooks"]]
+        self.assertIn('python3 "${CLAUDE_PLUGIN_ROOT}/hooks/guard_session_url.py"', commands)
+        self.assertIn('python3 "${CLAUDE_PLUGIN_ROOT}/hooks/merge_gate.py"', commands)

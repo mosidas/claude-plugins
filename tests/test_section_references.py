@@ -140,6 +140,16 @@ class 実リポジトリ(TempDirTestCase):
             any("`" in p for p in missing),
             "ファイルの形の参照を拾えていない(拾えないと上の実リポジトリのテストが素通りする)",
         )
+        skills = {plugin: {p.name for p in (self.tmp / "plugins" / plugin / "skills").iterdir()} for plugin in ("dev-skills", "doc")}
+        for source, target in (("dev-skills", "doc"), ("doc", "dev-skills")):
+            self.assertTrue(
+                any(p.startswith(f"plugins/{source}/") and p.split(": ", 1)[1].split(" ")[0] in skills[target] for p in missing),
+                f"{source} のファイルから {target} のスキルの節を指す参照を拾えていない",
+            )
+        self.assertTrue(
+            any(re.search(r": `skills/[^`]+` [\d.]+ の節が無い$", p) for p in missing),
+            "プラグインのルートからのパスで節を指す参照を拾えていない",
+        )
 
 
 class 検査関数(TempDirTestCase):

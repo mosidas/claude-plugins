@@ -82,7 +82,7 @@ description: タスクで受けた本人の指摘とレビューの指摘から�
 ### 5.1 判定に使う規範のバージョン
 
 - 現行のバージョンには、指摘を受けて後から追加した規則が含まれることがある。そのため、指摘の時点で使われていたバージョンで判定する。
-- 使われたバージョンは `~/.claude/plugins/cache/<marketplace>/dev-skills/<version>/` に残る。指摘の日時に有効だったバージョンのディレクトリを読む。各バージョンの導入日時は `ls -lt ~/.claude/plugins/cache/<marketplace>/dev-skills/` で見分ける。更新日時が同じバージョンが並んで見分けられないときは、次の git の手順で特定する。
+- 使われたバージョンは `~/.claude/plugins/cache/<marketplace>/dev-skills/<version>/` に残る。doc のスキル(write-doc・write-slide・write-message・write-page・draw-diagram・respond)は `~/.claude/plugins/cache/<marketplace>/doc/<version>/` に残る。指摘の日時に有効だったバージョンのディレクトリを読む。各バージョンの導入日時は `ls -lt ~/.claude/plugins/cache/<marketplace>/dev-skills/` で見分ける。更新日時が同じバージョンが並んで見分けられないときは、次の git の手順で特定する。
 - バージョンが分からないときは、指摘の日時より前のコミットを特定し、その時点のファイルを読む。
 
   ```sh

@@ -83,10 +83,10 @@
 撮影には draw-diagram の `render.py` の `screenshot()` を使う。次のコマンドで撮る。ウィンドウの幅は、iframe の幅と間隔の和(1686)以上にする。ウィンドウの高さは、iframe の高さと同じにする。frames-dark.html は、出力の名前を `round-<n>-dark.png` にして同じコマンドで撮る。
 
 ```sh
-CHROME_BIN="$(command -v google-chrome || command -v chromium || echo '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')" python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from render import screenshot; sys.exit("\n".join(screenshot(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]))) or None)' <design-ui のディレクトリ>/../draw-diagram/scripts <出力先>/frames.html <出力先>/round-<n>-light.png 1700 <高さ>
+CHROME_BIN="$(command -v google-chrome || command -v chromium || echo '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')" python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from render import screenshot; sys.exit("\n".join(screenshot(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]))) or None)' <draw-diagram のディレクトリ>/scripts <出力先>/frames.html <出力先>/round-<n>-light.png 1700 <高さ>
 ```
 
-- `<design-ui のディレクトリ>` は、design-ui の SKILL.md があるディレクトリである。
+- `<draw-diagram のディレクトリ>` は、draw-diagram(`doc:draw-diagram`)を読み込んだときの Base directory である。doc が無効なら撮影を省き、HTML のパスを本人に示す。
 - 撮れたら終了コードは 0 になる。撮れなかったら、終了コード 1 と理由を標準エラー出力に出す。
 - Claude Code のサンドボックス内では Chrome が起動できないため、サンドボックス外で実行する。
 - PNG の下端で状態が切れていたら、高さを上げて撮り直す。

@@ -8,8 +8,14 @@
   "plugins": [
     {
       "name": "dev-skills",
-      "description": "開発作業のスキル集(実装タスクの手順 develop、着想から対話で PRD を書く手順 specify、着手前に 1 問ずつ聞き出す手順 interview、タスクを順に回す外側のループ build、指摘からのふりかえりの手順 retro、読み取りだけの調査の手順 explain、検証の手引きの生成と保守の手順 verify、サブエージェント、コードを最小に保つ規範 ponytail、プロダクト品質のセキュリティ規範 secure・オブザーバビリティ規範 observe・失敗時の挙動の規範 recover、日本語の技術文書の作成規範 write-doc、スライド構成 write-slide、短いメッセージを敬語で書く規範 write-message、応答の形の規範 respond、作図の規範 draw-diagram、UI 設計規範と UI モックの作成 design-ui、HTML の説明資料の規範 write-page)と検査・注入・会話の要約の後の In Progress のタスクの読み直しの注入・セッション URL 拒否・質問をまとめた AskUserQuestion の拒否・gate-reviewer の判定の記録・`gh pr merge` の前のゲートの記録の照合・planner を起動していないセッションの 2 ステップ以上の implementer の起動の拒否・応答の「次:」の行の記号の案の検出の hooks。",
+      "description": "開発作業のスキル集(実装タスクの手順 develop、着想から対話で PRD を書く手順 specify、着手前に 1 問ずつ聞き出す手順 interview、タスクを順に回す外側のループ build、指摘からのふりかえりの手順 retro、読み取りだけの調査の手順 explain、検証の手引きの生成と保守の手順 verify、サブエージェント、コードを最小に保つ規範 ponytail、プロダクト品質のセキュリティ規範 secure・オブザーバビリティ規範 observe・失敗時の挙動の規範 recover、UI 設計規範と UI モックの作成 design-ui)と会話の要約の後の In Progress のタスクの読み直しの注入・セッション URL 拒否・gate-reviewer の判定の記録・`gh pr merge` の前のゲートの記録の照合・planner を起動していないセッションの 2 ステップ以上の implementer の起動の拒否の hooks。",
       "source": "./plugins/dev-skills",
+      "category": "productivity"
+    },
+    {
+      "name": "doc",
+      "description": "文書のスキル集(日本語の技術文書の作成規範 write-doc、スライド構成 write-slide、短いメッセージを敬語で書く規範 write-message、応答の形の規範 respond、作図の規範 draw-diagram、HTML の説明資料の規範 write-page)と検査・注入・.md の書き換えの拒否・質問をまとめた AskUserQuestion の拒否・応答の「次:」の行の記号の案の検出・応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定の検出の hooks。",
+      "source": "./plugins/doc",
       "category": "productivity"
     }
   ]

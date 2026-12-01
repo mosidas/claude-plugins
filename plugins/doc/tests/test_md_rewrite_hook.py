@@ -377,14 +377,12 @@ class GuardMdRewriteTest(helpers.TempDirTestCase):
 
 
 class RegistrationTest(unittest.TestCase):
-    def test_PreToolUseのBashにほかのhookと並べて登録する(self) -> None:
+    def test_PreToolUseのBashに登録する(self) -> None:
         hooks = json.loads((helpers.PLUGIN_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
         entries = [entry for entry in hooks["PreToolUse"] if entry.get("matcher") == "Bash"]
         self.assertEqual(len(entries), 1, entries)
         commands = [hook["command"] for hook in entries[0]["hooks"]]
         self.assertIn('python3 "${CLAUDE_PLUGIN_ROOT}/hooks/guard_md_rewrite.py"', commands)
-        self.assertIn('python3 "${CLAUDE_PLUGIN_ROOT}/hooks/guard_session_url.py"', commands)
-        self.assertIn('python3 "${CLAUDE_PLUGIN_ROOT}/hooks/merge_gate.py"', commands)
 
 
 if __name__ == "__main__":
