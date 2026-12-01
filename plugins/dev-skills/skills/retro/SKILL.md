@@ -87,8 +87,10 @@ description: タスクで受けた本人の指摘とレビューの指摘から�
 
   ```sh
   git -C <dev-skills> log -1 --before=<日時> --format=%H
-  git -C <dev-skills> show <sha>:skills/<name>/SKILL.md
+  git -C <dev-skills> show <sha>:plugins/<プラグイン>/skills/<name>/SKILL.md
   ```
+
+  プラグインを `plugins/` の下に分ける前のコミットでは、パスは `skills/<name>/SKILL.md` である。
 
 - それでも特定できなければ現行のバージョンで判定し、表の根拠の列に「バージョン不明」と書く。
 

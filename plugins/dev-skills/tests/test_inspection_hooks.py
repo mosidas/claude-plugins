@@ -22,10 +22,10 @@ from unittest import mock
 
 import helpers
 
-HOOKS = helpers.REPO_ROOT / "hooks"
+HOOKS = helpers.PLUGIN_ROOT / "hooks"
 
 sys.path.insert(0, str(HOOKS))
-sys.path.insert(0, str(helpers.REPO_ROOT / "skills" / "write-doc" / "scripts"))
+sys.path.insert(0, str(helpers.PLUGIN_ROOT / "skills" / "write-doc" / "scripts"))
 
 import inspect_lib as lib  # noqa: E402
 import lint  # noqa: E402
@@ -58,7 +58,7 @@ print(json.dumps(output))
 # 本物の lint の main() を検出器だけ差し替えて動かすスタブ(見出しの数え方と分担の通知は本物)。
 REAL_MAIN_LINT = f'''
 import sys
-sys.path.insert(0, {str(helpers.REPO_ROOT / "skills" / "write-doc" / "scripts")!r})
+sys.path.insert(0, {str(helpers.PLUGIN_ROOT / "skills" / "write-doc" / "scripts")!r})
 import lint
 lint.run_lint = lambda text, genre=None, experimental=False: ([], {{"total_findings": 0, "by_category": {{}}}})
 sys.exit(lint.main())
@@ -197,7 +197,7 @@ class LintCommandTest(LibTestCase):
             os.environ.pop(lib.PLUGIN_ROOT_ENV, None)
             cmd = lib.lint_command()
         self.assertEqual(cmd[:2], ["uv", "run"])
-        self.assertEqual(Path(cmd[2]), helpers.REPO_ROOT / lib.LINT_REL)
+        self.assertEqual(Path(cmd[2]), helpers.PLUGIN_ROOT / lib.LINT_REL)
 
     def test_lint_py_が無いプラグインでは諦める(self) -> None:
         with mock.patch.dict(os.environ, {lib.PLUGIN_ROOT_ENV: str(self.tmp)}):
@@ -280,7 +280,7 @@ class FormatWarningTest(LibTestCase):
     def test_同梱の指針が全カテゴリを持つ(self) -> None:
         """lint.py の検出カテゴリすべてに書き直しの指針が対応づく。"""
         lint_src = (
-            helpers.REPO_ROOT / lib.LINT_REL
+            helpers.PLUGIN_ROOT / lib.LINT_REL
         ).read_text(encoding="utf-8")
         import re
 
@@ -321,7 +321,7 @@ class PhraseOkayTest(LibTestCase):
         self.assertIn("→ OK: a / b", line)
 
     def test_pattern_の語の検出に実物のカタログの_OK_例を添える(self) -> None:
-        with mock.patch.dict(os.environ, {lib.PLUGIN_ROOT_ENV: str(helpers.REPO_ROOT)}):
+        with mock.patch.dict(os.environ, {lib.PLUGIN_ROOT_ENV: str(helpers.PLUGIN_ROOT)}):
             okays = lib.load_phrase_okays()
         for sentence, okay in (
             ("今回の版では不具合を直した。", "→ OK: バージョン("),

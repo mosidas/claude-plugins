@@ -14,7 +14,7 @@ import unittest
 
 import helpers
 
-GUARD = helpers.REPO_ROOT / "hooks" / "guard_session_url.py"
+GUARD = helpers.PLUGIN_ROOT / "hooks" / "guard_session_url.py"
 
 SESSION_ID = "session_01TESTabcdef"
 URL = f"https://claude.ai/code/{SESSION_ID}"

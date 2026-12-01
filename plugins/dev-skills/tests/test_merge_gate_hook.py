@@ -24,7 +24,7 @@ from unittest import mock
 
 import helpers
 
-HOOK = helpers.REPO_ROOT / "hooks" / "merge_gate.py"
+HOOK = helpers.PLUGIN_ROOT / "hooks" / "merge_gate.py"
 GATE = "dev-skills:gate-reviewer"
 REPO = "github.com/example/demo"
 GIT_ENV = {

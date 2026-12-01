@@ -14,7 +14,7 @@ import unittest
 
 import helpers
 
-GUARD = helpers.REPO_ROOT / "hooks" / "guard_md_rewrite.py"
+GUARD = helpers.PLUGIN_ROOT / "hooks" / "guard_md_rewrite.py"
 
 REPLACE_README = 'from pathlib import Path; p = Path("README.md"); p.write_text(p.read_text().replace("a", "b"))'
 REPLACE_README_LINES = 'from pathlib import Path\np = Path("README.md")\np.write_text(p.read_text().replace("a", "b"))\n'
@@ -378,7 +378,7 @@ class GuardMdRewriteTest(helpers.TempDirTestCase):
 
 class RegistrationTest(unittest.TestCase):
     def test_PreToolUseのBashにほかのhookと並べて登録する(self) -> None:
-        hooks = json.loads((helpers.REPO_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
+        hooks = json.loads((helpers.PLUGIN_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
         entries = [entry for entry in hooks["PreToolUse"] if entry.get("matcher") == "Bash"]
         self.assertEqual(len(entries), 1, entries)
         commands = [hook["command"] for hook in entries[0]["hooks"]]

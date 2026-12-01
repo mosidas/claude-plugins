@@ -17,7 +17,7 @@ import unittest.mock
 
 import helpers
 
-SCRIPTS = helpers.REPO_ROOT / "skills" / "draw-diagram" / "scripts"
+SCRIPTS = helpers.PLUGIN_ROOT / "skills" / "draw-diagram" / "scripts"
 SCRIPT = SCRIPTS / "render.py"
 
 sys.path.insert(0, str(SCRIPTS))
@@ -378,12 +378,12 @@ class CliTest(helpers.TempDirTestCase):
         self.assertAnyContains([proc.stderr], "A->B")
 
     def test_収録例のcache_readはexit_0になる(self) -> None:
-        examples = helpers.REPO_ROOT / "skills" / "draw-diagram" / "references" / "examples"
+        examples = helpers.PLUGIN_ROOT / "skills" / "draw-diagram" / "references" / "examples"
         proc = helpers.run_script(SCRIPT, examples / "cache-read.mmd", examples / "cache-read.svg")
         self.assertEqual(proc.returncode, 0, proc.stderr)
 
     def test_buildの収録例のflowはexit_0になる(self) -> None:
-        refs = helpers.REPO_ROOT / "skills" / "build" / "references"
+        refs = helpers.PLUGIN_ROOT / "skills" / "build" / "references"
         proc = helpers.run_script(SCRIPT, refs / "flow.mmd", refs / "flow.svg")
         self.assertEqual(proc.returncode, 0, proc.stderr)
 

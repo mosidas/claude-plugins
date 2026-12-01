@@ -1,8 +1,8 @@
 pre-commit:
   commands:
     validate:
-      run: claude plugin validate . --strict
+      run: sh -c 'for d in . plugins/*/; do claude plugin validate "$d" --strict || exit 1; done'
 pre-push:
   commands:
     test:
-      run: python3 -m unittest discover -s tests -t tests
+      run: sh -c 'for d in tests plugins/*/tests; do python3 -m unittest discover -s "$d" -t "$d" || exit 1; done'

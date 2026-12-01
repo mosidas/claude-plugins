@@ -16,7 +16,7 @@ import unittest
 
 import helpers
 
-GUARD = helpers.REPO_ROOT / "hooks" / "guard_ask_one_question.py"
+GUARD = helpers.PLUGIN_ROOT / "hooks" / "guard_ask_one_question.py"
 STATE_DIR_NAME = f"dev-skills-ask-one-question-{os.getuid()}"
 REASON = "本人の判断は 1 問ずつ聞き、判断が必要な理由を問いの前に書く"
 # 使える一時ディレクトリが無い環境を作る。macOS と Linux では TMPDIR・TEMP・TMP をどこに向けても

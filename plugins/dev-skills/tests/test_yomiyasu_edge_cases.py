@@ -15,8 +15,8 @@ from pathlib import Path
 
 import helpers
 
-SCRIPTS = helpers.REPO_ROOT / "skills" / "write-doc" / "scripts"
-CORPUS = helpers.REPO_ROOT / "tests" / "corpus" / "yomiyasu_edge_cases"
+SCRIPTS = helpers.PLUGIN_ROOT / "skills" / "write-doc" / "scripts"
+CORPUS = helpers.PLUGIN_ROOT / "tests" / "corpus" / "yomiyasu_edge_cases"
 
 sys.path.insert(0, str(SCRIPTS))
 

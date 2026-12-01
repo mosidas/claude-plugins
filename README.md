@@ -103,7 +103,7 @@ hooks はセッション開始時に読み込まれるため、有効化した�
 
 | hook | 発火 | 動作 |
 | :-- | :-- | :-- |
-| SessionStart(すべての source) | セッション開始時 | `skills/respond/SKILL.md` の本文を frontmatter を除いて注入する |
+| SessionStart(すべての source) | セッション開始時 | `plugins/dev-skills/skills/respond/SKILL.md` の本文を frontmatter を除いて注入する |
 | SessionStart(compact) | 会話の要約の後 | In Progress のタスクの一覧と、要約に書かれたタスクの Implementation Notes を読んで再開点を決めてから続ける指示を注入する |
 | PreToolUse(Bash) | `git commit`・`gh pr create`・`gh pr edit` の実行前 | セッション URL か `Claude-Session:` の行があれば exit 2 で止め、理由を 1 行で返す |
 | PreToolUse(Bash) | sed・perl・python で `.md`・`.markdown` を書き換えるコマンドの実行前 | exit 2 で止め、前後の文を読んで Edit で 1 か所ずつ直すか、直した全文を Write で書くよう 1 行で返す |
@@ -145,7 +145,7 @@ python 以外に渡したヒアドキュメントの本文と、引用符の中�
 - リダイレクトと `tee` での書き込み
 - 書き込み先が変数かコマンド置換の sed・perl(`for f in *.md; do sed -i ... "$f"; done`)と、`grep -l` で選んだファイルを受け取る `xargs sed -i`
 
-逆に、`.md` のパスから作った別の拡張子のパスへの書き込み(`Path("a.md").with_suffix(".json").write_text(...)`)と、`sed -i -f fix.md a.py` のように `.md` で終わるスクリプトのファイルを渡す形は、`.md` を書き換えなくても止める。読まない形と誤って止める形をすべて確かめるときは、`hooks/guard_md_rewrite.py` の `shortcut:` のコメントを読む。
+逆に、`.md` のパスから作った別の拡張子のパスへの書き込み(`Path("a.md").with_suffix(".json").write_text(...)`)と、`sed -i -f fix.md a.py` のように `.md` で終わるスクリプトのファイルを渡す形は、`.md` を書き換えなくても止める。読まない形と誤って止める形をすべて確かめるときは、`plugins/dev-skills/hooks/guard_md_rewrite.py` の `shortcut:` のコメントを読む。
 
 hook は検査の設定(`inspection.config.json`)を読まず、`uv` も使わない。そのため、日本語文字の数・除外パターン・文書種別に依らず、すべての `.md`・`.markdown` が対象になる。
 
@@ -208,7 +208,7 @@ PreToolUse(AskUserQuestion)は、止めた直後に同じ内容で呼び直し�
 
 入力が UTF-8 の JSON の dict として読めないときと、`last_assistant_message` が文字列でないときは、何も書かずに通す。hook の解析の失敗で止めると、すべての応答の完了が止まるためである。hook 自身が想定外の例外で終わるときは、exit 1 を返し標準エラーに例外の型名だけを書く。Claude Code は exit 2 以外の 0 でない終了をブロックしないエラーとして扱う。そのため、応答の完了は止まらない。
 
-`guard_reader_context.py`(Stop)は、respond 3.5(事実と見立てを分ける)と 3.6(識別子に名前を添える)を応答の後に検査する。3.5 は調べて見つからなかった事項を調べた範囲とともに書くと、3.6 は識別子の初出に名前を添えると定める。番号・識別子だけの語と範囲の無い否定は、前の会話を読んでいない読み手には確かめられないためである。前処理は `guard_next_line.py` と共有の `hooks/response_text.py` で行い、コードフェンスの中・インラインのコード・URL・パス・ファイル名は検出しない。検出するのは次の 3 つの型である。
+`guard_reader_context.py`(Stop)は、respond 3.5(事実と見立てを分ける)と 3.6(識別子に名前を添える)を応答の後に検査する。3.5 は調べて見つからなかった事項を調べた範囲とともに書くと、3.6 は識別子の初出に名前を添えると定める。番号・識別子だけの語と範囲の無い否定は、前の会話を読んでいない読み手には確かめられないためである。前処理は `guard_next_line.py` と共有の `plugins/dev-skills/hooks/response_text.py` で行い、コードフェンスの中・インラインのコード・URL・パス・ファイル名は検出しない。検出するのは次の 3 つの型である。
 
 - 番号の並び: 行頭か文頭から始まる、番号だけの並び(「05 と 19」「1・2・3」)。後ろに助数詞か括弧の名前が続くものと、小数・桁区切りは検出しない。
 - 名前の無い識別子: `TASK-n` と `#n` のうち、応答の中の初出に名前が無いもの。識別子の後に括弧・コロン・空白で名前が続くとき、括弧の中に書いたとき、「(名前)の PR #n」の形、範囲でつないだとき、表の同じ行のセルに名前があるとき、同じ応答の後の出現に括弧で名前を書いたときは、名前があるとみなす。パス・ブランチ・アンカーの一部と、状態タグの中は検出しない。「」『』の中と、識別子に続く 20 字以内の「なら(ば)」「れば」の条件の節も検出しない。この 2 つの中の出現は、括弧の名前があっても、同じ識別子のほかの出現を名前ありにしない。
@@ -240,14 +240,14 @@ PreToolUse(AskUserQuestion)は、止めた直後に同じ内容で呼び直し�
 
 重大カテゴリとは、Stop が完了をブロックする検出カテゴリの宣言で、既定は `forbidden_phrase`(severity warn 以上。動詞カタログのうち空虚な動詞 4 語と、比喩語 5 語(`壊れる`・`静かに`・`黙って`・`沈黙`・`逃がす`))と `antithesis_repetition`(critical のみ)である。ブロックは既定 3 回で打ち切るため、解消できない検出があっても完了できない状態は続かない。
 
-設定の正本は `hooks/inspection.config.json` である。利用側の変更は `.claude/write-doc-inspection.json` に同じキーで書く。浅い上書きなので、プラグインを更新しても残る。キーの一覧は `skills/write-doc/references/inspection.md` 3. にある。
+設定の正本は `plugins/dev-skills/hooks/inspection.config.json` である。利用側の変更は `.claude/write-doc-inspection.json` に同じキーで書く。浅い上書きなので、プラグインを更新しても残る。キーの一覧は `plugins/dev-skills/skills/write-doc/references/inspection.md` 3. にある。
 
 次のいずれかに当たると、検査と注入の hooks と `guard_next_line.py`・`guard_reader_context.py` は書き込みと完了を止めずに素通しする。
 
 - `uv` が無い、または `lint.py` を実行できない。
 - lint がタイムアウトした、または異常終了した。
 - 検査対象の条件(拡張子・日本語文字数・除外パターン・文書種別)を満たさない。
-- `skills/respond/SKILL.md` が読めない(SessionStart は何も注入しない)。
+- `plugins/dev-skills/skills/respond/SKILL.md` が読めない(SessionStart は何も注入しない)。
 - `inject_reread_notes.py` が backlog の一覧を取れない(何も注入しないか、一覧なしの指示を注入する)。
 - `guard_next_line.py` か `guard_reader_context.py` が Stop の入力を読めない、または想定外の例外で終了した。
 
@@ -256,35 +256,39 @@ PreToolUse(AskUserQuestion)は、止めた直後に同じ内容で呼び直し�
 ## 5. 構成
 
 ```
-.claude-plugin/   # Claude Code 向けのマニフェストと marketplace.json
-skills/           # スキル(1 スキル 1 ディレクトリ。SKILL.md と references/・scripts/)
-agents/           # develop が起動する 4 つのサブエージェント
-hooks/            # hooks.json の配線・hook のスクリプト・検査の設定
-tests/            # unittest の単体テストと境界値コーパス
-evals/            # claude plugin eval のケース。結果の出力先 results/ は git 管理外
-.github/          # CI・Dependabot・CODEOWNERS
-lefthook.yml      # git hook(pre-commit: plugin validate、pre-push: unittest)
-AGENTS.md         # このリポジトリで作業するエージェント向けの言語規約
-LICENSE           # MIT ライセンスの全文
-CREDITS.md        # 取り込んだ外部の資料の出典
+.claude-plugin/        # マーケットプレイスの登録 marketplace.json
+plugins/dev-skills/    # dev-skills プラグイン(marketplace.json の source)
+  .claude-plugin/      # プラグインのマニフェスト plugin.json
+  skills/              # スキル(1 スキル 1 ディレクトリ。SKILL.md と references/・scripts/)
+  agents/              # develop が起動する 4 つのサブエージェント
+  hooks/               # hooks.json の配線・hook のスクリプト・検査の設定
+  tests/               # プラグインの unittest の単体テストと境界値コーパス
+  evals/               # claude plugin eval のケース。結果の出力先 results/ は git 管理外
+  LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク(プラグインの配布物に含める)
+tests/                 # リポジトリ全体の検査(マーケットプレイスの登録・スキルの間の参照)
+.github/               # CI・Dependabot・CODEOWNERS
+lefthook.yml           # git hook(pre-commit: 全プラグインの plugin validate、pre-push: 全ディレクトリの unittest)
+AGENTS.md              # このリポジトリで作業するエージェント向けの言語規約
+LICENSE                # MIT ライセンスの全文
+CREDITS.md             # 取り込んだ外部の資料の出典
 ```
 
 ## 6. 開発
 
 ### 6.1. プラグインの変更手順
 
-テストは標準ライブラリの `unittest` だけで動く。lefthook の pre-push と GitHub Actions(`.github/workflows/ci.yml`)が同じコマンドを実行する。
+テストは標準ライブラリの `unittest` だけで動く。ルートの `tests/` と各プラグインの `tests/` を順に実行する。lefthook の pre-push と GitHub Actions(`.github/workflows/ci.yml`)が同じコマンドを実行する。
 
 ```console
-$ python3 -m unittest discover -s tests -t tests
+$ sh -c 'for d in tests plugins/*/tests; do python3 -m unittest discover -s "$d" -t "$d" || exit 1; done'
 ```
 
-プラグインの内容を変更したら、`.claude-plugin/plugin.json` の `version` を上げる。`claude plugin update` は version が同じだと最新と判定し、変更を取り込まない。
+プラグインの内容を変更したら、`plugins/<プラグイン>/.claude-plugin/plugin.json` の `version` を上げる。`claude plugin update` は version が同じだと最新と判定し、変更を取り込まない。
 
-マニフェストの検査は次のコマンドで行う。
+マーケットプレイスと各プラグインのマニフェストの検査は、次のコマンドで行う。
 
 ```console
-$ claude plugin validate . --strict
+$ sh -c 'for d in . plugins/*/; do claude plugin validate "$d" --strict || exit 1; done'
 ```
 
 ### 6.2. スキルを書くときの規則
@@ -299,7 +303,7 @@ $ claude plugin validate . --strict
 
 ## 7. 評価
 
-`evals/` には `claude plugin eval` のケースがある。各ケースはプラグインあり・なしの 2 アームで同じ依頼を実行し、`graders/` の採点結果の差(Δ)でスキルの効果を測る。
+`plugins/dev-skills/evals/` には `claude plugin eval` のケースがある。各ケースはプラグインあり・なしの 2 アームで同じ依頼を実行し、`graders/` の採点結果の差(Δ)でスキルの効果を測る。
 
 | ケース | 測るもの |
 | :-- | :-- |
@@ -310,11 +314,11 @@ $ claude plugin validate . --strict
 リポジトリのルートで次のコマンドを実行する。1 ケースだけ回すときは `--case <name>` を付ける。Claude Code のサンドボックス内からは実行できないため、通常の端末で実行する。`--max-cost-usd 5` は実績($3.01)に基づく値である。
 
 ```console
-$ claude plugin eval . --trust-plugin --allow-tools Write Edit -j 4 --max-cost-usd 5 --no-publish
-$ claude plugin eval . --trust-plugin --allow-tools Write Edit -j 4 --max-cost-usd 5 --no-publish --case write-doc-report
+$ claude plugin eval plugins/dev-skills --trust-plugin --allow-tools Write Edit -j 4 --max-cost-usd 5 --no-publish
+$ claude plugin eval plugins/dev-skills --trust-plugin --allow-tools Write Edit -j 4 --max-cost-usd 5 --no-publish --case write-doc-report
 ```
 
-結果は `evals/results/<timestamp>/` に `aggregate-result.json` と HTML レポートとして出力される。このディレクトリは git 管理外である。`evals/RESULTS.md` は eval が生成するファイルではなく、実行ごとに人が手で書く記録である。実行のたびに、`aggregate-result.json` と HTML レポートの値から RESULTS.md の表に 1 回分を書き足す。RESULTS.md の表は次の観点で読む。
+結果は `plugins/dev-skills/evals/results/<timestamp>/` に `aggregate-result.json` と HTML レポートとして出力される。このディレクトリは git 管理外である。`plugins/dev-skills/evals/RESULTS.md` は eval が生成するファイルではなく、実行ごとに人が手で書く記録である。実行のたびに、`aggregate-result.json` と HTML レポートの値から RESULTS.md の表に 1 回分を書き足す。RESULTS.md の表は次の観点で読む。
 
 - スコアは、あり・なしの各アームの値と、その差(Δ)を見る。Δ が正で、回をまたいで再現するなら、プラグインが採点項目を改善していると判断できる。
 - `arm` を指定しない `tool_used: Skill` の grader(`write-doc-report` の `fired`)は、ありアームの発火指標であり、Δ には入らない。`arm: both` を付けた `one-liner-control` の `no-skill` はスコアに入る。

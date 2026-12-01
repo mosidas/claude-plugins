@@ -17,8 +17,8 @@ import unittest
 
 import helpers
 
-GUARD = helpers.REPO_ROOT / "hooks" / "guard_next_line.py"
-RESPOND = helpers.REPO_ROOT / "skills" / "respond" / "SKILL.md"
+GUARD = helpers.PLUGIN_ROOT / "hooks" / "guard_next_line.py"
+RESPOND = helpers.PLUGIN_ROOT / "skills" / "respond" / "SKILL.md"
 REASON_HEAD = "respond 3.2 の検査:"
 # 出力の書き出しを失敗させ、hook の想定外の例外を起こす
 BROKEN_DUMP = (

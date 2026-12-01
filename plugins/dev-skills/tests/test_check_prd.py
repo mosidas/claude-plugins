@@ -10,8 +10,8 @@ import unittest
 
 import helpers
 
-SCRIPT = helpers.REPO_ROOT / "skills" / "specify" / "scripts" / "check_prd.py"
-TEMPLATE = helpers.REPO_ROOT / "skills" / "specify" / "references" / "prd.md"
+SCRIPT = helpers.PLUGIN_ROOT / "skills" / "specify" / "scripts" / "check_prd.py"
+TEMPLATE = helpers.PLUGIN_ROOT / "skills" / "specify" / "references" / "prd.md"
 
 VALID = """# PRD: 予約の通知
 

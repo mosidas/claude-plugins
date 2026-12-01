@@ -17,7 +17,7 @@ from pathlib import Path
 
 import helpers
 
-SCRIPTS = helpers.REPO_ROOT / "skills" / "write-doc" / "scripts"
+SCRIPTS = helpers.PLUGIN_ROOT / "skills" / "write-doc" / "scripts"
 CATALOG_PATH = SCRIPTS / "forbidden_phrases.json"
 
 sys.path.insert(0, str(SCRIPTS))

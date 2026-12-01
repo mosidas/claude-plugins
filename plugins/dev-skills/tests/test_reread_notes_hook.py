@@ -18,7 +18,7 @@ from pathlib import Path
 
 import helpers
 
-HOOK = helpers.REPO_ROOT / "hooks" / "inject_reread_notes.py"
+HOOK = helpers.PLUGIN_ROOT / "hooks" / "inject_reread_notes.py"
 INHERITED = ("CLAUDE_PROJECT_DIR", "BACKLOG_CWD")
 
 FAKE_BACKLOG = """#!{python}
@@ -314,7 +314,7 @@ class FailureTest(RereadNotesCase):
 
 class RegistrationTest(unittest.TestCase):
     def setUp(self) -> None:
-        hooks = json.loads((helpers.REPO_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))
+        hooks = json.loads((helpers.PLUGIN_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))
         self.session_start = hooks["hooks"]["SessionStart"]
 
     @staticmethod

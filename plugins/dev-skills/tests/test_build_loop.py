@@ -17,7 +17,7 @@ import unittest
 
 import helpers
 
-SCRIPTS = helpers.REPO_ROOT / "skills" / "build" / "scripts"
+SCRIPTS = helpers.PLUGIN_ROOT / "skills" / "build" / "scripts"
 SCRIPT = SCRIPTS / "loop.py"
 
 sys.path.insert(0, str(SCRIPTS))

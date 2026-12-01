@@ -19,8 +19,8 @@ from pathlib import Path
 
 import helpers
 
-HOOK = helpers.REPO_ROOT / "hooks" / "planner_gate.py"
-DEVELOP = helpers.REPO_ROOT / "skills" / "develop" / "SKILL.md"
+HOOK = helpers.PLUGIN_ROOT / "hooks" / "planner_gate.py"
+DEVELOP = helpers.PLUGIN_ROOT / "skills" / "develop" / "SKILL.md"
 SESSION = "11111111-2222-3333-4444-555555555555"
 OTHER_SESSION = "99999999-8888-7777-6666-555555555555"
 # 元の指摘の実例の要旨(作った形)。planner を起動しないまま 2 ステップの計画の 1 ステップ目を渡した
@@ -321,7 +321,7 @@ class InputTest(PlannerGateCase):
 class RegistrationTest(helpers.TempDirTestCase):
     def setUp(self) -> None:
         super().setUp()
-        self.hooks = json.loads((helpers.REPO_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
+        self.hooks = json.loads((helpers.PLUGIN_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
 
     def commands(self, event: str, matcher: str) -> list[str]:
         entries = [entry for entry in self.hooks.get(event, []) if entry.get("matcher") == matcher]

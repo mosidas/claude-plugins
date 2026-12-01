@@ -17,8 +17,8 @@ import unittest
 
 import helpers
 
-GUARD = helpers.REPO_ROOT / "hooks" / "guard_reader_context.py"
-RESPOND = helpers.REPO_ROOT / "skills" / "respond" / "SKILL.md"
+GUARD = helpers.PLUGIN_ROOT / "hooks" / "guard_reader_context.py"
+RESPOND = helpers.PLUGIN_ROOT / "skills" / "respond" / "SKILL.md"
 HEAD = "respond 3.5・3.6 の検査:"
 NUMBERS = "番号だけの並び"
 IDENTIFIER = "名前の無い識別子"
@@ -367,7 +367,7 @@ class GuardReaderContextTest(unittest.TestCase):
 
 class RegistrationTest(unittest.TestCase):
     def setUp(self) -> None:
-        hooks = json.loads((helpers.REPO_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))
+        hooks = json.loads((helpers.PLUGIN_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))
         self.commands = [hook["command"] for entry in hooks["hooks"]["Stop"] for hook in entry["hooks"]]
 
     def test_Stopにhookを登録し第1段とinspect_stopも残す(self) -> None:

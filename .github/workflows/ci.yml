@@ -18,7 +18,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 --version
-      - run: python3 -m unittest discover -s tests -t tests
+      - run: sh -c 'for d in tests plugins/*/tests; do python3 -m unittest discover -s "$d" -t "$d" || exit 1; done'
 
   validate:
     runs-on: ubuntu-latest
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - run: npm install -g @anthropic-ai/claude-code@2.1.302
       - run: claude --version
-      - run: claude plugin validate . --strict
+      - run: sh -c 'for d in . plugins/*/; do claude plugin validate "$d" --strict || exit 1; done'
 
   betterleaks:
     runs-on: ubuntu-latest

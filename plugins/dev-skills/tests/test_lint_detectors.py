@@ -14,7 +14,7 @@ from unittest import mock
 
 import helpers
 
-SCRIPTS = helpers.REPO_ROOT / "skills" / "write-doc" / "scripts"
+SCRIPTS = helpers.PLUGIN_ROOT / "skills" / "write-doc" / "scripts"
 
 sys.path.insert(0, str(SCRIPTS))
 
@@ -189,7 +189,7 @@ class ThinEvaluationTest(unittest.TestCase):
         self.assertEqual(found[0].excerpt, "「設定」の操作性が高い")
 
     def test_重大カテゴリに入れない(self) -> None:
-        config = json.loads((helpers.REPO_ROOT / "hooks" / "inspection.config.json").read_text(encoding="utf-8"))
+        config = json.loads((helpers.PLUGIN_ROOT / "hooks" / "inspection.config.json").read_text(encoding="utf-8"))
         categories = {rule["category"] for rule in config["blocking"]}
         self.assertNotIn("thin_evaluation", categories)
         self.assertNotIn("translationese", categories)
@@ -338,7 +338,7 @@ class WagoNominalizationTest(unittest.TestCase):
                 self.assertEqual(self.findings(*words), [])
 
     def test_重大カテゴリに入れない(self) -> None:
-        config = json.loads((helpers.REPO_ROOT / "hooks" / "inspection.config.json").read_text(encoding="utf-8"))
+        config = json.loads((helpers.PLUGIN_ROOT / "hooks" / "inspection.config.json").read_text(encoding="utf-8"))
         self.assertNotIn("wago_nominalization", {rule["category"] for rule in config["blocking"]})
 
 

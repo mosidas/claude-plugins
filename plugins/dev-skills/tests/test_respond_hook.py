@@ -15,7 +15,7 @@ from pathlib import Path
 
 import helpers
 
-HOOKS = helpers.REPO_ROOT / "hooks"
+HOOKS = helpers.PLUGIN_ROOT / "hooks"
 INJECT_RESPOND = HOOKS / "inject_respond.py"
 
 sys.path.insert(0, str(HOOKS))

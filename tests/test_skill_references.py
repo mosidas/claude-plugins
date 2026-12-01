@@ -13,11 +13,12 @@ from pathlib import Path
 
 from helpers import REPO_ROOT
 
-WRITE_DOC = REPO_ROOT / "skills" / "write-doc"
+(WRITE_DOC,) = REPO_ROOT.glob("plugins/*/skills/write-doc")
 WRITE_DOC_REFERENCES = WRITE_DOC / "references"
 
-SKILLS = REPO_ROOT / "skills"
-SKILL_NAMES = sorted(p.name for p in SKILLS.iterdir() if p.is_dir())
+SKILLS_DIRS = sorted(REPO_ROOT.glob("plugins/*/skills"))
+SKILL_DIRS = sorted(p for p in REPO_ROOT.glob("plugins/*/skills/*") if p.is_dir())
+SKILL_NAMES = sorted({p.name for p in SKILL_DIRS})
 
 REFERENCE_PATH = re.compile(r"write-doc/references/([\w/.-]+?\.md)")
 # 自スキル内の参照(`sentence.md`・`../readers.md`)と、他スキルの SKILL.md・references への参照
@@ -40,28 +41,27 @@ IGNORED_NAMES = {
     "no-session-url-in-pr.md",
 }
 IGNORED_PREFIXES = ("slop", "phrases")
-SKILL_BASES = tuple(
-    base for name in SKILL_NAMES for base in (SKILLS / name, SKILLS / name / "references")
-)
+SKILL_BASES = tuple(base for skill in SKILL_DIRS for base in (skill, skill / "references"))
 
 
 def _repo_files() -> list[Path]:
     patterns = [
-        "skills/**/*.md",
-        "agents/*.md",
-        "hooks/*.json",
-        "hooks/*.py",
-        "skills/*/scripts/*.py",
-        "skills/*/scripts/*.json",
+        "plugins/*/skills/**/*.md",
+        "plugins/*/agents/*.md",
+        "plugins/*/hooks/*.json",
+        "plugins/*/hooks/*.py",
+        "plugins/*/skills/*/scripts/*.py",
+        "plugins/*/skills/*/scripts/*.json",
         "README.md",
         "tests/README.md",
+        "plugins/*/tests/README.md",
     ]
     files = {p for pattern in patterns for p in REPO_ROOT.glob(pattern)}
-    results = REPO_ROOT / "evals" / "results"
     files |= {
         p
-        for p in (REPO_ROOT / "evals").rglob("*")
-        if p.is_file() and results not in p.parents
+        for evals in REPO_ROOT.glob("plugins/*/evals")
+        for p in evals.rglob("*")
+        if p.is_file() and evals / "results" not in p.parents
     }
     return sorted(files)
 
@@ -87,8 +87,8 @@ class SkillReferencesTest(unittest.TestCase):
 
     def test_相対参照が実在する(self) -> None:
         targets = sorted(WRITE_DOC.rglob("*"))
-        for skill in sorted((REPO_ROOT / "skills").iterdir()):
-            if skill.is_dir() and skill != WRITE_DOC:
+        for skill in SKILL_DIRS:
+            if skill != WRITE_DOC:
                 targets += [skill / "SKILL.md", *sorted((skill / "references").rglob("*.md"))]
         missing = []
         for path in targets:
@@ -97,9 +97,9 @@ class SkillReferencesTest(unittest.TestCase):
             # write-doc の scripts/ は references/ をスキルの直下から引く。他スキルは write-doc や
             # 別のスキルの references/ を表の見出しで前置きして引くため、全スキルを基準にする。
             if WRITE_DOC in path.parents:
-                bases = (path.parent, WRITE_DOC_REFERENCES, WRITE_DOC, SKILLS)
+                bases = (path.parent, WRITE_DOC_REFERENCES, WRITE_DOC, *SKILLS_DIRS)
             else:
-                bases = (path.parent, WRITE_DOC_REFERENCES, *SKILL_BASES, SKILLS)
+                bases = (path.parent, WRITE_DOC_REFERENCES, *SKILL_BASES, *SKILLS_DIRS)
             for ref in RELATIVE_REFERENCE.findall(_read(path)):
                 name = ref.rsplit("/", 1)[-1]
                 if ref in UNQUALIFIED_NAMES or name in IGNORED_NAMES or name.startswith(IGNORED_PREFIXES):
@@ -112,13 +112,13 @@ class SkillReferencesTest(unittest.TestCase):
 
     def test_write_slideのSKILL_mdが60行以下(self) -> None:
         # 規則の正本は write-doc に置き、write-slide は読む表と形式固有の工程だけを持つ。
-        path = REPO_ROOT / "skills" / "write-slide" / "SKILL.md"
+        (path,) = REPO_ROOT.glob("plugins/*/skills/write-slide/SKILL.md")
         lines = len(_read(path).splitlines())
         self.assertLessEqual(lines, 60, f"{_rel(path)} が {lines} 行ある")
 
     def test_write_pageのSKILL_mdが60行以下(self) -> None:
         # 規則の正本は write-doc に置き、write-page は読む表と HTML 固有の工程だけを持つ。
-        path = REPO_ROOT / "skills" / "write-page" / "SKILL.md"
+        (path,) = REPO_ROOT.glob("plugins/*/skills/write-page/SKILL.md")
         lines = len(_read(path).splitlines())
         self.assertLessEqual(lines, 60, f"{_rel(path)} が {lines} 行ある")
 
