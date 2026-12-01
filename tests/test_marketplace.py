@@ -1,0 +1,87 @@
+"""マーケットプレイスが登録する全プラグインの hooks・スキル・エージェントの特性テスト。
+
+プラグインの分け方を変えても、利用者が受け取る登録の総和が変わらないことを固定する。
+"""
+
+from __future__ import annotations
+
+import json
+import shlex
+import unittest
+from pathlib import Path
+
+import helpers
+
+PLUGIN_ROOT_VAR = "${CLAUDE_PLUGIN_ROOT}"
+
+
+def plugin_roots() -> list[Path]:
+    marketplace = json.loads((helpers.REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+    return [(helpers.REPO_ROOT / plugin["source"]).resolve() for plugin in marketplace["plugins"]]
+
+
+def hook_commands() -> list[tuple[Path, str, str, str, int]]:
+    """(プラグインの root, event, matcher, command, timeout) を全プラグインから集める。"""
+    commands = []
+    for root in plugin_roots():
+        hooks_json = root / "hooks" / "hooks.json"
+        if not hooks_json.exists():
+            continue
+        for event, groups in json.loads(hooks_json.read_text(encoding="utf-8"))["hooks"].items():
+            for group in groups:
+                for hook in group["hooks"]:
+                    commands.append((root, event, group.get("matcher", ""), hook["command"], hook["timeout"]))
+    return commands
+
+
+def script_path(command: str) -> str:
+    return next(word for word in shlex.split(command) if PLUGIN_ROOT_VAR in word)
+
+
+class MarketplaceTest(unittest.TestCase):
+    def test_全プラグインのhooksの登録が分割の前と同じ(self) -> None:
+        registered = sorted(
+            (event, matcher, Path(script_path(command)).name, timeout)
+            for _, event, matcher, command, timeout in hook_commands()
+        )
+        expected = sorted([
+            ("SessionStart", "", "inject_respond.py", 10),
+            ("SessionStart", "compact", "inject_reread_notes.py", 10),
+            ("PreToolUse", "Bash", "guard_session_url.py", 10),
+            ("PreToolUse", "Bash", "guard_md_rewrite.py", 10),
+            ("PreToolUse", "Bash", "merge_gate.py", 40),
+            ("PreToolUse", "Agent", "planner_gate.py", 10),
+            ("PreToolUse", "AskUserQuestion", "guard_ask_one_question.py", 10),
+            ("PostToolUse", "Write|Edit|MultiEdit|NotebookEdit", "inspect_write.py", 150),
+            ("PostToolUse", "SubagentHandback", "merge_gate.py", 20),
+            ("Stop", "", "inspect_stop.py", 150),
+            ("Stop", "", "guard_next_line.py", 10),
+            ("Stop", "", "guard_reader_context.py", 10),
+            ("SubagentStart", "^dev-skills:planner$", "planner_gate.py", 10),
+            ("SubagentStop", "^dev-skills:gate-reviewer$", "merge_gate.py", 20),
+        ])
+        self.assertEqual(registered, expected)
+
+    def test_全プラグインのスキルとエージェントが分割の前と同じ(self) -> None:
+        roots = plugin_roots()
+        skills = sorted(path.parent.name for root in roots for path in root.glob("skills/*/SKILL.md"))
+        agents = sorted(path.stem for root in roots for path in root.glob("agents/*.md"))
+        self.assertEqual(skills, [
+            "build", "design-ui", "develop", "draw-diagram", "explain", "interview",
+            "observe", "ponytail", "recover", "respond", "retro", "secure",
+            "specify", "verify", "write-doc", "write-message", "write-page", "write-slide",
+        ])
+        self.assertEqual(agents, ["gate-reviewer", "implementer", "planner", "reviewer"])
+
+    def test_hookのコマンドが指すスクリプトがそのプラグインの中にある(self) -> None:
+        commands = hook_commands()
+        self.assertTrue(commands, "hooks の登録がある")
+        for root, event, matcher, command, _ in commands:
+            path = Path(script_path(command).replace(PLUGIN_ROOT_VAR, str(root))).resolve()
+            with self.subTest(event=event, matcher=matcher, command=command):
+                self.assertTrue(path.is_file(), f"{path} が無い")
+                self.assertTrue(path.is_relative_to(root), f"{path} が {root} の外にある")
+
+
+if __name__ == "__main__":
+    unittest.main()
