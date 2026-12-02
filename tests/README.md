@@ -1,6 +1,6 @@
 # リポジトリ全体の検査
 
-マーケットプレイスの登録と、全プラグインのスキル・エージェント・README の間の参照を、標準ライブラリの `unittest` だけで検査する単体テスト。プラグインごとの単体テストは、各プラグインの `tests/` に配置する。
+マーケットプレイスの登録と、全プラグインのスキル・エージェント・README の間の参照と、pstack の同期のスクリプトを、標準ライブラリの `unittest` だけで検査する単体テスト。プラグインごとの単体テストは、各プラグインの `tests/` に配置する。
 
 ## 1. 実行
 
@@ -21,7 +21,8 @@ python3 -m unittest discover -s plugins/dev-skills/tests -t plugins/dev-skills/t
 
 | ファイル | 対象 | 主な検査 |
 | :-- | :-- | :-- |
-| `helpers.py` | — | リポジトリのルートのパスと、一時ディレクトリを持つテストの基底 |
+| `helpers.py` | — | リポジトリのルートのパスと、一時ディレクトリを持つテストの基底と、`git rev-parse --local-env-vars` の変数を外した環境を返す `git_isolated_env()`(pre-push の hook が渡す `GIT_DIR` などで実物のリポジトリを操作しないため) |
+| `test_sync_pstack.py` | `scripts/sync_pstack.py` | 架空の上流の git リポジトリを同期したとき、同じコミットの 2 回目の同期で書き出した木(相対パス・バイト列・実行ビット)が変わらないこと、当たらないパッチが 2 つあると 0 以外で終わって 2 つのパッチの `scripts/pstack-patches/` からのパスを表示し書き出し先を変えないこと、当たるパッチの追加の行が書き出されること、Cursor 固有の 9 語のどれかが `skills/`・`agents/` に残ると 0 以外で終わってファイルと行と語を表示し書き出し先を変えないこと、`skills/poteto-mode/` が `skills/dive/` に移り `.md` の中のコマンド・名前・パスが dive に変わり `package.json` の `poteto-mode-tools` が変わらないこと、書き出し先に前からあった上流に無いファイルと見送る部分(`plugin.json`・`assets`・`automations`・`docs`・`README.md`)が残らず `UPSTREAM` が SHA であること、40 桁でないコミットを 0 以外で拒み書き出し先を変えないこと |
 | `test_marketplace.py` | `.claude-plugin/marketplace.json` が登録する全プラグイン | 全プラグインの `hooks/hooks.json` の登録(event・matcher・スクリプトのファイル名・timeout の 14 件、重複を含む)、`skills/*/SKILL.md` の 18 スキルと `agents/*.md` の 4 エージェントが分割の前と同じであること、hook のコマンドの `${CLAUDE_PLUGIN_ROOT}` をそのプラグインの source に置き換えたスクリプトがそのプラグインの中に実在すること、doc のプラグインのスキルが文書の 6 つで hook のスクリプトが 7 つであること、SessionStart で `inject_respond.py` を登録するのが doc のプラグインだけであること |
 | `test_skill_references.py` | `plugins/*/` の `skills/`・`agents/`・`hooks/`・`tests/README.md`・`evals/` と、`README.md`・`tests/README.md` | `write-doc/references/` へのパスと、全スキルの SKILL.md・references/ と write-doc の scripts/ にある相対参照(`sentence.md`・`references/format/html.md` など)と、他スキルの `SKILL.md`・`references/` への相対参照(`../draw-diagram/references/svg.md`・`../../../draw-diagram/references/svg.md` など)が実在すること。write-doc 内の相対参照は write-doc の中と各プラグインの `skills/` 直下を基準に解決する。`../` で始まる参照は、参照先が参照元と同じプラグインの中にあるときだけ実在とみなす(写しの `plugins/doc/skills/write-page/SKILL.md` に `../design-ui/references/session.md` を書き足すと挙がること)。write-slide・write-page の SKILL.md が 60 行以下であること |
 | `test_section_references.py` | `plugins/*/skills/`・`plugins/*/agents/`・`README.md`・`AGENTS.md` | ほかのスキルの節を番号で指す参照(`develop 6.`・`` verify(`dev-skills:verify`)3. ``・`` interview(`../../interview/SKILL.md`)2. ``・`develop 8.・9.`・`develop 6.〜8.`・`README 6.2`・`secure の 2.1`・`` verify(`dev-skills:verify`)の 3. ``)と、ほかのスキルのファイルの節を指す参照(`` `references/parallel.md` 2. ``・`` `references/parallel.md` の 2. ``)が実在する節を指し、括弧で並記した見出しが実際の見出しと一致すること。ほかのスキルの `SKILL.md` と `README.md` の節は、その節をファイルの中で最初に指す箇所に見出しを並記していること(`references/` のファイルを指す参照は並記を求めない)。範囲の形(`develop 6.〜8.`)は両端の節を照らす。番号は後ろのドットの有無を問わずに照らす。同じスキルの中の参照・コードフェンス(インデントしたものを含む)の中の参照と見出し・回数の数字(`build 3 回`)・過去のバージョンを引く `plugins/dev-skills/skills/retro/references/example.md` は検査しない。見出しを消した実リポジトリの写しで参照が挙がること(dev-skills と doc の間で節を指す参照と、`` `skills/develop/references/kinds.md` 5. `` のようにプラグインのルートからのパスで節を指す参照を含む)、UTF-8 でないファイルで例外のまま止まること |
