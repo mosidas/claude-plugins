@@ -1,4 +1,4 @@
-"""gate-reviewer の判定を記録し、gh pr merge を記録と照合する hook(`merge_gate.py`)の単体テスト。
+"""ゲート(gate・gate-reviewer)の判定を記録し、gh pr merge を記録と照合する hook(`merge_gate.py`)の単体テスト。
 
 hook は `sys.exit` を呼び、`CLAUDE_PLUGIN_DATA` の下に記録とログを書くため、すべて `CLAUDE_PLUGIN_DATA` を
 一時ディレクトリに向けたサブプロセスで確かめる。入力は実機で観測した形にする。auto モードでは
@@ -27,6 +27,7 @@ import helpers
 
 HOOK = helpers.PLUGIN_ROOT / "hooks" / "merge_gate.py"
 GATE = "dev-skills:gate-reviewer"
+NEW_GATE = "dev-skills:gate"
 REPO = "github.com/example/demo"
 GIT_ENV = {
     "GIT_CONFIG_GLOBAL": os.devnull,
@@ -93,9 +94,15 @@ time.sleep(view.get("sleep", 0))
 sys.stdout.buffer.write(view["stdout"].encode("utf-8"))
 sys.exit(view.get("code", 0))
 """
-NO_RECORD = (
-    "example/demo#7 の今の head には、gate-reviewer の判定の記録がありません。このままマージしてよいか確認してください。"
-)
+
+
+def no_record(head: str, pr: str = "example/demo#7") -> str:
+    return (
+        f"ゲートの判定の記録が無いため、マージを止めました。{pr} の今の head({head[:7]})をゲート(dev-skills:gate)で"
+        "点検し直し、「マージ可」を得てから、もう一度実行してください。"
+    )
+
+
 UNRESOLVED = "マージする PR を特定できないため、ゲートの記録と照合できませんでした。このままマージしてよいか確認してください。"
 VIEW_FAILED = (
     "GitHub から PR の head と本文を取得できなかったため、ゲートの記録と照合できませんでした。"
@@ -290,6 +297,23 @@ class MergeGateRecordTest(MergeGateCase):
             [(e["level"], e["event"]) for e in self.events()], [("info", "gate_recorded"), ("info", "gate_record_removed")]
         )
 
+    def test_gate_の報告のマージ可から記録ができる(self) -> None:
+        for payload in (handback(self.approve(), NEW_GATE), subagent_stop(self.approve(), NEW_GATE)):
+            with self.subTest(event=payload["hook_event_name"]):
+                self.record(payload)
+                self.assertRecorded()
+                self.record_path().unlink()
+        self.assertEqual([e["event"] for e in self.events()], ["gate_recorded"] * 2)
+
+    def test_gate_の差し戻しは同じ_SHA_の記録を消す(self) -> None:
+        self.record(handback(self.approve(), NEW_GATE))
+        self.assertTrue(self.record_path().exists())
+        self.record(subagent_stop(report(f"差し戻し {self.head}", self.repo, None), NEW_GATE))
+        self.assertFalse(self.record_path().exists())
+        self.assertEqual(
+            [(e["level"], e["event"]) for e in self.events()], [("info", "gate_recorded"), ("info", "gate_record_removed")]
+        )
+
     def test_差し戻しは別の_SHA_の記録を消さない(self) -> None:
         self.record(handback(self.approve()))
         self.record(handback(report(f"差し戻し {'0' * 40}", self.repo, None)))
@@ -404,9 +428,10 @@ class MergeGateRecordTest(MergeGateCase):
         self.assertTrue(self.store.is_symlink(), "リンクを置き換えない")
         self.assertEqual(list(target.iterdir()), [], "リンク先に記録もログも書かない")
 
-    def test_gate_reviewer_でない報告は記録もログもしない(self) -> None:
+    def test_ゲートのエージェントでない報告は記録もログもしない(self) -> None:
         self.record(handback(self.approve(), agent_type="dev-skills:reviewer"))
         self.record(subagent_stop(self.approve(), agent_type="gate-reviewer"))
+        self.record(subagent_stop(self.approve(), agent_type="gate"))
         self.assertFalse(self.store.exists())
         self.record(handback(self.approve()))
         self.assertRecorded()
@@ -536,8 +561,8 @@ class MergeGateCheckTest(MergeGateCheckCase):
         self.assertEqual(decision, "deny")
         self.assertEqual(
             reason,
-            f"ゲートの判定({self.head[:7]})の後に head が {after[:7]} へ進んだ。{self.head[:7]}..{after[:7]} のコミットと"
-            " PR 本文の差分を gate-reviewer に渡して判定を取り直してから、実行し直す(develop 8.)。",
+            f"ゲートの判定({self.head[:7]})の後に head が {after[:7]} へ進んだため、マージを止めました。"
+            "今の head をゲート(dev-skills:gate)で点検し直し、「マージ可」を得てから、もう一度実行してください。",
         )
         self.assertEqual(self.checked(), [("warn", "commits_after_gate", PR_URL, after)])
         self.assertEqual([e.get("detail") for e in self.events()], ["not_merge"], "マージでないコミットで止めた")
@@ -548,10 +573,20 @@ class MergeGateCheckTest(MergeGateCheckCase):
         self.assertEqual(decision, "deny")
         self.assertEqual(
             reason,
-            "ゲートの判定の後に PR 本文が変わった。ゲートに渡した本文案のファイルと `gh pr view 7 --json body` の差分を"
-            " gate-reviewer に渡して判定を取り直してから、実行し直す(develop 8.)。",
+            "ゲートの判定の後に PR 本文が変わったため、マージを止めました。今の本文(`gh pr view 7 --json body -q .body` の出力)を"
+            "ゲート(dev-skills:gate)に渡して点検し直し、「マージ可」を得てから、もう一度実行してください。",
         )
         self.assertEqual(self.checked(), [("warn", "body_changed", PR_URL, self.head)])
+
+    def test_Claude_だけで点検した判定のマージ可も記録し同じ_PR_のマージを通す(self) -> None:
+        self.record_path().unlink()
+        verdict = (
+            f"## 判定\nマージ可 {self.head}\n- リポジトリ: {self.repo}\n- PR 本文案: {self.body}\n"
+            "- 点検: Claude だけ(Codex CLI を使えなかった: PATH に無い)\n\n## 指摘\nなし\n"
+        )
+        self.record(handback(verdict, NEW_GATE))
+        self.assertIsNone(self.merge("gh pr merge 7 --merge"))
+        self.assertEqual(self.checked(), [("info", "pass", PR_URL, self.head)])
 
     def test_帰属の語を含む説明の行を足した_PR_のマージを止める(self) -> None:
         for line in (
@@ -586,17 +621,17 @@ class MergeGateCheckTest(MergeGateCheckCase):
                 self.assertEqual(calls[0]["prompt_disabled"], "1")
         self.assertEqual(self.checked(), [("info", "pass", PR_URL, self.head)] * 6)
 
-    def test_記録の無い_PR_は確認を求める(self) -> None:
+    def test_記録の無い_PR_のマージを止めゲートのやり直しを求める(self) -> None:
         self.views({"7": pr_view(NEXT, commits=["0" * 40, NEXT])})
-        self.assertEqual(self.merge("gh pr merge 7 --squash"), ("ask", NO_RECORD))
+        self.assertEqual(self.merge("gh pr merge 7 --squash"), ("deny", no_record(NEXT)))
         self.assertEqual(self.checked(), [("warn", "no_record", PR_URL, NEXT)])
 
-    def test_R_の_repo_が記録と違う_PR_は確認を求める(self) -> None:
+    def test_R_の_repo_が記録と違う_PR_は止める(self) -> None:
         other = "https://github.com/other/demo/pull/7"
         self.views({"7": pr_view(self.head, url=other)})
         decision, reason = self.merge("gh pr merge 7 -R other/demo --merge")
-        self.assertEqual(decision, "ask")
-        self.assertEqual(reason, NO_RECORD.replace("example/demo", "other/demo"))
+        self.assertEqual(decision, "deny")
+        self.assertEqual(reason, no_record(self.head, "other/demo#7"))
         self.assertEqual([c["argv"] for c in self.calls()], [view_argv("7", "other/demo")])
         self.assertEqual(self.checked(), [("warn", "no_record", other, self.head)])
 
@@ -719,7 +754,7 @@ class MergeGateCheckTest(MergeGateCheckCase):
         self.views({"*": pr_view(NEXT)})
         for command, selector, repo, env in cases:
             with self.subTest(command=command):
-                self.assertEqual(self.merge(command), ("ask", NO_RECORD), "記録の無い応答なので確認を求める")
+                self.assertEqual(self.merge(command), ("deny", no_record(NEXT)), "記録の無い応答なので止める")
                 calls = self.calls()
                 self.assertEqual([c["argv"] for c in calls], [view_argv(selector, repo)])
                 self.assertEqual(calls[0]["env"], env, "コマンドの前置きの代入を gh pr view に渡す")
@@ -745,7 +780,7 @@ class MergeGateCheckTest(MergeGateCheckCase):
         self.views({"*": pr_view(NEXT)})
         for command, selector, where in cases:
             with self.subTest(command=command):
-                self.assertEqual(self.merge(command, cwd=self.tmp), ("ask", NO_RECORD))
+                self.assertEqual(self.merge(command, cwd=self.tmp), ("deny", no_record(NEXT)))
                 calls = self.calls()
                 self.assertEqual([c["argv"] for c in calls], [view_argv(selector)])
                 self.assertEqual(os.path.realpath(calls[0]["cwd"]), os.path.realpath(where))
@@ -758,7 +793,7 @@ class MergeGateCheckTest(MergeGateCheckCase):
         self.assertEqual([e.get("detail") for e in self.events()], ["cd"])
         for command in ("cd ./repo && gh pr merge 7", f"cd {self.repo} && gh pr merge 7"):
             with self.subTest(command=command):
-                self.assertEqual(self.merge(command, cwd=self.tmp, extra_env=cdpath), ("ask", NO_RECORD))
+                self.assertEqual(self.merge(command, cwd=self.tmp, extra_env=cdpath), ("deny", no_record(NEXT)))
                 calls = self.calls()
                 self.assertEqual(os.path.realpath(calls[0]["cwd"]), os.path.realpath(self.repo), "CDPATH を引かない形は追う")
 
@@ -899,7 +934,7 @@ class MergeGateCheckTest(MergeGateCheckCase):
         ]
         for command, extra_env, argv in allowed:
             with self.subTest(command=command, env=extra_env):
-                self.assertEqual(self.merge(command, extra_env=extra_env), ("ask", NO_RECORD))
+                self.assertEqual(self.merge(command, extra_env=extra_env), ("deny", no_record(NEXT)))
                 self.assertEqual([c["argv"] for c in self.calls()], [argv], "github.com なら照合する")
 
     def test_1_つのコマンドの_2_つのマージは強いほうの判定になる(self) -> None:
@@ -910,21 +945,26 @@ class MergeGateCheckTest(MergeGateCheckCase):
             with self.subTest(command=command):
                 decision, reason = self.merge(command)
                 self.assertEqual(decision, "deny")
-                self.assertIn("gate-reviewer に渡して", reason)
+                self.assertTrue(reason.startswith(f"ゲートの判定({self.head[:7]})の後に head が"), reason)
                 self.assertEqual(sorted(c["argv"][-1] for c in self.calls()), ["7", "8"])
         self.assertEqual(
             sorted(self.checked()),
             sorted([("info", "pass", PR_URL, self.head), ("warn", "commits_after_gate", url8, after)] * 2),
         )
         url9 = "https://github.com/example/demo/pull/9"
-        self.views({"8": pr_view(after, commits=[self.head, after], url=url8), "9": pr_view(NEXT, url=url9)})
+        failed = {"stdout": "", "code": 1}
+        self.views({"8": pr_view(after, commits=[self.head, after], url=url8), "9": failed})
         for command in ("gh pr merge 9; gh pr merge 8", "gh pr merge 8; gh pr merge 9"):
             with self.subTest(command=command):
                 self.assertEqual(self.merge(command)[0], "deny", "止めるは確認より強い")
+        self.views({"7": pr_view(self.head), "8": failed})
+        for command in ("gh pr merge 7; gh pr merge 8", "gh pr merge 8; gh pr merge 7"):
+            with self.subTest(command=command):
+                self.assertEqual(self.merge(command), ("ask", VIEW_FAILED), "確認は通すより強い")
         self.views({"7": pr_view(self.head), "8": pr_view(NEXT, url=url8)})
         for command in ("gh pr merge 7; gh pr merge 8", "gh pr merge 8; gh pr merge 7"):
             with self.subTest(command=command):
-                self.assertEqual(self.merge(command), ("ask", NO_RECORD.replace("#7", "#8")), "確認は通すより強い")
+                self.assertEqual(self.merge(command), ("deny", no_record(NEXT, "example/demo#8")), "記録なしは通すより強い")
 
     def test_マージでないコマンドは_gh_を呼ばずに何も出力しない(self) -> None:
         self.views({"*": pr_view(NEXT)})
@@ -947,10 +987,10 @@ class MergeGateCheckTest(MergeGateCheckCase):
         self.assertIsNone(self.decision(b"{not json", self.data))
         self.assertEqual(self.calls(), [])
         self.assertEqual(self.checked(), [])
-        self.assertEqual(self.merge("gh pr merge 7"), ("ask", NO_RECORD), "同じ偽の gh でマージは照合する")
+        self.assertEqual(self.merge("gh pr merge 7"), ("deny", no_record(NEXT)), "同じ偽の gh でマージは照合する")
         self.assertEqual(len(self.calls()), 1)
 
-    def test_壊れた記録は記録なしとして確認を求め警告を残す(self) -> None:
+    def test_壊れた記録は記録なしとして止め警告を残す(self) -> None:
         saved = json.loads(self.record_path().read_text(encoding="ascii"))
         broken = [
             json.dumps({**saved, "repo_path": "x" * 4096}),
@@ -963,7 +1003,7 @@ class MergeGateCheckTest(MergeGateCheckCase):
         for text in broken:
             with self.subTest(text=text[:60]):
                 self.record_path().write_text(text, encoding="ascii")
-                self.assertEqual(self.merge("gh pr merge 7"), ("ask", NO_RECORD))
+                self.assertEqual(self.merge("gh pr merge 7"), ("deny", no_record(self.head)))
                 events = self.events()
                 (self.store / "events.jsonl").unlink()
                 self.assertEqual(
@@ -974,14 +1014,14 @@ class MergeGateCheckTest(MergeGateCheckCase):
         self.record_path().write_text(json.dumps(saved), encoding="ascii")
         self.assertIsNone(self.merge("gh pr merge 7"), "壊れていない記録なら通る")
 
-    def test_記録のパスがリンクなら記録なしとして確認を求める(self) -> None:
+    def test_記録のパスがリンクなら記録なしとして止める(self) -> None:
         target = self.tmp / "elsewhere.json"
         self.record_path().rename(target)
         self.record_path().symlink_to(target)
-        self.assertEqual(self.merge("gh pr merge 7"), ("ask", NO_RECORD))
+        self.assertEqual(self.merge("gh pr merge 7"), ("deny", no_record(self.head)))
 
-    def test_CLAUDE_PLUGIN_DATA_が無ければ記録なしとして確認を求める(self) -> None:
-        self.assertEqual(self.merge("gh pr merge 7", data=None), ("ask", NO_RECORD))
+    def test_CLAUDE_PLUGIN_DATA_が無ければ記録なしとして止める(self) -> None:
+        self.assertEqual(self.merge("gh pr merge 7", data=None), ("deny", no_record(self.head)))
         self.assertEqual(len(self.calls()), 1)
         self.assertEqual(self.checked(), [], "ログは書けない")
 
@@ -1079,7 +1119,7 @@ class MergeGateMainMergeTest(MergeGateCheckCase):
         self.views({"7": pr_view(merged, body=BODY + "ゲートの後に足した行\n", commits=[self.gated, merged])})
         decision, reason = self.merge("gh pr merge 7 --merge")
         self.assertEqual(decision, "deny")
-        self.assertIn("ゲートの判定の後に PR 本文が変わった。", reason)
+        self.assertIn("ゲートの判定の後に PR 本文が変わったため、マージを止めました。", reason)
         self.assertEqual(self.merge_events(), [("body_changed", "main_merge_only", merged)])
 
     def test_競合を手で解いたマージは止める(self) -> None:
@@ -1204,9 +1244,9 @@ class MergeGateMainMergeTest(MergeGateCheckCase):
                 (self.store / "events.jsonl").unlink()
                 self.assertEqual(
                     reason,
-                    f"ゲートの判定({self.gated[:7]})の後に head が {head[:7]} へ進んだ。main の取り込みだけと確かめられなかった。"
-                    f"{self.gated[:7]}..{head[:7]} のコミットと PR 本文の差分を gate-reviewer に渡して判定を取り直してから、"
-                    "実行し直す(develop 8.)。",
+                    f"ゲートの判定({self.gated[:7]})の後に head が {head[:7]} へ進んだため、マージを止めました。"
+                    "main を取り込んだだけとは確かめられませんでした。"
+                    "今の head をゲート(dev-skills:gate)で点検し直し、「マージ可」を得てから、もう一度実行してください。",
                 )
         for base in ("../main", "-main", "ma in"):
             with self.subTest(base=base):

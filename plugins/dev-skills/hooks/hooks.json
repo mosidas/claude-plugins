@@ -65,6 +65,16 @@
     ],
     "SubagentStop": [
       {
+        "matcher": "^dev-skills:gate$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/merge_gate.py\"",
+            "timeout": 20
+          }
+        ]
+      },
+      {
         "matcher": "^dev-skills:gate-reviewer$",
         "hooks": [
           {
