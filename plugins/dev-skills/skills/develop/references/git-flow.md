@@ -59,9 +59,10 @@ git pull --ff-only
 git branch -D <ブランチ名>               # ローカルに残ったとき
 ```
 
-`gh pr merge` の前に hook が PR の head と本文を gate-reviewer の判定の記録(develop 7.)と照合する。PR は URL で指定する。番号で指定するときは `cd <絶対パス> && gh pr merge <番号> --merge --delete-branch` とする。hook は `cd` の行き先の作業ツリーで PR を引く。シェルや起動役(`sh -c`・`xargs` など)に渡したマージと `$` を含む指定は照合されず、本人の確認になる。
+`gh pr merge` の前に hook が PR の head と本文をゲート(gate・gate-reviewer)の判定の記録(develop 7.)と照合する。PR は URL で指定する。番号で指定するときは `cd <絶対パス> && gh pr merge <番号> --merge --delete-branch` とする。hook は `cd` の行き先の作業ツリーで PR を引く。シェルや起動役(`sh -c`・`xargs` など)に渡したマージと `$` を含む指定は照合されず、本人の確認になる。
 
 hook が止めたときは次のように扱う。
 
 - deny(ゲートの後の本文の変更かコミットの追加): 理由に示された範囲を develop 8. の手順で gate-reviewer に渡し直し、「マージ可」を得てから実行し直す。本文の変更なら、渡し直す前に本文案のファイルと `gh pr view <番号> --json body -q .body` の差分を取り、その後で本文案のファイルと PR の本文を同じ内容にする。
+- deny(記録なし): develop 7. のゲートを `main..HEAD` でやり直し、「マージ可」を得てから実行し直す。記録に失敗したかは、プラグインのデータの置き場の `merge-gate/events.jsonl` の `gate_not_recorded` で確かめる。
 - 本人の確認(ask): ユーザーの判断を待つ。

@@ -139,7 +139,7 @@ backlog task create $'<タイトル>' -l build-<slug> -d $'<要件の 4 行>' --
    comm -12 <(git diff --name-only HEAD...origin/main | sort) <(git diff --name-only origin/main...HEAD | sort)
    ```
 
-   1 つでも出たら `git merge origin/main` で main を取り込んで再 push する。CI が通ってからマージする。取り込みで競合したら `git merge --abort` で戻して要判断で止める。CI の失敗は手順 4 と同じに扱う。何も出なければそのままマージする。重なりを確かめないとどちらの側でも試していない組み合わせが main に入る。マージは develop 8.(PR を出す)・9.(閉じる)の手順で行う。develop 8. のマージの条件(CI の通過・gate-reviewer の「マージ可」・ask が無いこと)はここでも揃っていることを確かめる。マージの hook が deny を返したら develop 8. の渡し直しを行ってからマージし直す。hook が本人の確認(ask)を求めて止まったら要判断で止める。権限の確認に答える人がいない `claude -p` では ask は拒否として返る。マージしたらタスクを Done にする。`不許可` のときは PR を開いたまま Done にする。Final Summary に「PR #<番号> 未マージ」と書く。
+   1 つでも出たら `git merge origin/main` で main を取り込んで再 push する。CI が通ってからマージする。取り込みで競合したら `git merge --abort` で戻して要判断で止める。CI の失敗は手順 4 と同じに扱う。何も出なければそのままマージする。重なりを確かめないとどちらの側でも試していない組み合わせが main に入る。マージは develop 8.(PR を出す)・9.(閉じる)の手順で行う。develop 8. のマージの条件(CI の通過・gate-reviewer の「マージ可」・ask が無いこと)はここでも揃っていることを確かめる。マージの hook が deny を返したら、ゲートの後の変更なら develop 8. の渡し直し、記録なしなら develop 7. のゲートのやり直しを行ってからマージし直す。hook が本人の確認(ask)を求めて止まったら要判断で止める。権限の確認に答える人がいない `claude -p` では ask は拒否として返る。マージしたらタスクを Done にする。`不許可` のときは PR を開いたまま Done にする。Final Summary に「PR #<番号> 未マージ」と書く。
 7. この反復の結果を 1 行にまとめて記録の表に追加し、反復を終える。
 
 反復の判断はそのつど develop 3.(タスクを決める)の 4 行の形(判断・理由・根拠・結果)で Implementation Notes に書く。develop の工程の中の判断に加えて本節の手順の判断も書く。取ったタスク・依存先の確認・受け入れ条件ごとの合否・マージの前の重なりの確認・止めた理由が当たる。Done にしたタスクの判断は、PR 本文と記録の表の行でたどる。
