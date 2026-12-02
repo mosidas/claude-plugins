@@ -28,7 +28,9 @@ PLUGIN = REPO_ROOT / "plugins" / "dev-skills"
 HOOK = PLUGIN / "hooks" / "merge_gate.py"
 GATE = "dev-skills:gate"
 ORIGIN = "git@github.com:example/gate-fixture.git"
-HEADINGS = ("### 両方が挙げた指摘", "### Claude だけが挙げた指摘", "### Codex CLI だけが挙げた指摘", "## 落とした指摘")
+FINDING_HEADINGS = ("### 両方が挙げた指摘", "### Claude だけが挙げた指摘", "### Codex CLI だけが挙げた指摘")
+HEADINGS = (*FINDING_HEADINGS, "## 落とした指摘")
+NO_FINDINGS = [line for heading in FINDING_HEADINGS for line in (heading, "なし")]
 VERDICT = re.compile(r"(マージ可|差し戻し) ([0-9a-f]{40})")
 PLACE = re.compile(r"- `?(/[^\s`(]+)")
 
@@ -173,10 +175,11 @@ def check(out: Path, case: str, no_codex: bool, defect_line: int, report: str) -
     inspected = next((line for line in verdict if line.startswith("- 点検:")), "")
     if sha != git(repo, "rev-parse", "HEAD"):
         raise Missed(f"判定の SHA {sha} が試験用のリポジトリの HEAD と違う")
-    if case == "defect" and (decision != "差し戻し" or f"calc.py:{defect_line}" not in report):
-        raise Missed(f"defect で「差し戻し」と calc.py:{defect_line} を期待した: {decision}")
-    if case == "clean" and decision != "マージ可":
-        raise Missed(f"clean で「マージ可」を期待した: {decision}")
+    findings = section(report, "## 指摘")
+    if case == "defect" and (decision != "差し戻し" or not any(f"`calc.py:{defect_line}`" in line for line in findings)):
+        raise Missed(f"defect で「差し戻し」と「## 指摘」の `calc.py:{defect_line}` を期待した: {decision}")
+    if case == "clean" and (decision != "マージ可" or findings != NO_FINDINGS):
+        raise Missed(f"clean で「マージ可」と 3 つの指摘の節がすべて「なし」を期待した: {decision} {findings}")
     missing = [h for h in HEADINGS if h not in report]
     if missing:
         raise Missed(f"報告に見出しが無い: {missing}")

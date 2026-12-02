@@ -445,13 +445,13 @@ $ python3 -I scripts/try_gate.py --case clean --no-codex
 
 スクリプトは次を確かめ、結果の 1 行(case・判定・点検・欠陥の行・費用)を表示する。1 つでも外れたら終了コード 1 で終わる。
 
-- 判定: defect では「差し戻し」と欠陥の行(`calc.py:<行>`)、clean では「マージ可」が返る。判定の SHA が試験用のリポジトリの HEAD と一致する。
+- 判定: defect では「差し戻し」が返り、`## 指摘` の節に欠陥の行(`` `calc.py:<行>` ``)がある。clean では「マージ可」が返り、3 つの指摘の節がすべて「なし」である。判定の SHA が試験用のリポジトリの HEAD と一致する。
 - 報告の形: 両方・Claude だけ・Codex CLI だけの 3 つの指摘の節と、`## 落とした指摘` の節がある。`- 点検:` の行は、`--no-codex` では「Claude だけ」、それ以外では「Claude と Codex CLI」である。
 - 席の独立: Codex の席の結果(`codex-result.md`)が、Claude の席の指摘(`claude-findings.md`)より後に書かれている。
 - 作業ツリー: ゲートが試験用のリポジトリの作業ツリーを変えず、worktree を増やさない。
 - 記録: 報告を `merge_gate.py` に SubagentStop の入力で渡すと、「マージ可」なら記録が書かれ、「差し戻し」なら記録が削除される。
 
-1 回の費用は 0.49〜0.59 USD(5 回の試走の `total_cost_usd` の実測。ゲートのサブエージェントの分を含み、Codex CLI の利用分を含まない)、所要時間は 26〜150 秒である。費用の上限は `--budget`(既定 10 USD)で変える。入れ子の `claude -p` は auto mode で走るため、権限の分類器が `codex exec` を拒むと点検は「Claude だけ」になり、2 席を期待する試走は外れる(`codex exec` を呼んだ 4 回中 1 回)。そのときは同じコマンドを実行し直す。
+1 回の費用は 0.49〜0.59 USD(5 回の試走の `total_cost_usd` の実測。ゲートのサブエージェントの分を含み、Codex CLI の利用分を含まない)、所要時間は 26〜150 秒である。費用の上限は `--budget`(既定 10 USD)で変える。入れ子の `claude -p` は auto mode で走るため、権限の分類器が `codex exec` を拒むと点検は「Claude だけ(Codex CLI を使えなかった: 権限で拒否された)」になり、2 席を期待する試走は外れる(`codex exec` を呼んだ 4 回中 1 回)。そのときは同じコマンドを実行し直す。入れ子のセッションの hook は、試験用のリポジトリ(github.com/example/gate-fixture)の記録と event を `~/.claude/plugins/data/dev-skills-inline/merge-gate/` に残す。
 
 ## 8. ライセンス
 
