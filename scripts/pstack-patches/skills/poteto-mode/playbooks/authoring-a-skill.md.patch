@@ -1,0 +1,13 @@
+diff --git a/skills/poteto-mode/playbooks/authoring-a-skill.md b/skills/poteto-mode/playbooks/authoring-a-skill.md
+index 8c5a55a..b4adb31 100644
+--- a/skills/poteto-mode/playbooks/authoring-a-skill.md
++++ b/skills/poteto-mode/playbooks/authoring-a-skill.md
+@@ -2,7 +2,7 @@
+ 
+ **You own the skill's voice.**
+ 
+-1. Use the **create-skill** skill (Cursor's built-in for authoring SKILL.md files).
++1. Write or edit the SKILL.md directly.
+ 2. Validate the skill: frontmatter has `name` and `description`, referenced files exist, cross-skill links resolve.
+ 3. Test cases if structural. Skip if subjective.
+ 4. Run **Opening a PR**.

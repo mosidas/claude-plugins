@@ -23,6 +23,8 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 | `observe` | dev-skills | スキル | プロダクト品質のコードで、何を計装すれば十分に観測できるかを定める可観測性の規範 |
 | `recover` | dev-skills | スキル | プロダクト品質のコードで、失敗したときの挙動として何を決めれば十分かを定める規範 |
 | `design-ui` | dev-skills | スキル | 画面・コンポーネント・ページを設計・実装する規範と、実装の前に UI モックを本人と往復して作る工程 |
+| `dive` | dev-skills | スキル(`plugins/dev-skills/pstack/skills/`) | 上流の pstack の統括のモード。依頼に合う playbook の手順を Todo に展開し、サブエージェントに委ねながら進める。`/dev-skills:dive` で起動したときだけ働く |
+| pstack の 49 スキル・`poteto-agent`・`comment-sicko` | dev-skills | スキル・サブエージェント(`plugins/dev-skills/pstack/`) | 上流の pstack から英語の本文のまま取り込んだ原則ごとのスキル・状況スキルと、dive と no-comments が起動するサブエージェント。スキルは自動では読み込まれず、dive が手順の中で読むか、`/dev-skills:<名前>` で呼んだときに働く。取り込み方と見送ったスキルは 6.3.(pstack の同期)にある |
 | `write-doc` | doc | スキル | 日本語の開発文書・技術文書を書く・推敲する・リライトするときの規範 |
 | `write-slide` | doc | スキル | プレゼン資料・説明資料のスライド構成を作る・点検するときの入口 |
 | `write-message` | doc | スキル | 他者へ送る短い日本語メッセージを敬語で書く・直すときの規範 |
@@ -270,6 +272,7 @@ plugins/dev-skills/    # dev-skills プラグイン(marketplace.json の source)
   skills/              # スキル(1 スキル 1 ディレクトリ。SKILL.md と references/・scripts/)
   agents/              # develop が起動する 4 つのサブエージェント
   hooks/               # hooks.json の配線・hook のスクリプト
+  pstack/              # 同期のスクリプトが書き出した上流の pstack(skills/・agents/・LICENSE・UPSTREAM)。手で編集しない
   tests/               # プラグインの unittest の単体テスト
   LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク(プラグインの配布物に含める)
 plugins/doc/           # doc プラグイン(marketplace.json の source)
@@ -279,7 +282,9 @@ plugins/doc/           # doc プラグイン(marketplace.json の source)
   tests/               # プラグインの unittest の単体テストと境界値コーパス
   evals/               # claude plugin eval のケース。結果の出力先 results/ は git 管理外
   LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク
-tests/                 # リポジトリ全体の検査(マーケットプレイスの登録・スキルの間の参照)
+scripts/sync_pstack.py # 上流の pstack を plugins/dev-skills/pstack/ に同期するスクリプト
+scripts/pstack-patches/ # 同期のスクリプトが上流の pstack に当てるパッチ(上流の 1 ファイルに 1 パッチ)
+tests/                 # リポジトリ全体の検査(マーケットプレイスの登録・スキルの間の参照・pstack の同期)
 .github/               # CI・Dependabot・CODEOWNERS
 lefthook.yml           # git hook(pre-commit: 全プラグインの plugin validate、pre-push: 全ディレクトリの unittest)
 AGENTS.md              # このリポジトリで作業するエージェント向けの言語規約
@@ -314,6 +319,89 @@ $ sh -c 'for d in . plugins/*/; do claude plugin validate "$d" --strict || exit 
 - 上流の資料(yomiyasu など)にある条件付きの規則(文脈で言い換え先が変わる比喩動詞など)を write-doc へ取り込むときは、語ごとに、システム開発の文書で字義どおりの正当な用法があるかを確かめる。条件付きの規則は lint が検出しないため、正当な用法が無い語は `plugins/doc/skills/write-doc/scripts/forbidden_phrases.json` に禁止語として登録し、lint で検出する。開発文書でも正当な用法と言い換えるべき用法の両方がある語(引き返す・契約・正本など)だけを、`plugins/doc/skills/write-doc/references/sentence.md` に条件付きの規則として書く。上流の lint が前後の語・同じ文の語の条件で字義どおりの用法を外している語は、その条件を写した正規表現でカタログに登録する(書き方はカタログの `_comment`)。
 - 上流の資料の出典は `CREDITS.md` の表に 1 行で書く。書く項目は表の列(出典・ライセンス・著作権者・版とコミット・反映先のスキル)である。スキルの `SKILL.md` と `references/` には書かない。CLI がスキルを読み込むたびに出典の文面もコンテキストに入るためである。`CREDITS.md` は帰属表示と上流の差分の起点である。文面の転載の扱いと取り込んだ範囲の追い方は `CREDITS.md` の前書きに書いた。
 - 規則を具体的な手段の禁止や指示の列挙だけで書かない。列挙に無い場面でも判定を導ける考え(何を守るためか・判定の問い)を書く。手段は考えの例として書く。lint で検出する禁止語の登録はこの規則から除く。例は ponytail の「テストの判定」(2 つの想像上の編集で判定する)である。規則が無くてもエージェントが同じに振る舞う文は書かない。そうした文を見つけたら削る。
+
+### 6.3. pstack の同期
+
+`plugins/dev-skills/pstack/` は、上流の pstack(cursor/plugins の `pstack/`)の指定のコミットを `scripts/sync_pstack.py` が書き出した木である。取り込んだコミットは同じディレクトリの `UPSTREAM` に書かれる。中のファイルは手で直さない。変えたいことはパッチか同期のスクリプトの定数に書き、同期をやり直す。
+
+同期はリポジトリのルートで実行する。`--upstream` を省くと GitHub の cursor/plugins から取得し、付けると手元の clone から取得する。
+
+```console
+$ python3 scripts/sync_pstack.py <40 桁のコミット>
+$ python3 scripts/sync_pstack.py <40 桁のコミット> --upstream <上流の clone のパス>
+```
+
+同期のスクリプトは次の順に処理する。途中で止まったときは `plugins/dev-skills/pstack/` を書き換えずに終了コード 1 で終わる。
+
+1. 上流の `pstack/` から `skills/`・`agents/`・`LICENSE` を取り出す。`SKIP` に挙げたスキルは取り出さない。上流の `automations/`・`docs/`・`assets/`・`README.md`・`plugin.json`・`.cursor-plugin/` は写さない。
+2. `scripts/pstack-patches/` のパッチを名前の順に当てる。
+3. `MODEL_MAP` に従い、Cursor のモデルの slug を Claude Code のモデルと effort(`opus xhigh` など)に置き換える。`skills/poteto-mode/` を `skills/dive/` に移し、文書の中の `/poteto-mode` を `/dev-skills:dive` に、`poteto-mode` を `dive` に替える。
+4. `skills/`・`agents/` に Cursor 固有の語(`generalPurpose`・`.cursor`・`cursor-team-kit` など)と置き換えていないモデルの slug が残っていないことを確かめ、書き出し先を入れ替える。
+
+変えたいことごとの置き場所は次のとおりである。
+
+| 変えたいこと | 置き場所 |
+| :-- | :-- |
+| 取り込まないスキル | `scripts/sync_pstack.py` の `SKIP` |
+| モデルの置き換え | `scripts/sync_pstack.py` の `MODEL_MAP` |
+| poteto-mode から dive への付け替え | `scripts/sync_pstack.py` の `adapt()` |
+| 残っていれば同期を止める Cursor 固有の語 | `scripts/sync_pstack.py` の `TERMS`・`RESIDUE` |
+| 本文の書き換え(サブエージェントの型と道具の名前、Gemini の席と arena の審査役から Codex CLI への付け替え、cursor-team-kit の `/deslop`・`control-ui`・`control-cli` から Claude Code の組み込みの `simplify`・`run` への付け替えなど) | `scripts/pstack-patches/` のパッチ |
+
+パッチは上流の 1 ファイルに 1 つ作る。名前は上流の `pstack/` からの相対パスに `.patch` を付けたもの(`scripts/pstack-patches/skills/arena/SKILL.md.patch` など)にする。パッチは手順 3 の置き換えより前の文面に当てるため、上流のパス(`skills/poteto-mode/`)とモデルの slug(`claude-opus-5-5-high-fast` など)のまま書く。`plugins/dev-skills/pstack/` を直して取った差分は当たらない。
+
+パッチは上流の編集用の clone で作る。次の `<dev-skills>` は本リポジトリのルートのパスである。
+
+1. 上流を clone し、取り込むコミットを checkout する。
+   ```console
+   $ git clone https://github.com/cursor/plugins.git <編集用の clone>
+   $ cd <編集用の clone>
+   $ git checkout <40 桁のコミット>
+   ```
+2. 既存のパッチを直すときは、先にそのパッチを当てる。
+   ```console
+   $ git apply -p1 --directory=pstack <dev-skills>/scripts/pstack-patches/skills/arena/SKILL.md.patch
+   ```
+3. `pstack/` の下の対象のファイルを Edit で直す。
+4. そのファイルの差分をパッチに書く。
+   ```console
+   $ git diff --relative=pstack/ -- pstack/skills/arena/SKILL.md > <dev-skills>/scripts/pstack-patches/skills/arena/SKILL.md.patch
+   ```
+5. 同期をやり直す。`--upstream <編集用の clone>` を付けると、GitHub から取得し直さずに済む。
+
+上流がパッチの当たる箇所を変えると、同期は当たらないパッチをすべて `パッチが当たらない: scripts/pstack-patches/<パス>.patch` の形で表示し、終了コード 1 で終わる。表示されたパッチごとに次の手順で直す。
+
+1. 編集用の clone で `git checkout -- .` を実行して前の編集を取り消し、`git fetch origin` で新しいコミットを取得して checkout する。
+2. `--reject` を付けてパッチを当てる。当たる hunk は対象のファイルに入り、当たらない hunk は対象のファイルの隣の `.rej` に残る。
+   ```console
+   $ git apply -p1 --directory=pstack --reject <dev-skills>/scripts/pstack-patches/<パス>.patch
+   ```
+3. `.rej` の `-` の行は上流の古い文面、`+` の行はパッチの文面である。新しいコミットの文面に `+` の行と同じ書き換え(Cursor 固有の部分を Claude Code に合わせる)を Edit で書き、`.rej` を削除する。
+4. パッチを作る手順の 4 でパッチを作り直す。
+5. 同期をやり直す。
+
+同期は次の表示でも止まる。
+
+- `Cursor 固有の語が残っている: <パス>:<行>: <語>`: 上流が Cursor 固有の語を新しく書いた。語がモデルの slug なら `MODEL_MAP` に置き換え先を追加する。それ以外の語は、そのファイルのパッチを作るか直す。
+- `上流を取得できない`: `--upstream` の URL かパスと、コミットを確かめる。
+
+新しいコミットに同期したら、次を合わせてから 6.1.(プラグインの変更手順)のテストと validate を通す。
+
+- `CREDITS.md` の pstack の行の「版とコミット」に、新しいコミットの短い SHA と日付を追記する。`tests/test_pstack.py` が `UPSTREAM` の先頭 7 桁と照らす。
+- `plugins/dev-skills/.claude-plugin/plugin.json` の `version` を上げる。
+- 上流でスキルが増減したときは、新しいスキルを取り込むかを決める。取り込まないスキルは `SKIP` に追加する。`tests/test_pstack.py` のスキルの数と見送ったスキルの一覧も合わせる。上流でエージェントが増えたときは、`plugin.json` の `agents` に追加する。
+
+次の 9 スキルは取り込まない。プロジェクトか `~/.claude/` にスキルや規則を書き込むものは利用者が管理するファイルを書き換え、Cursor の機能に依存するものは Claude Code で動かないためである。
+
+| スキル | 見送った理由 |
+| :-- | :-- |
+| `create-verification-skill`・`maintain-verification-skill` | アプリを動かして確かめる検証のスキルを、対象のプロジェクトに生成・保守する |
+| `create-formal-verification-skill`・`maintain-formal-verification-skill` | 形式検証のスキルを、対象のプロジェクトに生成・保守する |
+| `automate-me` | 会話の記録から利用者の作業の型をスキルにし、プロジェクトに書き込む |
+| `reflect` | 会話から学びを拾い、プロジェクトのスキルに写して直す |
+| `setup-pstack` | 役ごとのモデルの規則を利用者の設定のディレクトリに書く。dev-skills ではモデルを `MODEL_MAP` で決める |
+| `make-bot-ui` | Cursor Automations の webhook に依存する |
+| `poteto-help` | Cursor での導入と Custom Mode を案内する |
 
 ## 7. 評価
 
