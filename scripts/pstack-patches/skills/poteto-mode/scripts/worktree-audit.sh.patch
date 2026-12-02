@@ -1,0 +1,31 @@
+diff --git a/skills/poteto-mode/scripts/worktree-audit.sh b/skills/poteto-mode/scripts/worktree-audit.sh
+index 47e0891..60b834c 100755
+--- a/skills/poteto-mode/scripts/worktree-audit.sh
++++ b/skills/poteto-mode/scripts/worktree-audit.sh
+@@ -69,9 +69,10 @@ elif raw=$(gh pr list --author "@me" --state all --limit 1000 \
+ fi
+ [ -s "$prs" ] || echo "[]" > "$prs"
+ 
+-# Transcripts dir: ~/.cursor/projects/<slugified-repo-path>/agent-transcripts.
+-slug=$(printf '%s' "$main_wt" | sed 's#^/##; s#/#-#g')
+-transcripts="$HOME/.cursor/projects/$slug/agent-transcripts"
++# Claude Code keeps a session's transcript in ~/.claude/projects/<cwd with each
++# / and . turned into ->/, so a session started inside a worktree has its own dir.
++project_dir() { printf '%s/.claude/projects/%s' "$HOME" "$(printf '%s' "$1" | sed 's#[/.]#-#g')"; }
++transcripts=$(project_dir "$main_wt")
+ now=$(date +%s)
+ 
+ echo "# base: $base"
+@@ -111,8 +112,10 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
+ 	# Most recent chat whose transcript operated in this worktree. Match path
+ 	# followed by "/" or a quote so glint-482 does not match glint-482-r37.
+ 	last="-"; last_ts=0
+-	if [ -d "$transcripts" ]; then
+-		f=$(rg -l -e "${wt}/" -e "${wt}\"" "$transcripts" 2>/dev/null \
++	dirs=()
++	for d in "$transcripts" "$(project_dir "$wt")"; do [ -d "$d" ] && dirs+=("$d"); done
++	if [ ${#dirs[@]} -gt 0 ]; then
++		f=$(rg -l -e "${wt}/" -e "${wt}\"" "${dirs[@]}" 2>/dev/null \
+ 			| xargs stat "${stat_fmt[@]}" 2>/dev/null | sort -rn | head -1)
+ 		if [ -n "$f" ]; then last_ts=$(echo "$f" | awk '{print $1}')
+ 			last=$(fmt_day "$last_ts" 2>/dev/null); fi

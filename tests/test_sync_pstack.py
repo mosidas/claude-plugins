@@ -219,15 +219,48 @@ class SyncPstackTest(helpers.TempDirTestCase):
         self.assertEqual((self.target / "UPSTREAM").read_text(encoding="utf-8").strip(), sha)
 
     def test_model_slug_left_in_skills_stops_the_sync(self) -> None:
-        sha = self.make_upstream({"pstack/skills/x/SKILL.md": "Use model claude-opus-5-5-xhigh-fast.\n"})
+        sha = self.make_upstream({"pstack/skills/x/SKILL.md": "Use model claude-haiku-9-1-low.\n"})
         before = self.snapshot()
 
         proc = self.sync(sha)
 
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("skills/x/SKILL.md:1", proc.stderr)
-        self.assertIn("claude-opus-5-5-xhigh-fast", proc.stderr)
+        self.assertIn("claude-haiku-9-1-low", proc.stderr)
         self.assertEqual(self.snapshot(), before)
+
+    def test_cursor_model_slugs_become_claude_code_model_and_effort(self) -> None:
+        sha = self.make_upstream(
+            {
+                "pstack/skills/x/SKILL.md": (
+                    "a `claude-opus-5-5-xhigh-fast`\n"
+                    "b `claude-opus-5-5-high-fast`\n"
+                    "c `claude-fable-5-2-high`\n"
+                ),
+            }
+        )
+
+        self.assertSucceeded(self.sync(sha))
+
+        self.assertEqual(
+            (self.target / "skills" / "x" / "SKILL.md").read_text(encoding="utf-8"),
+            "a `opus xhigh`\nb `sonnet high`\nc `opus high`\n",
+        )
+
+    def test_skipped_skills_are_not_written(self) -> None:
+        sha = self.make_upstream(
+            {
+                "pstack/skills/setup-pstack/SKILL.md": "# setup\n",
+                "pstack/skills/poteto-help/SKILL.md": "# help\n",
+                "pstack/skills/kept/SKILL.md": "# kept\n",
+            }
+        )
+
+        self.assertSucceeded(self.sync(sha))
+
+        self.assertFalse((self.target / "skills" / "setup-pstack").exists())
+        self.assertFalse((self.target / "skills" / "poteto-help").exists())
+        self.assertTrue((self.target / "skills" / "kept" / "SKILL.md").is_file())
 
     def test_commit_that_is_not_a_40_digit_sha_is_rejected(self) -> None:
         self.make_upstream()

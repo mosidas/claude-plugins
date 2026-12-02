@@ -77,6 +77,19 @@ class MarketplaceTest(unittest.TestCase):
             "dev-skills:gate-reviewer", "dev-skills:implementer", "dev-skills:planner", "dev-skills:reviewer",
         ])
 
+    def test_dev_skillsのagentsの列挙が手元とpstackのエージェントのファイルと一致する(self) -> None:
+        (root,) = [root for name, root in plugins() if name == "dev-skills"]
+        manifest = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        files = sorted(f"./{path.relative_to(root).as_posix()}" for path in [*root.glob("agents/*.md"), *root.glob("pstack/agents/*.md")])
+        self.assertIn("./pstack/agents/poteto-agent.md", files)
+        self.assertEqual(sorted(manifest.get("agents", [])), files)
+
+    def test_dev_skillsのskillsが手元とpstackのスキルのディレクトリを含む(self) -> None:
+        (root,) = [root for name, root in plugins() if name == "dev-skills"]
+        manifest = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        self.assertIn("./skills", manifest.get("skills", []))
+        self.assertIn("./pstack/skills", manifest.get("skills", []))
+
     def test_hookのコマンドが指すスクリプトがそのプラグインの中にある(self) -> None:
         commands = hook_commands()
         self.assertTrue(commands, "hooks の登録がある")

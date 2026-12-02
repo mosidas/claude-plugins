@@ -1,6 +1,6 @@
 """上流の pstack(cursor/plugins の `pstack/`)の指定のコミットを `plugins/dev-skills/pstack/` に同期する。
 
-`KEEP` の項目だけを取り出し、`scripts/pstack-patches/` のパッチを当て、モデルの置き換えと dive への付け替えをし、
+`KEEP` の項目から `SKIP` を除いて取り出し、`scripts/pstack-patches/` のパッチを当て、モデルの置き換えと dive への付け替えをし、
 Cursor 固有の語が残っていないことを確かめてから、書き出し先を丸ごと入れ替える。
 どこかで失敗したら書き出し先に触れずに 1 で終わる。
 
@@ -28,7 +28,23 @@ TARGET = REPO_ROOT / "plugins" / "dev-skills" / "pstack"
 DEFAULT_UPSTREAM = "https://github.com/cursor/plugins.git"
 
 KEEP = ("skills", "agents", "LICENSE")
-MODEL_MAP: dict[str, str] = {}
+SKIP = (
+    "skills/create-verification-skill",
+    "skills/maintain-verification-skill",
+    "skills/create-formal-verification-skill",
+    "skills/maintain-formal-verification-skill",
+    "skills/automate-me",
+    "skills/reflect",
+    "skills/make-bot-ui",
+    "skills/setup-pstack",
+    "skills/poteto-help",
+)
+MODEL_MAP = {
+    "claude-opus-5-5-xhigh-fast": "opus xhigh",
+    "claude-opus-5-5-high-fast": "sonnet high",
+    "claude-opus-5-5-medium-fast": "sonnet medium",
+    "claude-fable-5-2-high": "opus high",
+}
 TERMS = (
     "generalPurpose",
     "readonly:",
@@ -56,11 +72,12 @@ def git(env: dict[str, str], *args: str) -> bytes:
 
 
 def fetch(commit: str, upstream: str, work: Path, env: dict[str, str]) -> Path:
-    """上流の `pstack/` のうち `KEEP` の項目だけを work に展開し、その根を返す。"""
+    """上流の `pstack/` のうち `KEEP` の項目から `SKIP` を除いて work に展開し、その根を返す。"""
     repo = str(work / "upstream.git")
     git(env, "init", "-q", "--bare", repo)
     git(env, "--git-dir", repo, "fetch", "-q", "--depth", "1", upstream, commit)
-    archive = git(env, "--git-dir", repo, "archive", "FETCH_HEAD", *(f"pstack/{name}" for name in KEEP))
+    paths = [*(f"pstack/{name}" for name in KEEP), *(f":(exclude)pstack/{name}" for name in SKIP)]
+    archive = git(env, "--git-dir", repo, "archive", "FETCH_HEAD", *paths)
     tree = work / "tree"
     with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
         # tarfile の展開の filter は 3.9.6 に無く、3.12 以降は指定しないと警告する。
