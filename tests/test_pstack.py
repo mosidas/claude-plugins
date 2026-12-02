@@ -76,6 +76,14 @@ class PstackTest(unittest.TestCase):
         self.assertIn("MIT License", (PSTACK / "LICENSE").read_text(encoding="utf-8"))
         self.assertRegex((PSTACK / "UPSTREAM").read_text(encoding="utf-8"), r"\A[0-9a-f]{40}\n\Z")
 
+    def test_出典の表のpstackの行がライセンスと著作権者と同期したコミットを持つ(self) -> None:
+        commit = (PSTACK / "UPSTREAM").read_text(encoding="utf-8").strip()
+        credits = (helpers.REPO_ROOT / "CREDITS.md").read_text(encoding="utf-8")
+        (row,) = [line for line in credits.split("\n") if line.startswith("| [cursor/plugins](")]
+        self.assertIn(f"コミット {commit[:7]}", row)
+        self.assertIn("| MIT |", row)
+        self.assertIn("Lauren Tan", row)
+
     def test_スキルとエージェントにCursor固有の語が残らない(self) -> None:
         docs = documents()
         self.assertTrue(docs, "取り込んだ文書がある")
