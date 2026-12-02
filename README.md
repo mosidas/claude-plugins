@@ -18,6 +18,7 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 | `explain` | dev-skills | スキル | コードを変えずに読み取りだけで調べ、仕組み・経緯・学び・再開の問いに答える手順 |
 | `verify` | dev-skills | スキル | 実アプリを利用者と同じ経路で動かして証拠を取る手引き `docs/verify/` を、対象リポジトリに生成して保守する手順 |
 | `planner`・`implementer`・`reviewer`・`gate-reviewer` | dev-skills | サブエージェント(`plugins/dev-skills/agents/`) | develop が起動する 4 つの役割(計画・ステップの実装・ステップの点検・push 前のブランチ全体の点検) |
+| `gate` | dev-skills | サブエージェント(`plugins/dev-skills/agents/`) | PR を作った後・マージの前に、Claude と Codex CLI の 2 席で同じ差分を独立に点検し、実行で確かめた指摘を両方・片方だけに分けて「マージ可」か「差し戻し」を返すゲート |
 | `ponytail` | dev-skills | スキル | そもそも作るかを問い、既存のものを先に使い、動く最小の差分で終えるコードの規範 |
 | `secure` | dev-skills | スキル | プロダクト品質のコードで、安全のために何を対策すれば十分かを定める規範 |
 | `observe` | dev-skills | スキル | プロダクト品質のコードで、何を計装すれば十分に観測できるかを定める可観測性の規範 |
@@ -271,7 +272,7 @@ PreToolUse(AskUserQuestion)は、止めた直後に同じ内容で呼び直し�
 plugins/dev-skills/    # dev-skills プラグイン(marketplace.json の source)
   .claude-plugin/      # プラグインのマニフェスト plugin.json
   skills/              # スキル(1 スキル 1 ディレクトリ。SKILL.md と references/・scripts/)
-  agents/              # develop が起動する 4 つのサブエージェント
+  agents/              # develop が起動する 4 つのサブエージェントとゲートの gate
   hooks/               # hooks.json の配線・hook のスクリプト
   pstack/              # 同期のスクリプトが書き出した上流の pstack(skills/・agents/・LICENSE・UPSTREAM)。手で編集しない
   tests/               # プラグインの unittest の単体テスト
@@ -285,6 +286,7 @@ plugins/doc/           # doc プラグイン(marketplace.json の source)
   LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク
 scripts/sync_pstack.py # 上流の pstack を plugins/dev-skills/pstack/ に同期するスクリプト
 scripts/pstack-patches/ # 同期のスクリプトが上流の pstack に当てるパッチ(上流の 1 ファイルに 1 パッチ)
+scripts/try_gate.py    # ゲートの gate を試験用の差分で走らせて確かめる試走のスクリプト。使い方は 7.(評価)
 tests/                 # リポジトリ全体の検査(マーケットプレイスの登録・スキルの間の参照・pstack の同期)
 .github/               # CI・Dependabot・CODEOWNERS
 lefthook.yml           # git hook(pre-commit: 全プラグインの plugin validate、pre-push: 全ディレクトリの unittest)
@@ -432,6 +434,24 @@ $ claude plugin eval plugins/doc --trust-plugin --allow-tools Write Edit -j 4 --
 - `prompt.md` の依頼文に評価の場と分かる語(「評価」「テスト」)を書かない。普段の依頼と同じ文面にする。
 - llm の grader の PASS の条件にどのアームの出力かが分かる語(アームの名前・評価対象のモデル名)を書かない。採点者がどちらのアームの出力かを知ると採点が偏る。
 - 採点の値だけで判断しない。各アームの出力を自分で読む。採点と読んだ結果が食い違うときは採点基準を先に疑う。
+
+ゲートの gate は `scripts/try_gate.py` で試走する。スクリプトは試験用のリポジトリ(`clamp` を追加する 1 コミット)と PR 本文を一時ディレクトリに作り、`--plugin-dir` で手元の dev-skills を読み込んだ新しい `claude -p` にゲートを起動させる。`--case defect` の `clamp` は上限以上で hi - 1 を返し(追加の試験は通る)、`--case clean` の `clamp` は正しい。`--no-codex` は PATH から codex の実行ファイルのあるディレクトリを除き、Codex CLI を使えない状態で走らせる。
+
+```console
+$ python3 -I scripts/try_gate.py --case defect
+$ python3 -I scripts/try_gate.py --case clean
+$ python3 -I scripts/try_gate.py --case clean --no-codex
+```
+
+スクリプトは次を確かめ、結果の 1 行(case・判定・点検・欠陥の行・費用)を表示する。1 つでも外れたら終了コード 1 で終わる。
+
+- 判定: defect では「差し戻し」と欠陥の行(`calc.py:<行>`)、clean では「マージ可」が返る。判定の SHA が試験用のリポジトリの HEAD と一致する。
+- 報告の形: 両方・Claude だけ・Codex CLI だけの 3 つの指摘の節と、`## 落とした指摘` の節がある。`- 点検:` の行は、`--no-codex` では「Claude だけ」、それ以外では「Claude と Codex CLI」である。
+- 席の独立: Codex の席の結果(`codex-result.md`)が、Claude の席の指摘(`claude-findings.md`)より後に書かれている。
+- 作業ツリー: ゲートが試験用のリポジトリの作業ツリーを変えず、worktree を増やさない。
+- 記録: 報告を `merge_gate.py` に SubagentStop の入力で渡すと、「マージ可」なら記録が書かれ、「差し戻し」なら記録が削除される。
+
+1 回の費用は 0.49〜0.59 USD(5 回の試走の `total_cost_usd` の実測。ゲートのサブエージェントの分を含み、Codex CLI の利用分を含まない)、所要時間は 26〜150 秒である。費用の上限は `--budget`(既定 10 USD)で変える。入れ子の `claude -p` は auto mode で走るため、権限の分類器が `codex exec` を拒むと点検は「Claude だけ」になり、2 席を期待する試走は外れる(`codex exec` を呼んだ 4 回中 1 回)。そのときは同じコマンドを実行し直す。
 
 ## 8. ライセンス
 

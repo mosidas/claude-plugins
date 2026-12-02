@@ -75,7 +75,8 @@ class MarketplaceTest(unittest.TestCase):
             "specify", "verify", "write-doc", "write-message", "write-page", "write-slide",
         ])
         self.assertEqual(agents, [
-            "dev-skills:gate-reviewer", "dev-skills:implementer", "dev-skills:planner", "dev-skills:reviewer",
+            "dev-skills:gate", "dev-skills:gate-reviewer", "dev-skills:implementer", "dev-skills:planner",
+            "dev-skills:reviewer",
         ])
 
     def test_dev_skillsのagentsの列挙が手元とpstackのエージェントのファイルと一致する(self) -> None:
