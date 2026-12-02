@@ -1,6 +1,6 @@
 """上流の pstack(cursor/plugins の `pstack/`)の指定のコミットを `plugins/dev-skills/pstack/` に同期する。
 
-見送る部分を除き、`scripts/pstack-patches/` のパッチを当て、モデルの置き換えと dive への付け替えをし、
+`KEEP` の項目だけを取り出し、`scripts/pstack-patches/` のパッチを当て、モデルの置き換えと dive への付け替えをし、
 Cursor 固有の語が残っていないことを確かめてから、書き出し先を丸ごと入れ替える。
 どこかで失敗したら書き出し先に触れずに 1 で終わる。
 
@@ -27,7 +27,7 @@ PATCHES = REPO_ROOT / "scripts" / "pstack-patches"
 TARGET = REPO_ROOT / "plugins" / "dev-skills" / "pstack"
 DEFAULT_UPSTREAM = "https://github.com/cursor/plugins.git"
 
-EXCLUDE = frozenset({"plugin.json", "assets", "automations", "docs", "README.md"})
+KEEP = ("skills", "agents", "LICENSE")
 MODEL_MAP: dict[str, str] = {}
 TERMS = (
     "generalPurpose",
@@ -56,11 +56,11 @@ def git(env: dict[str, str], *args: str) -> bytes:
 
 
 def fetch(commit: str, upstream: str, work: Path, env: dict[str, str]) -> Path:
-    """上流の `pstack/` を work に展開し、その根を返す。"""
+    """上流の `pstack/` のうち `KEEP` の項目だけを work に展開し、その根を返す。"""
     repo = str(work / "upstream.git")
     git(env, "init", "-q", "--bare", repo)
     git(env, "--git-dir", repo, "fetch", "-q", "--depth", "1", upstream, commit)
-    archive = git(env, "--git-dir", repo, "archive", "FETCH_HEAD", "pstack")
+    archive = git(env, "--git-dir", repo, "archive", "FETCH_HEAD", *(f"pstack/{name}" for name in KEEP))
     tree = work / "tree"
     with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
         # tarfile の展開の filter は 3.9.6 に無く、3.12 以降は指定しないと警告する。
@@ -133,12 +133,6 @@ def main(argv: list[str]) -> int:
             print(f"上流を取得できない: {args.upstream} {args.commit}", file=sys.stderr)
             print(error.stderr.decode("utf-8", "replace"), file=sys.stderr, end="")
             return 1
-        for name in EXCLUDE:
-            path = root / name
-            if path.is_dir():
-                shutil.rmtree(path)
-            elif path.exists():
-                path.unlink()
 
         failed = apply_patches(root, PATCHES, env)
         for patch in failed:

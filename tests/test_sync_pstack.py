@@ -42,9 +42,11 @@ UPSTREAM_FILES = {
     "pstack/agents/a.md": "# a\n\nbody\n",
     "pstack/LICENSE": "MIT License\n",
     "pstack/plugin.json": '{"name": "pstack"}\n',
+    "pstack/.cursor-plugin/plugin.json": '{"name": "pstack"}\n',
+    "pstack/.gitignore": "node_modules/\n",
 }
 
-EXCLUDED = ("plugin.json", "assets", "automations", "docs", "README.md")
+NOT_WRITTEN = (".cursor-plugin", ".gitignore", "plugin.json", "assets", "automations", "docs", "README.md", "NEW.md")
 
 CURSOR_TERMS = (
     "generalPurpose",
@@ -204,22 +206,34 @@ class SyncPstackTest(helpers.TempDirTestCase):
                 "pstack/automations/benny/x.md": "x\n",
                 "pstack/docs/guide.md": "Install into ~/.cursor/plugins.\n",
                 "pstack/README.md": "Uses cursor-team-kit.\n",
+                "pstack/NEW.md": "A top-level file added upstream later.\n",
             }
         )
 
         self.assertSucceeded(self.sync(sha))
 
         self.assertFalse((self.target / "skills" / "old").exists())
-        for name in EXCLUDED:
+        for name in NOT_WRITTEN:
             self.assertFalse((self.target / name).exists(), name)
         self.assertEqual(sorted(p.name for p in self.target.iterdir()), ["LICENSE", "UPSTREAM", "agents", "skills"])
         self.assertEqual((self.target / "UPSTREAM").read_text(encoding="utf-8").strip(), sha)
 
-    def test_short_commit_is_rejected(self) -> None:
-        sha = self.make_upstream()
+    def test_model_slug_left_in_skills_stops_the_sync(self) -> None:
+        sha = self.make_upstream({"pstack/skills/x/SKILL.md": "Use model claude-opus-5-5-xhigh-fast.\n"})
         before = self.snapshot()
 
-        proc = self.sync(sha[:7])
+        proc = self.sync(sha)
+
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("skills/x/SKILL.md:1", proc.stderr)
+        self.assertIn("claude-opus-5-5-xhigh-fast", proc.stderr)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_commit_that_is_not_a_40_digit_sha_is_rejected(self) -> None:
+        self.make_upstream()
+        before = self.snapshot()
+
+        proc = self.sync("HEAD")
 
         self.assertNotEqual(proc.returncode, 0)
         self.assertEqual(self.snapshot(), before)
