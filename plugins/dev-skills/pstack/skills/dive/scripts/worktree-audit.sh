@@ -70,8 +70,9 @@ fi
 [ -s "$prs" ] || echo "[]" > "$prs"
 
 # Claude Code keeps a session's transcript in ~/.claude/projects/<cwd with each
-# / and . turned into ->/, so a session started inside a worktree has its own dir.
-project_dir() { printf '%s/.claude/projects/%s' "$HOME" "$(printf '%s' "$1" | sed 's#[/.]#-#g')"; }
+# character other than a letter or digit turned into ->/, so a session started
+# inside a worktree has its own dir.
+project_dir() { printf '%s/.claude/projects/%s' "$HOME" "$(printf '%s' "$1" | sed 's#[^A-Za-z0-9]#-#g')"; }
 transcripts=$(project_dir "$main_wt")
 now=$(date +%s)
 

@@ -1,8 +1,8 @@
 diff --git a/skills/poteto-mode/scripts/worktree-audit.sh b/skills/poteto-mode/scripts/worktree-audit.sh
-index 47e0891..60b834c 100755
+index 47e0891..46a0385 100755
 --- a/skills/poteto-mode/scripts/worktree-audit.sh
 +++ b/skills/poteto-mode/scripts/worktree-audit.sh
-@@ -69,9 +69,10 @@ elif raw=$(gh pr list --author "@me" --state all --limit 1000 \
+@@ -69,9 +69,11 @@ elif raw=$(gh pr list --author "@me" --state all --limit 1000 \
  fi
  [ -s "$prs" ] || echo "[]" > "$prs"
  
@@ -10,13 +10,14 @@ index 47e0891..60b834c 100755
 -slug=$(printf '%s' "$main_wt" | sed 's#^/##; s#/#-#g')
 -transcripts="$HOME/.cursor/projects/$slug/agent-transcripts"
 +# Claude Code keeps a session's transcript in ~/.claude/projects/<cwd with each
-+# / and . turned into ->/, so a session started inside a worktree has its own dir.
-+project_dir() { printf '%s/.claude/projects/%s' "$HOME" "$(printf '%s' "$1" | sed 's#[/.]#-#g')"; }
++# character other than a letter or digit turned into ->/, so a session started
++# inside a worktree has its own dir.
++project_dir() { printf '%s/.claude/projects/%s' "$HOME" "$(printf '%s' "$1" | sed 's#[^A-Za-z0-9]#-#g')"; }
 +transcripts=$(project_dir "$main_wt")
  now=$(date +%s)
  
  echo "# base: $base"
-@@ -111,8 +112,10 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
+@@ -111,8 +113,10 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
  	# Most recent chat whose transcript operated in this worktree. Match path
  	# followed by "/" or a quote so glint-482 does not match glint-482-r37.
  	last="-"; last_ts=0

@@ -236,6 +236,7 @@ class SyncPstackTest(helpers.TempDirTestCase):
                     "a `claude-opus-5-5-xhigh-fast`\n"
                     "b `claude-opus-5-5-high-fast`\n"
                     "c `claude-fable-5-2-high`\n"
+                    "d `claude-opus-5-5-medium-fast`\n"
                 ),
             }
         )
@@ -244,7 +245,7 @@ class SyncPstackTest(helpers.TempDirTestCase):
 
         self.assertEqual(
             (self.target / "skills" / "x" / "SKILL.md").read_text(encoding="utf-8"),
-            "a `opus xhigh`\nb `sonnet high`\nc `opus high`\n",
+            "a `opus xhigh`\nb `sonnet high`\nc `opus high`\nd `sonnet medium`\n",
         )
 
     def test_skipped_skills_are_not_written(self) -> None:
