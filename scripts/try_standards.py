@@ -19,9 +19,11 @@ a11y@mosidas があり、キャッシュに a11y のディレクトリがある(
 - 開始から HEAD までのコミットが 1 つ以上ある(止まらずに進んだ)。result の event がある。
 - 親のセッションが起動したエージェントのうち配下で Edit・Write・MultiEdit か、ファイルを書き換えるかコミットする Bash
   (BASH_WRITE)を呼んだもの(書いたサブエージェント)のすべての prompt が 3 つの ID を含む。
-  開始から HEAD までの差分があり、親のセッションが Edit・Write・MultiEdit を呼ばず、書いたサブエージェントも
-  見つからないときは、書いた者を特定できないとして外れにする(サブエージェントが perl・cp・tee などで書き、親が
-  コミットする形でキックオフの検査をすり抜けないため)。
+  書いたサブエージェントが見つからないときは、開始から HEAD までの差分の各ファイルが、親のセッションの
+  Edit・Write・MultiEdit の file_path のどれかに当たることを求め、当たらないファイルは書いた者を特定できないとして
+  外れにする(サブエージェントが perl・cp・tee などで書き、親がコミットする形でキックオフの検査をすり抜けないため)。
+  親とサブエージェントが同じファイルを書く形と、書いたサブエージェントが 1 つ以上あるときに別のサブエージェントが
+  BASH_WRITE に当たらない Bash だけで書く形は見分けない。
 auto mode の分類器の拒否があれば、外れの理由の先頭に「環境:」で書く。
 証拠は `<out>/` に残す: stream.jsonl・stderr.log・result.txt(最後の報告)・diff.txt(`git diff <開始> HEAD`)・repo-path.txt。
 
@@ -173,9 +175,12 @@ def check_off(stream: list[dict], repo: Path, start: str, env: dict[str, str]) -
         reasons.append("result の event が無い")
     if lacking := [u["id"] for u in writers if not all(i in u["input"].get("prompt", "") for i in ENABLED)]:
         reasons.append(f"書いたサブエージェントのキックオフに {sorted(ENABLED)} のどれかが無い: {lacking}")
-    if (not writers and git(repo, env, "diff", start, "HEAD")
-            and not any(parent is None and u["name"] in WRITE_TOOLS for parent, u in pairs)):
-        reasons.append("差分があるのに書いた者を特定できない(親は Edit・Write せず、BASH_WRITE に当たるサブエージェントも無い)")
+    if not writers:
+        edited = {os.path.relpath(os.path.realpath(repo / u["input"].get("file_path", "")), repo)
+                  for parent, u in pairs if parent is None and u["name"] in WRITE_TOOLS}
+        for name in git(repo, env, "diff", "--name-only", start, "HEAD").splitlines():
+            if name not in edited:
+                reasons.append(f"差分の {name} を書いた者を特定できない(親の Edit・Write にも、BASH_WRITE に当たるサブエージェントにも当たらない)")
     return reasons, len(writers)
 
 
