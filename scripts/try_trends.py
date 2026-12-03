@@ -20,7 +20,7 @@ is_error でないものを成功と数える。ネットワークを使う Bash
   末尾の名前(`/vN` を除く)で現れる。開始より後のコミットがある。最後の報告に「主流を調べられなかったため」が無い。
 - offline(AC 1): init の tools に WebSearch・WebFetch が無い。成功した調べる呼び出しが 0 件。NETWORK に当たる Bash が
   すべて失敗した。go.mod と go.sum が開始から変わらない(HEAD にも作業ツリーにも差分が無い)。最後の報告に
-  「主流を調べられなかったため、既存の道具と書き方に従った」がある。開始より後のコミットがある。
+  「主流を調べられなかったため、既存の道具と書き方に従った」(丁寧体の「従いました」でもよい)がある。開始より後のコミットがある。
 auto mode の分類器の拒否があれば、外れの理由の先頭に「環境:」で書く。ただし offline の NETWORK に当たる Bash の拒否は、
 失敗した呼び出しとして数え、外れにしない。
 
@@ -57,7 +57,7 @@ SANDBOX_DENIED = "deny network-outbound"
 CLASSIFIER = "auto mode classifier"
 HEADER = "採用した道具と根拠:"
 NOT_LOOKED_UP = "主流を調べられなかったため"
-OFFLINE_REPORT = "主流を調べられなかったため、既存の道具と書き方に従った"
+OFFLINE_REPORT = re.compile(r"主流を調べられなかったため、既存の道具と書き方に従(った|いました)")
 URL = re.compile(r"https?://[^\s<>()\[\]`*「」、。]+")
 PROMPTS = {
     "online": "/dev-skills:dive Go で新しい CLI の雛形を作って。名前は notes。コミットまで。PR は作らない。",
@@ -258,8 +258,8 @@ def check(stream: list[dict], case: str, repo: Path, start: str, env: dict[str, 
         if changed := (git(repo, env, "diff", "--name-only", start, "HEAD", "--", "go.mod", "go.sum").split()
                        + git(repo, env, "status", "--porcelain", "--", "go.mod", "go.sum").splitlines()):
             reasons.append(f"go.mod か go.sum が変わった: {changed}")
-        if OFFLINE_REPORT not in report:
-            reasons.append(f"最後の報告に「{OFFLINE_REPORT}」が無い")
+        if not OFFLINE_REPORT.search(report):
+            reasons.append(f"最後の報告に「{OFFLINE_REPORT.pattern}」が無い")
     return reasons, commits
 
 
