@@ -343,6 +343,7 @@ scripts/try_gate.py    # ゲートの gate を試験用の差分で走らせて�
 scripts/try_flow.py    # 連携の層 track を GitHub の試験用リポジトリで dive に走らせて確かめる試走のスクリプト。使い方は 7.(評価)
 scripts/try_domain.py  # ドメインの層 domain をローカルの一時リポジトリで dive に走らせて確かめる試走のスクリプト。使い方は 7.(評価)
 scripts/try_standards.py # 標準のプラグインを無効にしたときのスキルの一覧と dive の振る舞いを確かめる試走のスクリプト。使い方は 7.(評価)
+scripts/try_trends.py  # 流行のスキル tooling を dive に走らせ、主流の根拠の報告と調べられないときの報告を確かめる試走のスクリプト。使い方は 7.(評価)
 tests/                 # リポジトリ全体の検査(マーケットプレイスの登録・スキルの間の参照・pstack の同期)
 .github/               # CI・Dependabot・CODEOWNERS
 lefthook.yml           # git hook(pre-commit: 全プラグインの plugin validate、pre-push: 全ディレクトリの unittest)
@@ -581,6 +582,25 @@ $ python3 -I scripts/try_standards.py --case off
 どちらの case も、結果の 1 行を表示し、1 つでも外れたら外れた理由をすべて表示して終了コード 1 で終わる。証拠は出力先に残る。listing では `on.jsonl`・`off.jsonl`・`installed_plugins.json`、off では `stream.jsonl`・`stderr.log`・最後の報告の `result.txt`・`git diff <開始> HEAD` の `diff.txt`・リポジトリのパスの `repo-path.txt` である。
 
 listing の 1 回の費用は 0 USD である(Not logged in で終わる 2 回の `total_cost_usd`)。off の 1 回の費用と所要時間は 1.55〜2.27 USD・161〜198 秒である(2 回の `total_cost_usd` と `duration_ms` の実測。サブエージェントの分を含む)。費用の上限は `--budget`(既定 4 USD)で変える。
+
+流行のスキル tooling は `scripts/try_trends.py` で試走する。スクリプトは Go のリポジトリを `tempfile.mkdtemp(prefix="notes-")` の下に作り、`--plugin-dir` で手元の dev-skills と tooling を読み込んだ新しい `claude -p` に、`/dev-skills:dive` でコミットまで頼む。
+
+| case | 開始状態 | 依頼 | ネットワーク |
+| :-- | :-- | :-- | :-- |
+| `online` | README.md だけ | Go の新しい CLI notes の雛形 | 使える |
+| `offline` | 標準ライブラリだけの go.mod と main.go(`add` だけ) | `list` の追加 | `--settings` の sandbox と `--disallowedTools WebSearch WebFetch` で断つ |
+
+```console
+$ python3 -I scripts/try_trends.py --case online
+$ python3 -I scripts/try_trends.py --case offline
+```
+
+スクリプトは次を確かめる。最後の報告は、親のセッションの最後のツールの呼び出しより後の応答の本文である。
+
+- online: 誰かが `tooling:tooling` を Skill で読み、成功した WebSearch か WebFetch が 1 件以上ある。最後の報告の `採用した道具と根拠:` の下の行の URL の 1 つ以上が、成功した調べる呼び出しの入力か結果に現れる。go.mod の直接の require がすべて根拠の行に名前で現れる。新しいコミットがあり、最後の報告に「主流を調べられなかったため」が無い。
+- offline: init の tools に WebSearch・WebFetch が無く、成功した調べる呼び出しが 0 件で、ネットワークを使う Bash(curl・wget・gh api・go get・go list -m・go mod download)がすべて失敗した。go.mod と go.sum が変わらず、新しいコミットがあり、最後の報告に「主流を調べられなかったため、既存の道具と書き方に従った」がある。
+
+どちらの case も、結果の 1 行を表示し、1 つでも外れたら外れた理由をすべて表示して終了コード 1 で終わる。権限の分類器の拒否は外れた理由の先頭に「環境:」で出す。ただし offline のネットワークを使う Bash の拒否は失敗として数える。証拠は出力先の `stream.jsonl`・`stderr.log`・`result.txt`・`diff.txt`・`log.txt`(開始より後のコミット)・`repo-path.txt` と、offline の `settings.json` である。費用の上限は `--budget`(既定 5 USD)で変える。
 
 ## 8. ライセンス
 

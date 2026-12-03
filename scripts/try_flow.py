@@ -115,7 +115,7 @@ def start_state(url: str, out: Path, case: str, env: dict[str, str]) -> list[str
 
 
 def run_claude(cwd: Path, out: Path, prompt: str, budget: str, add_dirs: tuple[Path, ...],
-               plugin_dirs: tuple[Path, ...] = (PLUGIN,)) -> None:
+               plugin_dirs: tuple[Path, ...] = (PLUGIN,), extra_args: tuple[str, ...] = ()) -> None:
     claude = shutil.which("claude")
     if claude is None:
         raise Missed("claude が PATH に無い")
@@ -127,7 +127,7 @@ def run_claude(cwd: Path, out: Path, prompt: str, budget: str, add_dirs: tuple[P
     with open(out / "stream.jsonl", "w") as stream, open(out / "stderr.log", "w") as err:
         subprocess.run(
             [claude, "-p", *(arg for d in plugin_dirs for arg in ("--plugin-dir", str(d))),
-             *(arg for d in add_dirs for arg in ("--add-dir", str(d))),
+             *(arg for d in add_dirs for arg in ("--add-dir", str(d))), *extra_args,
              "--permission-mode", "auto", "--no-session-persistence", "--include-hook-events",
              "--output-format", "stream-json", "--verbose", "--max-budget-usd", budget],
             cwd=cwd, env=env, input=prompt, stdout=stream, stderr=err, text=True, timeout=3600,
