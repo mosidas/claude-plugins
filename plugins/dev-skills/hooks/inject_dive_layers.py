@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""`/dev-skills:dive` の起動時に、Backlog.md の状態の行と、連携の層(track)とドメインの層(domain)の本文を注入する UserPromptExpansion hook。
+"""`/dev-skills:dive` の起動時に、Backlog.md の状態の行と、連携の層(track)・ドメインの層(domain)・標準の層(standards)の本文を注入する UserPromptExpansion hook。
 
-dive の playbook は backlog のタスクと PR も対象リポジトリのドメインの文書も扱わないため、起動のたびに
-`skills/track/SKILL.md` と `skills/domain/SKILL.md` の本文を併せて読ませる。
+dive の playbook は backlog のタスクと PR も、対象リポジトリのドメインの文書も、有効な標準のプラグインも扱わないため、起動のたびに
+`skills/track/SKILL.md`・`skills/domain/SKILL.md`・`skills/standards/SKILL.md` の本文をこの順に併せて読ませる。
 Backlog.md が使えるかは hook が `backlog task list` を走らせて決め、本文の前に状態の行として書く。
 モデルに判定を任せると、未初期化のときに起票を省いたことを本人に伝えない経路が残るためである。
 
@@ -14,7 +14,7 @@ Backlog.md が使えるかは hook が `backlog task list` を走らせて決め
             `{"hookSpecificOutput": {"hookEventName": "UserPromptExpansion", "additionalContext": <PREFACE・状態の行・本文>}}`
             を ASCII の JSON で書く。状態は、CLI が通れば使える、CLI が非 0 で終わったか無ければ初期化されていない、
             打ち切り・想定外の出力・cwd が使えないときは確かめられない、とする。
-            ほかの起動・読めない入力・track か domain の SKILL.md が読めないときは何も書かず、CLI も呼ばない
+            ほかの起動・読めない入力・3 つの層の SKILL.md のどれかが読めないときは何も書かず、CLI も呼ばない
   標準エラー 状態を使えるにしなかった理由と、SKILL.md が読めなかったことを `error.type` 付きの 1 行で書く
 """
 
@@ -33,9 +33,9 @@ from inject_reread_notes import TRACK, NotListed, in_progress_tasks, log_not_lis
 FRONTMATTER_RE = re.compile(r"^---[^\S\r\n]*\r?\n[\s\S]*?\r?\n---[^\S\r\n]*(?:\r?\n|$)")
 
 SKILLS = Path(__file__).resolve().parent.parent / "skills"
-LAYERS = (TRACK, SKILLS / "domain" / "SKILL.md")
+LAYERS = (TRACK, SKILLS / "domain" / "SKILL.md", SKILLS / "standards" / "SKILL.md")
 
-PREFACE = "dev-skills: /dev-skills:dive の作業に、次の 2 つの層(連携の層 track・ドメインの層 domain)を併せて適用する。\n"
+PREFACE = "dev-skills: /dev-skills:dive の作業に、次の 3 つの層(連携の層 track・ドメインの層 domain・標準の層 standards)を併せて適用する。\n"
 READY = "Backlog.md: 使える(`backlog task list` が通った)。1. から行う。"
 MISSING = "Backlog.md: 初期化されていない(`backlog task list` が失敗した)。1. の 1 の「初期化されていない」に当たる。"
 UNKNOWN = "Backlog.md: hook では確かめられなかった。1. の 1 を自分で行う。"

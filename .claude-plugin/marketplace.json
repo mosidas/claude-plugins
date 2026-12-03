@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "dev-skills",
-      "description": "開発作業のスキル集(上流の pstack を英語の本文のまま取り込んで Claude Code に合わせた統括のモード dive と、その playbook・原則ごとのスキル・状況スキル・サブエージェント、実装タスクの手順 develop、着想から対話で PRD を書く手順 specify、着手前に 1 問ずつ聞き出す手順 interview、タスクを順に回す外側のループ build、指摘からのふりかえりの手順 retro、読み取りだけの調査の手順 explain、検証の手引きの生成と保守の手順 verify、サブエージェント、PR を作った後に Claude と Codex CLI が同じ差分を独立に点検してマージ可か差し戻しを返すゲート gate、コードを最小に保つ規範 ponytail、プロダクト品質のセキュリティ規範 secure・オブザーバビリティ規範 observe・失敗時の挙動の規範 recover、UI 設計規範と UI モックの作成 design-ui、backlog と GitHub flow との連携の層 track、ドメインの層 domain)と dive の起動時の連携の層とドメインの層の注入・会話の要約の後の In Progress のタスクの読み直しの注入・セッション URL 拒否・ゲート(gate・gate-reviewer)の判定の記録・`gh pr merge` の前のゲートの記録の照合・planner を起動していないセッションの 2 ステップ以上の implementer の起動の拒否の hooks。",
+      "description": "開発作業のスキル集(上流の pstack を英語の本文のまま取り込んで Claude Code に合わせた統括のモード dive と、その playbook・原則ごとのスキル・状況スキル・サブエージェント、実装タスクの手順 develop、着想から対話で PRD を書く手順 specify、着手前に 1 問ずつ聞き出す手順 interview、タスクを順に回す外側のループ build、指摘からのふりかえりの手順 retro、読み取りだけの調査の手順 explain、検証の手引きの生成と保守の手順 verify、サブエージェント、PR を作った後に Claude と Codex CLI が同じ差分を独立に点検してマージ可か差し戻しを返すゲート gate、コードを最小に保つ規範 ponytail、プロダクト品質の失敗時の挙動の規範 recover、UI 設計規範と UI モックの作成 design-ui、backlog と GitHub flow との連携の層 track、ドメインの層 domain、有効な標準のプラグインのスキルだけを読ませる標準の層 standards)と dive の起動時の連携の層・ドメインの層・標準の層の注入・会話の要約の後の In Progress のタスクの読み直しの注入・セッション URL 拒否・ゲート(gate・gate-reviewer)の判定の記録・`gh pr merge` の前のゲートの記録の照合・planner を起動していないセッションの 2 ステップ以上の implementer の起動の拒否の hooks。",
       "source": "./plugins/dev-skills",
       "category": "productivity"
     },
@@ -16,6 +16,30 @@
       "name": "doc",
       "description": "文書のスキル集(日本語の技術文書の作成規範 write-doc、スライド構成 write-slide、短いメッセージを敬語で書く規範 write-message、応答の形の規範 respond、作図の規範 draw-diagram、HTML の説明資料の規範 write-page)と検査・注入・.md の書き換えの拒否・質問をまとめた AskUserQuestion の拒否・応答の「次:」の行の記号の案の検出・応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定の検出の hooks。",
       "source": "./plugins/doc",
+      "category": "productivity"
+    },
+    {
+      "name": "secure",
+      "description": "OWASP ASVS 5.0 に準拠するための確かめ方を示すスキル(secure)。変更が触れる ASVS の章と要件を ID で挙げ、満たすことを確かめて報告する。",
+      "source": "./plugins/secure",
+      "category": "productivity"
+    },
+    {
+      "name": "a11y",
+      "description": "WCAG 2.2 AA に準拠するための確かめ方を示すスキル(a11y)。変更した画面に当たるレベル A・AA の達成基準を、自動の検査と手での操作で確かめて報告する。",
+      "source": "./plugins/a11y",
+      "category": "productivity"
+    },
+    {
+      "name": "http-api",
+      "description": "RFC 9110・RFC 9457・OpenAPI 3.1 に準拠するための確かめ方を示すスキル(http-api)。HTTP API のメソッド・ステータスコード・再試行・エラー応答・契約の文書を確かめて報告する。",
+      "source": "./plugins/http-api",
+      "category": "productivity"
+    },
+    {
+      "name": "observe",
+      "description": "OpenTelemetry semantic conventions 1.45.0 に準拠するための確かめ方を示すスキル(observe)。計装の名前と属性が規約と一致することを確かめて報告する。",
+      "source": "./plugins/observe",
       "category": "productivity"
     }
   ]

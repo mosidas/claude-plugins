@@ -32,7 +32,7 @@ sys.stdout.write(out["stdout"])
 sys.exit(out.get("code", 0))
 """
 
-PREFACE = "dev-skills: /dev-skills:dive の作業に、次の 2 つの層(連携の層 track・ドメインの層 domain)を併せて適用する。"
+PREFACE = "dev-skills: /dev-skills:dive の作業に、次の 3 つの層(連携の層 track・ドメインの層 domain・標準の層 standards)を併せて適用する。"
 READY = "Backlog.md: 使える(`backlog task list` が通った)。1. から行う。"
 MISSING = "Backlog.md: 初期化されていない(`backlog task list` が失敗した)。1. の 1 の「初期化されていない」に当たる。"
 UNKNOWN = "Backlog.md: hook では確かめられなかった。1. の 1 を自分で行う。"
@@ -44,6 +44,7 @@ DOMAIN_HEADINGS = (
     "## 4. コードと文書が食い違ったら",
     "## 5. サブエージェントに渡す",
 )
+STANDARDS_HEADINGS = ("## 1. 有効なものだけを読む", "## 2. サブエージェントに渡す")
 EMPTY_LIST = json.dumps({"schemaVersion": 1, "kind": "task-list", "tasks": []})
 
 
@@ -87,9 +88,10 @@ class DiveLayersCase(helpers.TempDirTestCase):
         return output["additionalContext"]
 
     def assertLayerBodies(self, ctx: str) -> None:
-        for heading in TRACK_HEADINGS + DOMAIN_HEADINGS:
+        for heading in TRACK_HEADINGS + DOMAIN_HEADINGS + STANDARDS_HEADINGS:
             self.assertIn(heading, ctx.splitlines())
         self.assertLess(ctx.index("# backlog と GitHub flow との連携"), ctx.index("# ドメインの層"), "track を domain より前に置く")
+        self.assertLess(ctx.index("# ドメインの層"), ctx.index("# 標準の層"), "domain を standards より前に置く")
         self.assertNotIn("disable-model-invocation", ctx, "frontmatter を除く")
 
     def assertLogged(self, proc: subprocess.CompletedProcess, error_type: str) -> None:
@@ -99,7 +101,7 @@ class DiveLayersCase(helpers.TempDirTestCase):
 
 
 class InjectTest(DiveLayersCase):
-    def test_CLIが通ればREADYの行とtrackとdomainの本文を注入する(self) -> None:
+    def test_CLIが通ればREADYの行と3つの層の本文を注入する(self) -> None:
         proc = self.run_hook(self.dive())
         ctx = self.context(proc)
         lines = ctx.splitlines()
@@ -168,9 +170,10 @@ class InjectTest(DiveLayersCase):
 
     def test_層のスキルが読めなければ何も出さない(self) -> None:
         for name, copied in (
-            ("track も domain も無い", ()),
-            ("track だけで domain が無い", ("track",)),
-            ("domain だけで track が無い", ("domain",)),
+            ("3 つとも無い", ()),
+            ("track が無い", ("domain", "standards")),
+            ("domain が無い", ("track", "standards")),
+            ("standards が無い", ("track", "domain")),
         ):
             with self.subTest(name):
                 plugin = self.tmp / name

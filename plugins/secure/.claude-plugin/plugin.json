@@ -1,0 +1,10 @@
+{
+  "name": "secure",
+  "description": "OWASP ASVS 5.0 に準拠するための確かめ方を示すスキル(secure)。変更が触れる ASVS の章と要件を ID で挙げ、満たすことを確かめて報告する。",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "mosidas"
+  },
+  "repository": "https://github.com/mosidas/dev-skills"
+}
