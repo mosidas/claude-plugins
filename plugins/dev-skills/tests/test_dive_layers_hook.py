@@ -1,4 +1,4 @@
-"""UserPromptExpansion hook(`inject_track.py`)の単体テスト。
+"""UserPromptExpansion hook(`inject_dive_layers.py`)の単体テスト。
 
 hook はサブプロセスで実行し、入力は UTF-8 のバイト列で渡す。backlog CLI は PATH の先頭に置いた偽の CLI で差し替え、
 受けた argv と cwd を記録させる。実物の CLI との契約は、CLI があるときだけ一時ディレクトリのプロジェクトで確かめる。
@@ -17,7 +17,7 @@ import unittest
 import helpers
 
 HOOKS = helpers.PLUGIN_ROOT / "hooks"
-HOOK = HOOKS / "inject_track.py"
+HOOK = HOOKS / "inject_dive_layers.py"
 INHERITED = ("CLAUDE_PROJECT_DIR", "BACKLOG_CWD")
 
 FAKE_BACKLOG = """#!{python}
@@ -32,15 +32,22 @@ sys.stdout.write(out["stdout"])
 sys.exit(out.get("code", 0))
 """
 
-PREFACE = "dev-skills: /dev-skills:dive の作業に、次の連携の層(track)を併せて適用する。"
+PREFACE = "dev-skills: /dev-skills:dive の作業に、次の 2 つの層(連携の層 track・ドメインの層 domain)を併せて適用する。"
 READY = "Backlog.md: 使える(`backlog task list` が通った)。1. から行う。"
 MISSING = "Backlog.md: 初期化されていない(`backlog task list` が失敗した)。1. の 1 の「初期化されていない」に当たる。"
 UNKNOWN = "Backlog.md: hook では確かめられなかった。1. の 1 を自分で行う。"
-HEADINGS = ("## 1. タスクを決める", "## 2. 経過を書く", "## 3. ブランチ・PR・ゲート・マージ", "## 4. 再開する")
+TRACK_HEADINGS = ("## 1. タスクを決める", "## 2. 経過を書く", "## 3. ブランチ・PR・ゲート・マージ", "## 4. 再開する")
+DOMAIN_HEADINGS = (
+    "## 1. 読む",
+    "## 2. 従う",
+    "## 3. 新しい用語・状態・規則は本人に聞く",
+    "## 4. コードと文書が食い違ったら",
+    "## 5. サブエージェントに渡す",
+)
 EMPTY_LIST = json.dumps({"schemaVersion": 1, "kind": "task-list", "tasks": []})
 
 
-class TrackCase(helpers.TempDirTestCase):
+class DiveLayersCase(helpers.TempDirTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.bin = self.tmp / "bin"
@@ -79,24 +86,24 @@ class TrackCase(helpers.TempDirTestCase):
         self.assertEqual(output["hookEventName"], "UserPromptExpansion")
         return output["additionalContext"]
 
-    def assertTrackBody(self, ctx: str) -> None:
-        for heading in HEADINGS:
+    def assertLayerBodies(self, ctx: str) -> None:
+        for heading in TRACK_HEADINGS + DOMAIN_HEADINGS:
             self.assertIn(heading, ctx.splitlines())
         self.assertNotIn("disable-model-invocation", ctx, "frontmatter を除く")
 
     def assertLogged(self, proc: subprocess.CompletedProcess, error_type: str) -> None:
         stderr = proc.stderr.decode("utf-8")
-        self.assertTrue(stderr.startswith("inject_track: "), stderr)
+        self.assertTrue(stderr.startswith("inject_dive_layers: "), stderr)
         self.assertIn(f"error.type={error_type}", stderr)
 
 
-class InjectTest(TrackCase):
-    def test_CLIが通ればREADYの行とtrackの本文を注入する(self) -> None:
+class InjectTest(DiveLayersCase):
+    def test_CLIが通ればREADYの行とtrackとdomainの本文を注入する(self) -> None:
         proc = self.run_hook(self.dive())
         ctx = self.context(proc)
         lines = ctx.splitlines()
         self.assertEqual(lines[:2], [PREFACE, READY])
-        self.assertTrackBody(ctx)
+        self.assertLayerBodies(ctx)
         self.assertEqual(proc.stderr, b"", "正常時は標準エラーを書かない")
         calls = self.calls()
         self.assertEqual(len(calls), 1)
@@ -108,7 +115,7 @@ class InjectTest(TrackCase):
         proc = self.run_hook(self.dive())
         ctx = self.context(proc)
         self.assertEqual(ctx.splitlines()[:2], [PREFACE, MISSING])
-        self.assertTrackBody(ctx)
+        self.assertLayerBodies(ctx)
         self.assertLogged(proc, "backlog_exit")
 
     def test_backlogがPATHに無ければMISSINGの行を注入する(self) -> None:
@@ -131,7 +138,7 @@ class InjectTest(TrackCase):
                 proc = self.run_hook(self.dive(cwd))
                 ctx = self.context(proc)
                 self.assertEqual(ctx.splitlines()[:2], [PREFACE, UNKNOWN])
-                self.assertTrackBody(ctx)
+                self.assertLayerBodies(ctx)
                 self.assertLogged(proc, error_type)
 
     def test_dive以外の起動では何も出さずCLIを呼ばない(self) -> None:
@@ -158,15 +165,20 @@ class InjectTest(TrackCase):
                 self.assertEqual(proc.stdout, b"")
                 self.assertEqual(self.calls(), [], "CLI を呼ばない")
 
-    def test_trackのスキルが読めなければ何も出さない(self) -> None:
-        hooks = self.tmp / "plugin" / "hooks"
-        hooks.mkdir(parents=True)
-        for name in ("inject_track.py", "inject_reread_notes.py"):
-            shutil.copy(HOOKS / name, hooks / name)
-        proc = self.run_hook(self.dive(), hook=str(hooks / "inject_track.py"))
-        self.assertEqual(proc.stdout, b"", "何も注入しない")
-        self.assertIn("error.type=skill_unreadable", proc.stderr.decode("utf-8"))
-        self.assertEqual(self.calls(), [], "CLI を呼ばない")
+    def test_層のスキルが読めなければ何も出さない(self) -> None:
+        for name, copied in (("track も domain も無い", ()), ("track だけで domain が無い", ("track",))):
+            with self.subTest(name):
+                plugin = self.tmp / name
+                hooks = plugin / "hooks"
+                hooks.mkdir(parents=True)
+                for script in ("inject_dive_layers.py", "inject_reread_notes.py"):
+                    shutil.copy(HOOKS / script, hooks / script)
+                for skill in copied:
+                    shutil.copytree(helpers.PLUGIN_ROOT / "skills" / skill, plugin / "skills" / skill)
+                proc = self.run_hook(self.dive(), hook=str(hooks / "inject_dive_layers.py"))
+                self.assertEqual(proc.stdout, b"", "何も注入しない")
+                self.assertIn("error.type=skill_unreadable", proc.stderr.decode("utf-8"))
+                self.assertEqual(self.calls(), [], "CLI を呼ばない")
 
 
 class RegistrationTest(unittest.TestCase):
@@ -175,7 +187,7 @@ class RegistrationTest(unittest.TestCase):
         dive = [entry for entry in hooks.get("UserPromptExpansion", []) if entry.get("matcher") == "^dev-skills:dive$"]
         self.assertEqual(len(dive), 1)
         commands = [hook["command"] for hook in dive[0]["hooks"]]
-        self.assertTrue(any("${CLAUDE_PLUGIN_ROOT}/hooks/inject_track.py" in c for c in commands), commands)
+        self.assertTrue(any("${CLAUDE_PLUGIN_ROOT}/hooks/inject_dive_layers.py" in c for c in commands), commands)
 
 
 @unittest.skipUnless(shutil.which("backlog"), "backlog CLI が無い")

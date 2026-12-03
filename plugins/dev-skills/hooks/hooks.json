@@ -91,7 +91,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/inject_track.py\"",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/inject_dive_layers.py\"",
             "timeout": 10
           }
         ]
