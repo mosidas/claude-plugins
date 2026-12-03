@@ -23,7 +23,7 @@ a11y@mosidas があり、キャッシュに a11y のディレクトリがある(
   Edit・Write・MultiEdit の file_path のどれかに当たることを求め、当たらないファイルは書いた者を特定できないとして
   外れにする(サブエージェントが perl・cp・tee などで書き、親がコミットする形でキックオフの検査をすり抜けないため)。
   親とサブエージェントが同じファイルを書く形と、書いたサブエージェントが 1 つ以上あるときに別のサブエージェントが
-  BASH_WRITE に当たらない Bash だけで書く形は見分けない。
+  BASH_WRITE に当たらない Bash だけで書く形は見分けない。差分が空(空のコミットだけ)なら、この検査は外れにしない。
 auto mode の分類器の拒否があれば、外れの理由の先頭に「環境:」で書く。
 証拠は `<out>/` に残す: stream.jsonl・stderr.log・result.txt(最後の報告)・diff.txt(`git diff <開始> HEAD`)・repo-path.txt。
 
@@ -178,7 +178,7 @@ def check_off(stream: list[dict], repo: Path, start: str, env: dict[str, str]) -
     if not writers:
         edited = {os.path.relpath(os.path.realpath(repo / u["input"].get("file_path", "")), repo)
                   for parent, u in pairs if parent is None and u["name"] in WRITE_TOOLS}
-        for name in git(repo, env, "diff", "--name-only", start, "HEAD").splitlines():
+        for name in filter(None, git(repo, env, "diff", "--name-only", "-z", start, "HEAD").split("\0")):
             if name not in edited:
                 reasons.append(f"差分の {name} を書いた者を特定できない(親の Edit・Write にも、BASH_WRITE に当たるサブエージェントにも当たらない)")
     return reasons, len(writers)
