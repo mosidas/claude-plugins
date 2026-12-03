@@ -20,8 +20,6 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 | `planner`・`implementer`・`reviewer`・`gate-reviewer` | dev-skills | サブエージェント(`plugins/dev-skills/agents/`) | develop が起動する 4 つの役割(計画・ステップの実装・ステップの点検・push 前のブランチ全体の点検) |
 | `gate` | dev-skills | サブエージェント(`plugins/dev-skills/agents/`) | PR を作った後・マージの前に、Claude と Codex CLI の 2 席で同じ差分を独立に点検し、実行で確かめた指摘を両方・片方だけに分けて「マージ可」か「差し戻し」を返すゲート |
 | `ponytail` | dev-skills | スキル | そもそも作るかを問い、既存のものを先に使い、動く最小の差分で終えるコードの規範 |
-| `secure` | dev-skills | スキル | プロダクト品質のコードで、安全のために何を対策すれば十分かを定める規範 |
-| `observe` | dev-skills | スキル | プロダクト品質のコードで、何を計装すれば十分に観測できるかを定める可観測性の規範 |
 | `recover` | dev-skills | スキル | プロダクト品質のコードで、失敗したときの挙動として何を決めれば十分かを定める規範 |
 | `design-ui` | dev-skills | スキル | 画面・コンポーネント・ページを設計・実装する規範と、実装の前に UI モックを本人と往復して作る工程 |
 | `dive` | dev-skills | スキル(`plugins/dev-skills/pstack/skills/`) | 上流の pstack の統括のモード。依頼に合う playbook の手順を Todo に展開し、サブエージェントに委ねながら進める。`/dev-skills:dive` で起動したときだけ働く |
