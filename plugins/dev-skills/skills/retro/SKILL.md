@@ -128,7 +128,7 @@ description: タスクで受けた本人の指摘とレビューの指摘から�
 | 守られなかった(a) | 作業した役割に、その規則を持つスキルを読み込ませる。統括が読み込まなかったときは、そのスキルの description に指摘の場面の語を加える | `agents/<name>.md` の `skills:` と規則の節。統括のときは `skills/<name>/SKILL.md` の frontmatter の description |
 | 守られなかった(b) | 観点と、要修正・差し戻しの条件に、その規則の所在を加える | `agents/reviewer.md`・`agents/gate-reviewer.md` の進め方 |
 | 守られなかった(c) | 後述の強さの順の段 1 は構造で起こせなくする手段である。例えば統括もサブエージェントも行わない操作を利用者の Claude Code の権限の設定で拒否する。権限の規則はサブエージェントにも引き継がれる。段 1 で防げなければ次の手段 1〜3 のどれかで直す。1. 文字列やコマンドの形で判定できるなら command の hook で止める。2. 判定に意味の理解を要するなら、Stop か PreToolUse の `type: "prompt"`・`type: "agent"` の hook で判定する。3. 成果物(差分・計画・PR 本文案)に現れる誤りなら、gate-reviewer か reviewer の点検の項目にする。gate-reviewer と reviewer は会話を読まないので、会話にしか現れない誤り(本人への質問と報告の形)を手段 3 に送らない | 利用者の Claude Code の権限の設定、`hooks/hooks.json` と `hooks/`、`agents/gate-reviewer.md`・`agents/reviewer.md` の進め方 2. の観点 |
-| 無かった | 適用範囲がその事柄を覆うスキルの節に規範を加える。工程が無いときは工程を加える | secure・observe・recover・design-ui の節、develop の工程、write-doc の束(5.7 で選ぶ) |
+| 無かった | 適用範囲がその事柄を覆うスキルの節に規範を加える。工程が無いときは工程を加える | secure・observe・recover の節、develop の工程、write-doc の束(5.7 で選ぶ) |
 | 矛盾 | 一方に「〜より本節を優先する」と書くか、規則に条件を付ける | 両方の規則の節 |
 | 個別 | 起票しない | なし(5.7 の 1. に当たる行は記録先) |
 
@@ -192,7 +192,7 @@ description: タスクで受けた本人の指摘とレビューの指摘から�
 
 - develop 9.(閉じる)が、本人の指摘があったタスクで本スキルを呼ぶ。
 - 起票したタスクは develop の手順で進める。本文の 4 行は `../develop/references/requirements.md` に従う。
-- 直す場所の候補は、secure・observe・recover・design-ui・write-doc の各スキル、`agents/`、`hooks/`、`tests/` である。文書の規範の置き場は 5.7 で決める。
+- 直す場所の候補は、secure・observe・recover・write-doc の各スキル、`agents/`、`hooks/`、`tests/` である。文書の規範の置き場は 5.7 で決める。
 
 ## 8. 参照ファイル
 

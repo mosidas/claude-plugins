@@ -29,9 +29,9 @@ IGNORED_NAMES = {
     # retro の事例が挙げる利用側の memory のファイル名。本リポジトリには無い。
     "site-user-facing-text-polite.md",
     "no-session-url-in-pr.md",
-    # UI モックの brief のファイル名。対象リポジトリの `docs/ui-mock/<slug>/` に置く。本リポジトリには無い。
-    "brief.md",
 }
+# パスを付けずに書く UI モックの brief のファイル名。対象リポジトリの `docs/ui-mock/<slug>/` に置く。本リポジトリには無い。
+BARE_IGNORED = {"brief.md"}
 # 過去のバージョンのファイルを記録として引く事例。今のファイルを指さないので検査しない。
 EXCLUDED = {"plugins/dev-skills/skills/retro/references/example.md"}
 IGNORED_PREFIXES = ("slop", "phrases")
@@ -105,7 +105,7 @@ def relative_reference_problems(root: Path) -> list[str]:
         plugin = root.joinpath(*path.relative_to(root).parts[:2])
         for ref in relative_reference.findall(_read(path)):
             name = ref.rsplit("/", 1)[-1]
-            if ref in UNQUALIFIED_NAMES or name in IGNORED_NAMES or name.startswith(IGNORED_PREFIXES):
+            if ref in UNQUALIFIED_NAMES or ref in BARE_IGNORED or name in IGNORED_NAMES or name.startswith(IGNORED_PREFIXES):
                 continue
             if any(
                 (base / ref).is_file() and (not ref.startswith("../") or (base / ref).resolve().is_relative_to(plugin))
@@ -150,11 +150,21 @@ class 写し(TempDirTestCase):
         shutil.copytree(REPO_ROOT / "plugins", self.tmp / "plugins", ignore=shutil.ignore_patterns("__pycache__"))
         self.assertEqual(relative_reference_problems(self.tmp), [], "書き足す前の写しには問題が無い")
         page = self.tmp / "plugins/doc/skills/write-page/SKILL.md"
-        page.write_text(page.read_text(encoding="utf-8") + "`../develop/references/kinds.md` を読む。\n", encoding="utf-8")
+        page.write_text(
+            page.read_text(encoding="utf-8")
+            + "`../develop/references/kinds.md` を読む。\n`../develop/references/brief.md` を読む。\n",
+            encoding="utf-8",
+        )
+        problems = relative_reference_problems(self.tmp)
         self.assertIn(
             "plugins/doc/skills/write-page/SKILL.md: ../develop/references/kinds.md",
-            relative_reference_problems(self.tmp),
+            problems,
             "dev-skills の develop は doc のプラグインの中に無い",
+        )
+        self.assertIn(
+            "plugins/doc/skills/write-page/SKILL.md: ../develop/references/brief.md",
+            problems,
+            "パスを付けた brief.md は検査する",
         )
 
 
