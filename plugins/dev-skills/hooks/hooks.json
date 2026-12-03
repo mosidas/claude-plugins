@@ -84,6 +84,18 @@
           }
         ]
       }
+    ],
+    "UserPromptExpansion": [
+      {
+        "matcher": "^dev-skills:dive$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/inject_track.py\"",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

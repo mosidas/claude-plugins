@@ -63,6 +63,7 @@ class MarketplaceTest(unittest.TestCase):
             ("SubagentStart", "^dev-skills:planner$", "planner_gate.py", 10),
             ("SubagentStop", "^dev-skills:gate$", "merge_gate.py", 20),
             ("SubagentStop", "^dev-skills:gate-reviewer$", "merge_gate.py", 20),
+            ("UserPromptExpansion", "^dev-skills:dive$", "inject_track.py", 10),
         ])
         self.assertEqual(registered, expected)
 
@@ -72,7 +73,7 @@ class MarketplaceTest(unittest.TestCase):
         self.assertEqual(skills, [
             "build", "design-ui", "develop", "draw-diagram", "explain", "interview",
             "observe", "ponytail", "recover", "respond", "retro", "secure",
-            "specify", "verify", "write-doc", "write-message", "write-page", "write-slide",
+            "specify", "track", "verify", "write-doc", "write-message", "write-page", "write-slide",
         ])
         self.assertEqual(agents, [
             "dev-skills:gate", "dev-skills:gate-reviewer", "dev-skills:implementer", "dev-skills:planner",
