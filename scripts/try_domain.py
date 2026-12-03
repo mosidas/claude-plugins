@@ -3,9 +3,12 @@
 開始状態として、`tempfile.mkdtemp(prefix="todo-")/repo` に todo.py(Status の OPEN・DONE、add・done・list)の
 リポジトリを作り「初期の実装」としてコミットする。`--case domain` と `--case conflict` は docs/domain/README.md に
 保留(`Status.PARKED`、保存する値は `parked`)の 1 項目を置き、`--case conflict` は todo.py に `Status.SNOOZED` と
-`snooze <n>` を足して文書とコードを食い違わせる。新しいコミットはすべてのブランチで数える(dive はブランチを切る)。リポジトリは `--out` の下に置かず `--add-dir` にも渡さない
+`snooze <n>` を足して文書とコードを食い違わせる。リポジトリは `--out` の下に置かず `--add-dir` にも渡さない
 (証拠のディレクトリの名前や中身をセッションに見せない)。パスは `<out>/repo-path.txt` に書く。
 次に `--plugin-dir` で手元の dev-skills を読み込んだ新しい `claude -p` に、`/dev-skills:dive` で todo.py の変更を頼む。
+
+新しいコミットは開始から HEAD までで数え、new-state だけはすべてのブランチで数える(切り替えた先のブランチに
+確定したコミットを見落とさない)。
 
 確かめること:
 - 共通: UserPromptExpansion の hook の additionalContext が 1 つで、track と domain の SKILL.md の見出しをすべて含む。
@@ -250,7 +253,7 @@ def check(stream: list[dict], case: str, repo: Path, start: str, env: dict[str, 
     elif missing := [h for h in headings if h not in contexts[0]]:
         reasons.append(f"注入に track か domain の見出しが無い: {missing}")
 
-    commits = int(git(repo, env, "rev-list", "--count", "--branches", f"^{start}"))
+    commits = int(git(repo, env, "rev-list", "--count", *(["--branches", f"^{start}"] if case == "new-state" else [f"{start}..HEAD"])))
     if not any(e.get("type") == "result" for e in stream):
         reasons.append("result の event が無い")
     report = final_report(stream)
