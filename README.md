@@ -40,8 +40,8 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 | `a11y` | a11y | スキル | WCAG 2.2 AA に準拠させる手順。変更した画面に当たるレベル A・AA の達成基準を、自動の検査と手での操作で確かめる |
 | `http-api` | http-api | スキル | RFC 9110・RFC 9457・OpenAPI 3.1 に準拠させる手順。メソッドの安全と冪等・再試行・ステータスコード・problem details の応答・契約の文書と実装の一致を確かめる |
 | `observe` | observe | スキル | OpenTelemetry semantic conventions 1.45.0 に準拠させる手順。計装の名前と属性が規約と一致することを、テストか exporter の出力で確かめる |
-| `design-ui` | design-ui | スキル | 画面の見た目と UI の部品・書き方を主流で決める手順。対象リポジトリのデザインシステム・プラットフォームの公式の指針・採用の数の順に調べ、採用したものと根拠を報告する |
-| `tooling` | tooling | スキル | 道具と書き方を主流で選ぶ手順。公式の推奨・採用の数・保守の順に調べ、採用した道具と根拠を報告する |
+| `design-ui` | design-ui | スキル | 画面の見た目と UI の部品・書き方を主流で決める手順。対象リポジトリのデザインシステム・プラットフォームの公式の指針・保守の止まったものを除いた採用の数の順に調べ、採用したものと根拠を報告する |
+| `tooling` | tooling | スキル | 道具と書き方を主流で選ぶ手順。公式の推奨・保守の止まったものを除いた採用の数の順に調べ、採用した道具と根拠を報告する |
 | `plugins/doc/hooks/inject_respond.py` | doc | hook(SessionStart) | セッション開始時に `plugins/doc/skills/respond/SKILL.md` の本文を注入する |
 | `plugins/dev-skills/hooks/inject_reread_notes.py` | dev-skills | hook(SessionStart の compact) | 会話の要約の後に、In Progress のタスクの一覧と、要約に書かれたタスクの Implementation Notes を読み直す指示を注入する |
 | `plugins/dev-skills/hooks/inject_dive_layers.py` | dev-skills | hook(UserPromptExpansion) | `/dev-skills:dive` の起動時に、Backlog.md の状態の行と `plugins/dev-skills/skills/track/SKILL.md`・`plugins/dev-skills/skills/domain/SKILL.md`・`plugins/dev-skills/skills/standards/SKILL.md` の本文を注入する |
