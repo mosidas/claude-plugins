@@ -24,6 +24,7 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 from typing import BinaryIO
 
 LIST_COMMAND = ["backlog", "task", "list", "--status", "In Progress", "--json"]
@@ -33,11 +34,12 @@ LIST_LIMIT = 20
 TITLE_LIMIT = 200
 # str.splitlines が行の区切りとみなす文字をすべて含む(C0・DEL・C1・U+2028・U+2029)
 LINE_BREAKING = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+TRACK = Path(__file__).resolve().parent.parent / "skills" / "track" / "SKILL.md"
 
 HEADING = "dev-skills: 会話の要約の後である。\n"
 LISTED = (
     HEADING + "要約だけで作業を続けない。要約に書かれた作業のタスクを下の一覧から id かタイトルで選び、"
-    "`backlog task <id> --plain` で Implementation Notes を読み、develop 11.(再開する)の手順で再開点を決めてから続ける。"
+    f"`backlog task <id> --plain` で Implementation Notes を読み、`{TRACK}` の 4.(再開する)の手順で再開点を決めてから続ける。"
     "一覧には並行する別のセッションのタスクも入る。要約に無いタスクは読まず、続けない。要約の作業が一覧に無ければ、この指示は当てはまらない。\n"
     "\n"
     "In Progress のタスク(更新の新しい順。タイトルはタスクのファイルの値):"
@@ -46,7 +48,7 @@ MORE = "- ほか {n} 件(`backlog task list --status \"In Progress\" --plain` �
 FALLBACK = (
     HEADING + "In Progress のタスクの一覧を取れなかった。要約だけで作業を続けない。"
     "要約に書かれた作業が backlog のタスクなら、`backlog task <id> --plain` で Implementation Notes を読み、"
-    "develop 11.(再開する)の手順で再開点を決めてから続ける。"
+    f"`{TRACK}` の 4.(再開する)の手順で再開点を決めてから続ける。"
 )
 
 
@@ -121,8 +123,8 @@ def listed(tasks: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def log_not_listed(e: NotListed) -> None:
-    line = f"inject_reread_notes: 一覧を取らない error.type={e.error_type}"
+def log_not_listed(e: NotListed, prefix: str = "inject_reread_notes: 一覧を取らない") -> None:
+    line = f"{prefix} error.type={e.error_type}"
     if e.exit_code is not None:
         line += f" exit_code={e.exit_code}"
     sys.stderr.buffer.write((line + "\n").encode("utf-8"))

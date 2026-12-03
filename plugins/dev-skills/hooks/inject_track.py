@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""`/dev-skills:dive` の起動時に、Backlog.md の状態の行と連携の層(track)の本文を注入する UserPromptExpansion hook。
+
+dive の playbook は backlog のタスクと PR を扱わないため、起動のたびに `skills/track/SKILL.md` の本文を併せて読ませる。
+Backlog.md が使えるかは hook が `backlog task list` を走らせて決め、本文の前に状態の行として書く。
+モデルに判定を任せると、未初期化のときに起票を省いたことを本人に伝えない経路が残るためである。
+
+入出力の契約:
+  標準入力  UTF-8 の UserPromptExpansion の JSON(`hook_event_name`・`command_name`・`cwd` を読む)
+  exit 0    検査を終えたとき(注入するときもしないときも)。セッションを止めない
+  exit 1    hook 自身の想定外の例外。標準エラーに例外の型名だけを 1 行書く
+  標準出力  `hook_event_name` が UserPromptExpansion で `command_name` が dev-skills:dive なら、
+            `{"hookSpecificOutput": {"hookEventName": "UserPromptExpansion", "additionalContext": <PREFACE・状態の行・本文>}}`
+            を ASCII の JSON で書く。状態は、CLI が通れば使える、CLI が非 0 で終わったか無ければ初期化されていない、
+            打ち切り・想定外の出力・cwd が使えないときは確かめられない、とする。
+            ほかの起動・読めない入力・track の SKILL.md が読めないときは何も書かず、CLI も呼ばない
+  標準エラー 状態を使えるにしなかった理由と、SKILL.md が読めなかったことを `error.type` 付きの 1 行で書く
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from inject_reread_notes import TRACK, NotListed, in_progress_tasks, log_not_listed, read_payload, work_dir  # noqa: E402
+
+# plugins/doc/hooks/inject_respond.py と同じ正規表現。doc のプラグインは dev-skills と別に導入されるので import できない
+FRONTMATTER_RE = re.compile(r"^---[^\S\r\n]*\r?\n[\s\S]*?\r?\n---[^\S\r\n]*(?:\r?\n|$)")
+
+PREFACE = "dev-skills: /dev-skills:dive の作業に、次の連携の層(track)を併せて適用する。\n"
+READY = "Backlog.md: 使える(`backlog task list` が通った)。1. から行う。"
+MISSING = "Backlog.md: 初期化されていない(`backlog task list` が失敗した)。1. の 1 の「初期化されていない」に当たる。"
+UNKNOWN = "Backlog.md: hook では確かめられなかった。1. の 1 を自分で行う。"
+MISSING_ERRORS = frozenset({"backlog_exit", "backlog_not_found"})
+
+
+def backlog_state(payload: dict) -> str:
+    try:
+        in_progress_tasks(work_dir(payload))
+    except NotListed as e:
+        log_not_listed(e, "inject_track: Backlog.md を使えると判定しない")
+        return MISSING if e.error_type in MISSING_ERRORS else UNKNOWN
+    return READY
+
+
+def main() -> int:
+    payload = read_payload(sys.stdin.buffer)
+    if (
+        payload is None
+        or payload.get("hook_event_name") != "UserPromptExpansion"
+        or payload.get("command_name") != "dev-skills:dive"
+    ):
+        return 0
+    try:
+        body = FRONTMATTER_RE.sub("", TRACK.read_text(encoding="utf-8"), count=1).strip("\r\n")
+    except (OSError, UnicodeDecodeError):
+        sys.stderr.buffer.write("inject_track: 注入しない error.type=skill_unreadable\n".encode("utf-8"))
+        sys.stderr.buffer.flush()
+        return 0
+    context = PREFACE + backlog_state(payload) + "\n\n" + body
+    json.dump({"hookSpecificOutput": {"hookEventName": "UserPromptExpansion", "additionalContext": context}}, sys.stdout)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        code = main()
+    except Exception as e:  # noqa: BLE001  hook 自身の不具合でセッションを止めない。入力と CLI の出力は書かない
+        sys.stderr.buffer.write(f"inject_track: 内部エラー {type(e).__name__}\n".encode("utf-8"))
+        sys.stderr.buffer.flush()
+        code = 1
+    sys.exit(code)
