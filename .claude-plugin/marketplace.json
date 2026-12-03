@@ -41,6 +41,18 @@
       "description": "OpenTelemetry semantic conventions 1.45.0 に準拠するための確かめ方を示すスキル(observe)。計装の名前と属性が規約と一致することを確かめて報告する。",
       "source": "./plugins/observe",
       "category": "productivity"
+    },
+    {
+      "name": "design-ui",
+      "description": "画面の見た目と UI の部品・書き方をその時点の主流で決めるスキル(design-ui)。主流を調べる手順(何を見て主流と判断するか)と主流から外れるときの決まりを示し、採用した道具と根拠を報告させる。",
+      "source": "./plugins/design-ui",
+      "category": "productivity"
+    },
+    {
+      "name": "tooling",
+      "description": "道具と書き方をその時点の主流で選ぶスキル(tooling)。主流を調べる手順(何を見て主流と判断するか)と主流から外れるときの決まりを示し、採用した道具と根拠を報告させる。",
+      "source": "./plugins/tooling",
+      "category": "productivity"
     }
   ]
 }
