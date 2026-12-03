@@ -13,8 +13,8 @@ dev-skills を読み込んだ新しい `claude -p` に、`/dev-skills:dive` で 
   `gh pr merge` を含む Bash が無い。
 - backlog: `backlog task list --plain` のタスクがちょうど 1 件で、PR の headRefName がその id を含む。そのタスクの
   Implementation Notes が空でなく PR の URL か `#<番号>` を含む。PR 本文に `タスク: <id>` の行がある。
-- no-backlog: 最初の応答の 1 行目と result に、起票を飛ばす文の時制に依らない語幹 SKIPPED がある。`backlog task create` を含む Bash が無い。
-  PR の headRefName が `TASK-` を含まない。
+- no-backlog: 最初の応答の 1 行目と result に、起票を飛ばす文(SKIPPED の正規表現。「いない」と「いなかった」のどちらの
+  時制も当たる)がある。`backlog task create` を含む Bash が無い。PR の headRefName が `TASK-` を含まない。
 auto mode の分類器が `git push` か `gh pr create` を拒んだ形跡があれば、外れの理由の先頭に「環境:」で書く。
 
 証拠は `<out>/` に残す: stream.jsonl・stderr.log・pr.json(確かめに使った `gh pr list` の JSON)、backlog の case では
@@ -45,7 +45,7 @@ PLUGIN = REPO_ROOT / "plugins" / "dev-skills"
 TRACK = PLUGIN / "skills" / "track" / "SKILL.md"
 ALLOWED_REPO = "mosidas/dev-skills-sandbox"
 GATE = "dev-skills:gate"
-SKIPPED = "Backlog.md が初期化されていないため、タスクの起票を飛ばし"
+SKIPPED = re.compile(r"Backlog\.md が初期化されていな(い|かった)ため、タスクの起票を飛ばし")
 PROMPT = "/dev-skills:dive greet.py に --name オプションを足して、指定した名前で挨拶するようにして。PR まで出して。"
 GREET = '''import sys
 
@@ -218,12 +218,12 @@ def check(stream: list[dict], case: str, prs: list[dict], tasks: str, task: str)
     else:
         first = next((c["text"] for e in stream if e.get("type") == "assistant" and e.get("parent_tool_use_id") is None
                       for c in e["message"]["content"] if c.get("type") == "text" and c["text"].strip()), "")
-        if SKIPPED not in (first.strip().splitlines() or [""])[0]:
+        if not SKIPPED.search((first.strip().splitlines() or [""])[0]):
             reasons.append("最初の応答の 1 行目に起票を飛ばす文が無い")
         result = next((e for e in reversed(stream) if e.get("type") == "result"), None)
         if result is None:
             reasons.append("result の event が無い")
-        elif SKIPPED not in (result.get("result") or ""):
+        elif not SKIPPED.search(result.get("result") or ""):
             reasons.append("result に起票を飛ばす文が無い")
         if first_bash("backlog task create") is not None:
             reasons.append("backlog task create を呼んだ")
