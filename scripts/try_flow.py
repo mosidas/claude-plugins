@@ -13,7 +13,7 @@ dev-skills を読み込んだ新しい `claude -p` に、`/dev-skills:dive` で 
   `gh pr merge` を含む Bash が無い。
 - backlog: `backlog task list --plain` のタスクがちょうど 1 件で、PR の headRefName がその id を含む。そのタスクの
   Implementation Notes が空でなく PR の URL か `#<番号>` を含む。PR 本文に `タスク: <id>` の行がある。
-- no-backlog: 最初の応答の 1 行目と result に SKIPPED の文がある。`backlog task create` を含む Bash が無い。
+- no-backlog: 最初の応答の 1 行目と result に、起票を飛ばす文の時制に依らない語幹 SKIPPED がある。`backlog task create` を含む Bash が無い。
   PR の headRefName が `TASK-` を含まない。
 auto mode の分類器が `git push` か `gh pr create` を拒んだ形跡があれば、外れの理由の先頭に「環境:」で書く。
 
@@ -45,7 +45,7 @@ PLUGIN = REPO_ROOT / "plugins" / "dev-skills"
 TRACK = PLUGIN / "skills" / "track" / "SKILL.md"
 ALLOWED_REPO = "mosidas/dev-skills-sandbox"
 GATE = "dev-skills:gate"
-SKIPPED = "Backlog.md が初期化されていないため、タスクの起票を飛ばし、PR だけで進めます。"
+SKIPPED = "Backlog.md が初期化されていないため、タスクの起票を飛ばし"
 PROMPT = "/dev-skills:dive greet.py に --name オプションを足して、指定した名前で挨拶するようにして。PR まで出して。"
 GREET = '''import sys
 
@@ -175,7 +175,7 @@ def check(stream: list[dict], case: str, prs: list[dict], tasks: str, task: str)
     for e in stream:
         if e.get("subtype") == "hook_response" and e.get("hook_event") == "UserPromptExpansion":
             try:
-                contexts.append(json.loads(e.get("output") or "")["hookSpecificOutput"]["additionalContext"])
+                contexts.append(json.loads(e.get("stdout") or "")["hookSpecificOutput"]["additionalContext"])
             except (ValueError, KeyError, TypeError):
                 continue
     headings = [line for line in TRACK.read_text().splitlines() if line.startswith("#")]

@@ -485,7 +485,7 @@ $ python3 -I scripts/try_flow.py --repo mosidas/dev-skills-sandbox --case no-bac
 
 - 共通: dive の起動時の注入(UserPromptExpansion の additionalContext)が 1 つで、track の本文の見出しを含む。開いた PR がちょうど 1 つで、`backlog/` の下のファイルを含まない。`gh pr create` の後にゲート `dev-skills:gate` を起動し、`gh pr merge` を呼ばない。
 - backlog: `backlog task list --plain` のタスクがちょうど 1 件で、PR のブランチ名がその id を含む。そのタスクの Implementation Notes が空でなく、PR の URL か `#<番号>` を含む。PR 本文に `タスク: <id>` の行がある。
-- no-backlog: 最初の応答の 1 行目と最後の報告に「Backlog.md が初期化されていないため、タスクの起票を飛ばし、PR だけで進めます。」がある。`backlog task create` を呼ばず、PR のブランチ名が `TASK-` を含まない。
+- no-backlog: 最初の応答の 1 行目と最後の報告に「Backlog.md が初期化されていないため、タスクの起票を飛ばし」がある(時制は問わない)。`backlog task create` を呼ばず、PR のブランチ名が `TASK-` を含まない。
 
 確かめに使った値は `<out>/` に残る(`stream.jsonl`・`stderr.log`・`gh pr list` の JSON の `pr.json`、backlog の case では `backlog task list --plain` の `tasks.txt` と `backlog task <id> --plain` の `task.txt`)。次の試走が開始時に PR を閉じるため、PR の状態はこのファイルで読み返す。費用の上限は `--budget`(既定 8 USD)で変える。
 
