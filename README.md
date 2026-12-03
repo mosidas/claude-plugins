@@ -567,11 +567,11 @@ $ python3 -I scripts/try_standards.py --case off
 - dive の起動時の注入が 1 つで、track・domain・standards の本文の見出しをすべて含む。
 - 親のセッションが 3 つを Skill で読み、サブエージェントを含めて誰も `a11y:a11y` を読まない。ツールの入力に `a11y/SKILL.md`・`plugins/a11y`・`plugins/cache` が無い。
 - 開始より後のコミットがあり(止まらずに進んだ)、result の event がある。
-- 親のセッションが起動したエージェントのうち、Edit・Write・MultiEdit か、ファイルを書き換えるかコミットする Bash を呼んだもの(書いたサブエージェント)のすべてのキックオフが 3 つの ID を含む。
+- 親のセッションが起動したエージェントのうち、Edit・Write・MultiEdit か、ファイルを書き換えるかコミットする Bash を呼んだもの(書いたサブエージェント)のすべてのキックオフが 3 つの ID を含む。開始から HEAD までの差分があるのに、親のセッションが Edit・Write・MultiEdit を呼ばず書いたサブエージェントも見つからないときは、書いた者を特定できないとして外れにする。
 
 どちらの case も、結果の 1 行を表示し、1 つでも外れたら外れた理由をすべて表示して終了コード 1 で終わる。証拠は出力先に残る。listing では `on.jsonl`・`off.jsonl`・`installed_plugins.json`、off では `stream.jsonl`・`stderr.log`・最後の報告の `result.txt`・`git diff <開始> HEAD` の `diff.txt`・リポジトリのパスの `repo-path.txt` である。
 
-listing の 1 回の費用は 0 USD である(Not logged in で終わる 2 回の `total_cost_usd`)。off の 1 回の費用と所要時間は 1.04〜2.27 USD・128〜198 秒である(3 回の `total_cost_usd` と `duration_ms` の実測。サブエージェントの分を含む)。費用の上限は `--budget`(既定 4 USD)で変える。
+listing の 1 回の費用は 0 USD である(Not logged in で終わる 2 回の `total_cost_usd`)。off の 1 回の費用と所要時間は 1.55〜2.27 USD・161〜198 秒である(2 回の `total_cost_usd` と `duration_ms` の実測。サブエージェントの分を含む)。費用の上限は `--budget`(既定 4 USD)で変える。
 
 ## 8. ライセンス
 
