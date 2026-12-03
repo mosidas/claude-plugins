@@ -1,10 +1,12 @@
 # dev-skills
 
-Claude Code の 2 つのプラグイン(dev-skills と doc)を登録するマーケットプレイスである。プラグインは別々に有効・無効にできる。
+Claude Code の 6 つのプラグイン(dev-skills・doc と、標準のプラグイン secure・a11y・http-api・observe)を登録するマーケットプレイスである。プラグインは別々に有効・無効にできる。
 
 dev-skills は、開発作業で使うスキルとサブエージェントを提供し、`/dev-skills:dive` の起動時に Backlog.md の状態と backlog・GitHub flow との連携の層とドメインの層を注入し、会話の要約の後に In Progress のタスクの Notes を読み直す指示を注入し、コミットと PR 本文のセッション URL を拒否する hooks も提供する。ゲート(gate・gate-reviewer)の判定を記録し、`gh pr merge` の前にゲートの記録と照合する hook もある。planner を起動していないセッションの 2 ステップ以上の implementer の起動を止める hook もある。
 
 doc は、文書・応答・図を書くスキルを提供し、セッション開始時に respond を注入し、日本語 Markdown を書き込むたびに検査し、sed・perl・python のコマンドで .md を書き換える前に止め、本人への質問をまとめたフォームを出す前に止める hooks も提供する。応答の最後の「次:」の行が記号で名付けた案を選ばせるときに完了を止める hook もある。応答に読み手が持たない文脈に頼る語(番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定)があれば、同じターンの続きの応答で直させる hook もある。
+
+標準のプラグインは、それぞれ同名のスキルを 1 つ提供する。スキルは準拠する標準(secure は OWASP ASVS 5.0、a11y は WCAG 2.2 AA、http-api は RFC 9110・RFC 9457・OpenAPI 3.1、observe は OpenTelemetry semantic conventions 1.45.0)を名指し、準拠と言うために確かめることを示す。標準の本文は書き写さない。
 
 ## 1. 提供するもの
 
@@ -32,6 +34,10 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 | `respond` | doc | スキル | 会話の応答を、読み手が行動できる形に組み立てる規範 |
 | `draw-diagram` | doc | スキル | 説明のための図を、`.mmd` で構造を固めてから SVG に描く作図の規範 |
 | `write-page` | doc | スキル | HTML で配布する 1 ページの説明資料を作る・直すときの入口 |
+| `secure` | secure | スキル | OWASP ASVS 5.0 に準拠させる手順。変更が触れる章の要件を ID で挙げ、満たすことを確かめる |
+| `a11y` | a11y | スキル | WCAG 2.2 AA に準拠させる手順。変更した画面に当たるレベル A・AA の達成基準を、自動の検査と手での操作で確かめる |
+| `http-api` | http-api | スキル | RFC 9110・RFC 9457・OpenAPI 3.1 に準拠させる手順。メソッドの安全と冪等・再試行・ステータスコード・problem details の応答・契約の文書と実装の一致を確かめる |
+| `observe` | observe | スキル | OpenTelemetry semantic conventions 1.45.0 に準拠させる手順。計装の名前と属性が規約と一致することを、テストか exporter の出力で確かめる |
 | `plugins/doc/hooks/inject_respond.py` | doc | hook(SessionStart) | セッション開始時に `plugins/doc/skills/respond/SKILL.md` の本文を注入する |
 | `plugins/dev-skills/hooks/inject_reread_notes.py` | dev-skills | hook(SessionStart の compact) | 会話の要約の後に、In Progress のタスクの一覧と、要約に書かれたタスクの Implementation Notes を読み直す指示を注入する |
 | `plugins/dev-skills/hooks/inject_dive_layers.py` | dev-skills | hook(UserPromptExpansion) | `/dev-skills:dive` の起動時に、Backlog.md の状態の行と `plugins/dev-skills/skills/track/SKILL.md`・`plugins/dev-skills/skills/domain/SKILL.md` の本文を注入する |
@@ -83,9 +89,15 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 $ claude plugin marketplace add mosidas/dev-skills
 $ claude plugin install dev-skills@mosidas
 $ claude plugin install doc@mosidas
+$ claude plugin install secure@mosidas
+$ claude plugin install a11y@mosidas
+$ claude plugin install http-api@mosidas
+$ claude plugin install observe@mosidas
 ```
 
-2 つのプラグインは別々にインストールできる。パスで指す参照は「有効なら読む」の形にしてあり、doc が無効でもスキルはその参照を読まずに進む。ただし、2 つのプラグインは互いのスキルを名前と節番号で引く。dev-skills の複数のスキルが doc の write-doc・respond・write-message・draw-diagram を引き、doc の write-page が dev-skills の design-ui を引く。片方だけを有効にすると、それらの手順が欠ける。そのため 2 つとも有効にする。
+プラグインは別々にインストールできる。パスで指す参照は「有効なら読む」の形にしてあり、doc が無効でもスキルはその参照を読まずに進む。ただし、dev-skills と doc は互いのスキルを名前と節番号で引く。dev-skills の複数のスキルが doc の write-doc・respond・write-message・draw-diagram を引き、doc の write-page が dev-skills の design-ui を引く。dev-skills と doc の片方だけを有効にすると、それらの手順が欠ける。そのため dev-skills と doc は 2 つとも有効にする。
+
+標準のプラグイン(secure・a11y・http-api・observe)はほかのプラグインのスキルを引かないので、プロジェクトが従う標準のものだけを有効にしてよい。
 
 設定ファイルで宣言してもよい。マーケットプレイスの宣言はユーザー設定(`~/.claude/settings.json`)に書く。ネットワーク上のマーケットプレイスはプロジェクト設定では信頼されないためである。
 
@@ -106,6 +118,16 @@ $ claude plugin install doc@mosidas
   "enabledPlugins": {
     "dev-skills@mosidas": true,
     "doc@mosidas": true
+  }
+}
+```
+
+標準のプラグインもプロジェクトごとに切り替える。画面を持たない CLI のプロジェクトでは、そのプロジェクトの `.claude/settings.json` で a11y を無効にする。無効にしたプラグインのスキルは、そのプロジェクトのセッションのスキルの一覧に載らない。
+
+```json
+{
+  "enabledPlugins": {
+    "a11y@mosidas": false
   }
 }
 ```
@@ -300,6 +322,10 @@ plugins/doc/           # doc プラグイン(marketplace.json の source)
   hooks/               # hooks.json の配線・hook のスクリプト・検査の設定
   tests/               # プラグインの unittest の単体テストと境界値コーパス
   evals/               # claude plugin eval のケース。結果の出力先 results/ は git 管理外
+  LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク
+plugins/<標準>/         # 標準のプラグイン secure・a11y・http-api・observe(4 つとも同じ構成。marketplace.json の source)
+  .claude-plugin/      # プラグインのマニフェスト plugin.json
+  skills/<標準>/        # 準拠する標準と、準拠と言うために確かめることを書いた SKILL.md
   LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク
 scripts/sync_pstack.py # 上流の pstack を plugins/dev-skills/pstack/ に同期するスクリプト
 scripts/pstack-patches/ # 同期のスクリプトが上流の pstack に当てるパッチ(上流の 1 ファイルに 1 パッチ)

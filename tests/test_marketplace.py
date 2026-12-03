@@ -14,6 +14,13 @@ import helpers
 
 PLUGIN_ROOT_VAR = "${CLAUDE_PLUGIN_ROOT}"
 
+STANDARDS = {
+    "secure": ("OWASP ASVS 5.0",),
+    "a11y": ("WCAG 2.2 AA",),
+    "http-api": ("RFC 9110", "RFC 9457", "OpenAPI 3.1"),
+    "observe": ("OpenTelemetry semantic conventions 1.45.0",),
+}
+
 
 def plugins() -> list[tuple[str, Path]]:
     """(プラグインの name, root) をマーケットプレイスの登録から集める。"""
@@ -71,8 +78,8 @@ class MarketplaceTest(unittest.TestCase):
         skills = sorted(path.parent.name for _, root in plugins() for path in root.glob("skills/*/SKILL.md"))
         agents = sorted(f"{name}:{path.stem}" for name, root in plugins() for path in root.glob("agents/*.md"))
         self.assertEqual(skills, [
-            "build", "design-ui", "develop", "domain", "draw-diagram", "explain", "interview",
-            "ponytail", "recover", "respond", "retro",
+            "a11y", "build", "design-ui", "develop", "domain", "draw-diagram", "explain", "http-api", "interview",
+            "observe", "ponytail", "recover", "respond", "retro", "secure",
             "specify", "track", "verify", "write-doc", "write-message", "write-page", "write-slide",
         ])
         self.assertEqual(agents, [
@@ -111,6 +118,17 @@ class MarketplaceTest(unittest.TestCase):
             "guard_ask_one_question.py", "guard_md_rewrite.py", "guard_next_line.py", "guard_reader_context.py",
             "inject_respond.py", "inspect_stop.py", "inspect_write.py",
         ])
+
+    def test_標準のプラグインが同名のスキルを1つだけ持ち準拠する標準の名前と版数を名指す(self) -> None:
+        roots = dict(plugins())
+        for name, standards in STANDARDS.items():
+            with self.subTest(plugin=name):
+                self.assertIn(name, roots, "マーケットプレイスに登録されている")
+                skills = sorted(path.parent.name for path in roots[name].glob("skills/*/SKILL.md"))
+                self.assertEqual(skills, [name])
+                text = (roots[name] / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+                for standard in standards:
+                    self.assertIn(standard, text)
 
     def test_respondを注入するのはdocのプラグインだけ(self) -> None:
         names = {root: name for name, root in plugins()}

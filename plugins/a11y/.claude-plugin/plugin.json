@@ -1,0 +1,10 @@
+{
+  "name": "a11y",
+  "description": "WCAG 2.2 AA に準拠するための確かめ方を示すスキル(a11y)。変更した画面に当たるレベル A・AA の達成基準を、自動の検査と手での操作で確かめて報告する。",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "mosidas"
+  },
+  "repository": "https://github.com/mosidas/dev-skills"
+}

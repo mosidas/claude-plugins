@@ -2,7 +2,7 @@
 
 この文書は帰属表示と上流の差分の起点である。版とコミットの列は取り込んだ時点の値である。ファイルのどの節に何を取り込んだかは、`git log -S` で該当する語を含むコミットを探し、そのコミットのメッセージと差分で追う。
 
-ライセンスの列の「明示なし」は資料にライセンスの表記が無いことを、「未確認」はライセンスを確かめていないことを示す。Google『Site Reliability Engineering』・OWASP の 2 件・OpenTelemetry Semantic Conventions・W3C Trace Context・RFC の 2 件・Amazon Builders' Library・Stripe API Reference・Google Search Central は、要点を自分の言葉でまとめ、文面は転載していない。ほかの資料の文面の使い方は、記録のあるものだけを反映先の列に括弧で書いた。
+ライセンスの列の「明示なし」は資料にライセンスの表記が無いことを、「未確認」はライセンスを確かめていないことを示す。Google『Site Reliability Engineering』・OWASP Application Security Verification Standard・OpenTelemetry Semantic Conventions・WCAG 2.2・RFC の 3 件・OpenAPI Specification・Amazon Builders' Library・Stripe API Reference・Google Search Central は、要点を自分の言葉でまとめ、文面は転載していない。ほかの資料の文面の使い方は、記録のあるものだけを反映先の列に括弧で書いた。
 
 | 出典 | ライセンス | 著作権者 | 版とコミット | 反映先 |
 | :-- | :-- | :-- | :-- | :-- |
@@ -27,18 +27,18 @@
 | [asciidwango/js-primer](https://github.com/asciidwango/js-primer) | CC BY 4.0 | — | 版の記載なし | write-message([バグ報告テンプレート](https://github.com/asciidwango/js-primer/blob/master/.github/ISSUE_TEMPLATE/bug_report.md)の文面は取り込んでいない) |
 | [vim-jp/vimdoc-ja](https://github.com/vim-jp/vimdoc-ja) | 未確認 | — | 版の記載なし | write-message(コメントの集計) |
 | [textlint-ja/textlint-rule-preset-ja-technical-writing](https://github.com/textlint-ja/textlint-rule-preset-ja-technical-writing) | 未確認 | — | 版の記載なし | write-message(コメントの集計) |
-| [OpenTelemetry Semantic Conventions](https://opentelemetry.io/docs/specs/semconv/) | Apache-2.0 | — | 1.44.0 | observe |
-| Google『Site Reliability Engineering』 | CC BY-NC-ND 4.0 | — | 2017 年版の[第 6 章](https://sre.google/sre-book/monitoring-distributed-systems/)・[第 15 章](https://sre.google/sre-book/postmortem-culture/)・[第 22 章](https://sre.google/sre-book/addressing-cascading-failures/) | observe・recover・retro |
-| [W3C Trace Context Level 1](https://www.w3.org/TR/trace-context/) | W3C Software and Document License | — | W3C 勧告(2021-11-23) | observe |
-| [Kubernetes の liveness/readiness probe](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/) | 未確認 | — | 版の記載なし | observe |
+| [OpenTelemetry Semantic Conventions](https://opentelemetry.io/docs/specs/semconv/) | Apache-2.0 | — | 1.45.0 | observe |
+| Google『Site Reliability Engineering』 | CC BY-NC-ND 4.0 | — | 2017 年版の[第 6 章](https://sre.google/sre-book/monitoring-distributed-systems/)・[第 15 章](https://sre.google/sre-book/postmortem-culture/)・[第 22 章](https://sre.google/sre-book/addressing-cascading-failures/) | recover・retro |
 | [Amazon Builders' Library "Timeouts, retries, and backoff with jitter"](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter) | 明示なし | © Amazon Web Services, Inc. | 版の記載なし | recover |
-| [RFC 9110 HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html) | IETF Trust Legal Provisions | — | 2022-06(STD 97) | recover |
+| [RFC 9110 HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html) | IETF Trust Legal Provisions | — | 2022-06(STD 97) | recover・http-api |
 | [RFC 6585 Additional HTTP Status Codes](https://www.rfc-editor.org/rfc/rfc6585.html) | IETF Trust Legal Provisions | — | 2012-04 | recover |
 | [Stripe API Reference "Idempotent requests"](https://docs.stripe.com/api/idempotent_requests) | 明示なし | — | 版の記載なし | recover |
 | [Google Search Central "How HTTP status codes, and network and DNS errors affect Google Search"](https://developers.google.com/search/docs/crawling-indexing/http-network-errors) | CC BY 4.0 | — | 2026-02-04 更新 | recover |
 | Michael T. Nygard『Release It! Second Edition』 | 未確認 | — | 2018 年 | recover(書名だけを挙げる) |
 | [OWASP Application Security Verification Standard](https://owasp.org/www-project-application-security-verification-standard/) | CC BY-SA 4.0 | — | 5.0.0(2025-05-30 公開) | secure |
-| [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/) | CC BY-SA 4.0 | — | 版番号なし | secure |
+| [Web Content Accessibility Guidelines (WCAG) 2.2](https://www.w3.org/TR/WCAG22/) | W3C Document License | — | W3C 勧告(2024-12-12) | a11y |
+| [RFC 9457 Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457.html) | IETF Trust Legal Provisions | — | 2023-07 | http-api |
+| [OpenAPI Specification](https://spec.openapis.org/oas/v3.1.2.html) | Apache-2.0 | — | 3.1.2(2025-09-19) | http-api |
 | 木下是雄『理科系の作文技術』 | 未確認 | — | 版の記載なし | write-doc |
 | 結城浩『数学文章作法 基礎編・推敲編』 | 未確認 | — | 版の記載なし | write-doc |
 | Wathan & Schoger『Refactoring UI』 | 未確認 | — | 版の記載なし | design-ui(refactoring-ui-skill の原典) |

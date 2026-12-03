@@ -17,6 +17,30 @@
       "description": "文書のスキル集(日本語の技術文書の作成規範 write-doc、スライド構成 write-slide、短いメッセージを敬語で書く規範 write-message、応答の形の規範 respond、作図の規範 draw-diagram、HTML の説明資料の規範 write-page)と検査・注入・.md の書き換えの拒否・質問をまとめた AskUserQuestion の拒否・応答の「次:」の行の記号の案の検出・応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定の検出の hooks。",
       "source": "./plugins/doc",
       "category": "productivity"
+    },
+    {
+      "name": "secure",
+      "description": "OWASP ASVS 5.0 に準拠するための確かめ方を示すスキル(secure)。変更が触れる ASVS の章と要件を ID で挙げ、満たすことを確かめて報告する。",
+      "source": "./plugins/secure",
+      "category": "productivity"
+    },
+    {
+      "name": "a11y",
+      "description": "WCAG 2.2 AA に準拠するための確かめ方を示すスキル(a11y)。変更した画面に当たるレベル A・AA の達成基準を、自動の検査と手での操作で確かめて報告する。",
+      "source": "./plugins/a11y",
+      "category": "productivity"
+    },
+    {
+      "name": "http-api",
+      "description": "RFC 9110・RFC 9457・OpenAPI 3.1 に準拠するための確かめ方を示すスキル(http-api)。HTTP API のメソッド・ステータスコード・再試行・エラー応答・契約の文書を確かめて報告する。",
+      "source": "./plugins/http-api",
+      "category": "productivity"
+    },
+    {
+      "name": "observe",
+      "description": "OpenTelemetry semantic conventions 1.45.0 に準拠するための確かめ方を示すスキル(observe)。計装の名前と属性が規約と一致することを確かめて報告する。",
+      "source": "./plugins/observe",
+      "category": "productivity"
     }
   ]
 }
