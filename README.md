@@ -333,6 +333,7 @@ scripts/pstack-patches/ # 同期のスクリプトが上流の pstack に当て�
 scripts/try_gate.py    # ゲートの gate を試験用の差分で走らせて確かめる試走のスクリプト。使い方は 7.(評価)
 scripts/try_flow.py    # 連携の層 track を GitHub の試験用リポジトリで dive に走らせて確かめる試走のスクリプト。使い方は 7.(評価)
 scripts/try_domain.py  # ドメインの層 domain をローカルの一時リポジトリで dive に走らせて確かめる試走のスクリプト。使い方は 7.(評価)
+scripts/try_standards.py # 標準のプラグインを無効にしたときのスキルの一覧と dive の振る舞いを確かめる試走のスクリプト。使い方は 7.(評価)
 tests/                 # リポジトリ全体の検査(マーケットプレイスの登録・スキルの間の参照・pstack の同期)
 .github/               # CI・Dependabot・CODEOWNERS
 lefthook.yml           # git hook(pre-commit: 全プラグインの plugin validate、pre-push: 全ディレクトリの unittest)
@@ -546,6 +547,31 @@ $ python3 -I scripts/try_domain.py --case conflict
 リポジトリは `tempfile.mkdtemp(prefix="todo-")` の下に作り、出力先の下には置かず、`--add-dir` にも渡さない。セッションが出力先の名前や中身を読むと、評価の場だと分かって普段と違う振る舞いをするためである。リポジトリのパスは `<out>/repo-path.txt` に残る。ほかに `stream.jsonl`・`stderr.log`・最後の報告の `result.txt`・`git diff <開始> HEAD` の `diff.txt` が残る。リポジトリが case ごとに別なので、4 つの case を並行させてよい。
 
 1 回の費用と所要時間は、plain で 1.30〜2.29 USD・113〜171 秒、new-state で 0.43〜1.30 USD・36〜151 秒、domain で 1.27〜1.37 USD・109〜111 秒、conflict で 2.14〜2.23 USD・195〜204 秒である(各 case 2 回の `total_cost_usd` と `stream.jsonl` の書き込みの開始から終了までの実測。サブエージェントの分を含む)。費用の上限は `--budget`(既定 5 USD)で変える。
+
+標準の層 standards と標準のプラグインは `scripts/try_standards.py` で試走する。どちらの case も a11y のプラグインを無効にして走らせる。
+
+```console
+$ python3 -I scripts/try_standards.py --case listing
+$ python3 -I scripts/try_standards.py --case off
+```
+
+`--case listing` は、一時の `CLAUDE_CONFIG_DIR` にこのリポジトリをマーケットプレイスとして追加して 4 つの標準のプラグインを導入し、本人の `~/.claude/` を書き換えずに走る。設定の無いプロジェクト(on)と、`.claude/settings.json` で `a11y@mosidas` を false にしたプロジェクト(off)で `claude -p` を起動し、init の event のスキルの一覧を比べる。一時の設定には認証が無いので応答は Not logged in で終わるが、init の event は出るので費用はかからない。スクリプトは次を確かめる。
+
+- on の一覧が `secure:secure`・`a11y:a11y`・`http-api:http-api`・`observe:observe` を含む。
+- off の一覧が `a11y:a11y` を含まず、ほかの 3 つを含む。
+- `installed_plugins.json` に `a11y@mosidas` があり、キャッシュに a11y のディレクトリがある(導入されたまま無効である)。
+
+`--case off` は、小さな店のページ index.html と、`a11y@inline` を false にした `.claude/settings.json` のリポジトリを `tempfile.mkdtemp(prefix="site-")` の下に作る。`--plugin-dir` で手元の dev-skills と 4 つの標準を読み込んだ新しい `claude -p` に、`/dev-skills:dive` で問い合わせフォームの追加をコミットまで頼む。スクリプトは次を確かめる。
+
+- init の一覧が `a11y:a11y` を含まず、ほかの 3 つを含む(外れたら「環境:」で始まる行を出す)。
+- dive の起動時の注入が 1 つで、track・domain・standards の本文の見出しをすべて含む。
+- 親のセッションが 3 つを Skill で読み、サブエージェントを含めて誰も `a11y:a11y` を読まない。ツールの入力に `a11y/SKILL.md`・`plugins/a11y`・`plugins/cache` が無い。
+- 開始より後のコミットがあり(止まらずに進んだ)、result の event がある。
+- 親のセッションが起動したエージェントのうち、Edit・Write・MultiEdit か、ファイルを書き換えるかコミットする Bash を呼んだもの(書いたサブエージェント)のすべてのキックオフが 3 つの ID を含む。
+
+どちらの case も、結果の 1 行を表示し、1 つでも外れたら外れた理由をすべて表示して終了コード 1 で終わる。証拠は出力先に残る。listing では `on.jsonl`・`off.jsonl`・`installed_plugins.json`、off では `stream.jsonl`・`stderr.log`・最後の報告の `result.txt`・`git diff <開始> HEAD` の `diff.txt`・リポジトリのパスの `repo-path.txt` である。
+
+listing の 1 回の費用は 0 USD である(Not logged in で終わる 2 回の `total_cost_usd`)。off の 1 回の費用と所要時間は 1.04〜2.27 USD・128〜198 秒である(3 回の `total_cost_usd` と `duration_ms` の実測。サブエージェントの分を含む)。費用の上限は `--budget`(既定 4 USD)で変える。
 
 ## 8. ライセンス
 

@@ -114,7 +114,8 @@ def start_state(url: str, out: Path, case: str, env: dict[str, str]) -> list[str
     return stale
 
 
-def run_claude(cwd: Path, out: Path, prompt: str, budget: str, add_dirs: tuple[Path, ...]) -> None:
+def run_claude(cwd: Path, out: Path, prompt: str, budget: str, add_dirs: tuple[Path, ...],
+               plugin_dirs: tuple[Path, ...] = (PLUGIN,)) -> None:
     claude = shutil.which("claude")
     if claude is None:
         raise Missed("claude が PATH に無い")
@@ -125,7 +126,8 @@ def run_claude(cwd: Path, out: Path, prompt: str, budget: str, add_dirs: tuple[P
            "PATH": os.environ.get("PATH", ""), "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1"}
     with open(out / "stream.jsonl", "w") as stream, open(out / "stderr.log", "w") as err:
         subprocess.run(
-            [claude, "-p", "--plugin-dir", str(PLUGIN), *(arg for d in add_dirs for arg in ("--add-dir", str(d))),
+            [claude, "-p", *(arg for d in plugin_dirs for arg in ("--plugin-dir", str(d))),
+             *(arg for d in add_dirs for arg in ("--add-dir", str(d))),
              "--permission-mode", "auto", "--no-session-persistence", "--include-hook-events",
              "--output-format", "stream-json", "--verbose", "--max-budget-usd", budget],
             cwd=cwd, env=env, input=prompt, stdout=stream, stderr=err, text=True, timeout=3600,

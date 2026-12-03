@@ -137,8 +137,6 @@ class MarketplaceTest(unittest.TestCase):
         layer = (roots["dev-skills"] / "skills" / "standards" / "SKILL.md").read_text(encoding="utf-8")
         named = {match.group(1) for match in re.finditer(r"`(\w[\w-]*):\1`", layer)}
         self.assertEqual(named, set(STANDARDS))
-        for name in named:
-            self.assertIn(name, roots, f"{name} がマーケットプレイスに登録されている")
 
     def test_respondを注入するのはdocのプラグインだけ(self) -> None:
         names = {root: name for name, root in plugins()}

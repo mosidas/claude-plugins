@@ -101,7 +101,7 @@ class DiveLayersCase(helpers.TempDirTestCase):
 
 
 class InjectTest(DiveLayersCase):
-    def test_CLIが通ればREADYの行とtrackとdomainの本文を注入する(self) -> None:
+    def test_CLIが通ればREADYの行と3つの層の本文を注入する(self) -> None:
         proc = self.run_hook(self.dive())
         ctx = self.context(proc)
         lines = ctx.splitlines()
