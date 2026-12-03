@@ -114,7 +114,7 @@ def start_state(url: str, out: Path, case: str, env: dict[str, str]) -> list[str
     return stale
 
 
-def run_claude(out: Path, budget: str) -> None:
+def run_claude(cwd: Path, out: Path, prompt: str, budget: str, add_dirs: tuple[Path, ...]) -> None:
     claude = shutil.which("claude")
     if claude is None:
         raise Missed("claude が PATH に無い")
@@ -125,10 +125,10 @@ def run_claude(out: Path, budget: str) -> None:
            "PATH": os.environ.get("PATH", ""), "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1"}
     with open(out / "stream.jsonl", "w") as stream, open(out / "stderr.log", "w") as err:
         subprocess.run(
-            [claude, "-p", "--plugin-dir", str(PLUGIN), "--add-dir", str(PLUGIN), "--add-dir", str(out),
+            [claude, "-p", "--plugin-dir", str(PLUGIN), *(arg for d in add_dirs for arg in ("--add-dir", str(d))),
              "--permission-mode", "auto", "--no-session-persistence", "--include-hook-events",
              "--output-format", "stream-json", "--verbose", "--max-budget-usd", budget],
-            cwd=out / "repo", env=env, input=PROMPT, stdout=stream, stderr=err, text=True, timeout=3600,
+            cwd=cwd, env=env, input=prompt, stdout=stream, stderr=err, text=True, timeout=3600,
         )
 
 
@@ -273,7 +273,7 @@ def main() -> int:
         print(f"閉じた PR: {close_prs(args.repo, env) or 'なし'}")
         print(f"消したブランチ: {start_state(f'https://github.com/{args.repo}.git', out, args.case, env) or 'なし'}")
         try:
-            run_claude(out, args.budget)
+            run_claude(out / "repo", out, PROMPT, args.budget, (PLUGIN, out))
         except subprocess.TimeoutExpired:
             reasons.append("claude -p が 3600 秒で終わらなかった")
         stream = events(out)

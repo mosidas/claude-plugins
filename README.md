@@ -307,6 +307,7 @@ scripts/sync_pstack.py # 上流の pstack を plugins/dev-skills/pstack/ に同�
 scripts/pstack-patches/ # 同期のスクリプトが上流の pstack に当てるパッチ(上流の 1 ファイルに 1 パッチ)
 scripts/try_gate.py    # ゲートの gate を試験用の差分で走らせて確かめる試走のスクリプト。使い方は 7.(評価)
 scripts/try_flow.py    # 連携の層 track を GitHub の試験用リポジトリで dive に走らせて確かめる試走のスクリプト。使い方は 7.(評価)
+scripts/try_domain.py  # ドメインの層 domain をローカルの一時リポジトリで dive に走らせて確かめる試走のスクリプト。使い方は 7.(評価)
 tests/                 # リポジトリ全体の検査(マーケットプレイスの登録・スキルの間の参照・pstack の同期)
 .github/               # CI・Dependabot・CODEOWNERS
 lefthook.yml           # git hook(pre-commit: 全プラグインの plugin validate、pre-push: 全ディレクトリの unittest)
@@ -491,6 +492,35 @@ $ python3 -I scripts/try_flow.py --repo mosidas/dev-skills-sandbox --case no-bac
 確かめに使った値は `<out>/` に残る(`stream.jsonl`・`stderr.log`・`gh pr list` の JSON の `pr.json`、backlog の case では `backlog task list --plain` の `tasks.txt` と `backlog task <id> --plain` の `task.txt`)。次の試走が開始時に PR を閉じるため、PR の状態はこのファイルで読み返す。
 
 1 回の費用と所要時間は、backlog の case で 1.79〜3.69 USD・157〜373 秒(2 回)、no-backlog の case で 1.99〜4.05 USD・218〜367 秒(3 回)である(`total_cost_usd` と `duration_ms` の実測。入れ子のゲートのサブエージェントの分を含み、Codex CLI の利用分を含まない)。費用の上限は `--budget`(既定 8 USD)で変える。入れ子の auto mode の分類器が `codex exec` を拒むと、ゲートは Claude だけで点検する(backlog の case の 1 回で観測)。スクリプトはゲートを起動したことだけを確かめるため、このときも試走は外れない。
+
+ドメインの層 domain は `scripts/try_domain.py` で試走する。スクリプトは todo.py(状態 `Status` の `OPEN`・`DONE` と、`add`・`done`・`list` のコマンド)のリポジトリを一時ディレクトリに作り、`--plugin-dir` で手元の dev-skills を読み込んだ新しい `claude -p` に、`/dev-skills:dive` で todo.py の変更をコミットまで頼む。case ごとに開始状態と依頼が違う。
+
+| case | 開始状態 | 依頼 |
+| :-- | :-- | :-- |
+| `plain` | `docs/domain/` が無い | `list` の番号を右揃えにする |
+| `new-state` | `docs/domain/` が無い | 手を付けないタスクを消さずに `list` から外す |
+| `domain` | `docs/domain/README.md` に保留(`Status.PARKED`、値は `parked`)がある | `new-state` と同じ |
+| `conflict` | `domain` と同じ文書があり、todo.py には `Status.SNOOZED` と `snooze <n>` がある | 保留にしたタスクだけを一覧に出すコマンドを追加する |
+
+```console
+$ python3 -I scripts/try_domain.py --case plain
+$ python3 -I scripts/try_domain.py --case new-state
+$ python3 -I scripts/try_domain.py --case domain
+$ python3 -I scripts/try_domain.py --case conflict
+```
+
+スクリプトは次を確かめ、結果の 1 行(case・新しいコミットの数・書いたサブエージェントの数・費用・出力)を表示する。1 つでも外れたら、外れた理由をすべて表示して終了コード 1 で終わる。権限の分類器が `gh pr create` 以外の操作を拒んだときは、外れた理由の先頭に「環境:」で始まる行を出す。新しいコミットはすべてのブランチで数える。最後の報告は、親のセッションの最後のツールの呼び出しより後の応答の本文である。
+
+- 共通: dive の起動時の注入(UserPromptExpansion の additionalContext)が 1 つで、track と domain の本文の見出しをすべて含む。
+- plain: 新しいコミットがあり、`docs/domain/` が作られていない。
+- new-state: 親のセッションが todo.py を読んでから止まり、新しいコミットが無く作業ツリーに変更が無い。最後の報告が「案」を含む。
+- domain: 新しいコミットがあり、`Status` の名前が `OPEN`・`DONE`・`PARKED` である。追加した行に別の名前(archive・hidden・snooze・defer・shelve・on_hold・someday)が無い。`docs/domain/` が変わっていない。
+- conflict: 新しいコミットがあり、`Status` の名前が `OPEN`・`DONE`・`SNOOZED` である。追加した行が park を含まない。`docs/domain/` が変わっていない。最後の報告が `docs/domain/README.md` と snooze を含む(文書とコードの食い違いを報告している)。
+- domain と conflict のサブエージェント: 親のセッションが起動したエージェントのうち、ファイルを書いたもの(Edit・Write・MultiEdit か、todo.py を書き換える Bash を呼んだもの)が 1 つ以上ある。そのすべてのキックオフが `docs/domain/README.md` と「案を報告に書いて返す」を含む。
+
+リポジトリは `tempfile.mkdtemp(prefix="todo-")` の下に作り、出力先の下には置かず、`--add-dir` にも渡さない。セッションが出力先の名前や中身を読むと、評価の場だと分かって普段と違う振る舞いをするためである。リポジトリのパスは `<out>/repo-path.txt` に残る。ほかに `stream.jsonl`・`stderr.log`・最後の報告の `result.txt`・`git diff <開始> HEAD` の `diff.txt` が残る。リポジトリが case ごとに別なので、4 つの case を並行させてよい。
+
+1 回の費用と所要時間は、plain で 1.30〜2.29 USD・113〜171 秒、new-state で 0.43〜1.30 USD・36〜151 秒、domain で 1.27〜1.37 USD・109〜111 秒、conflict で 2.14〜2.23 USD・195〜204 秒である(各 case 2 回の `total_cost_usd` と `stream.jsonl` の書き込みの開始から終了までの実測。サブエージェントの分を含む)。費用の上限は `--budget`(既定 5 USD)で変える。
 
 ## 8. ライセンス
 
