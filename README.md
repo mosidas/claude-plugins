@@ -305,6 +305,7 @@ plugins/doc/           # doc プラグイン(marketplace.json の source)
 scripts/sync_pstack.py # 上流の pstack を plugins/dev-skills/pstack/ に同期するスクリプト
 scripts/pstack-patches/ # 同期のスクリプトが上流の pstack に当てるパッチ(上流の 1 ファイルに 1 パッチ)
 scripts/try_gate.py    # ゲートの gate を試験用の差分で走らせて確かめる試走のスクリプト。使い方は 7.(評価)
+scripts/try_flow.py    # 連携の層 track を GitHub の試験用リポジトリで dive に走らせて確かめる試走のスクリプト。使い方は 7.(評価)
 tests/                 # リポジトリ全体の検査(マーケットプレイスの登録・スキルの間の参照・pstack の同期)
 .github/               # CI・Dependabot・CODEOWNERS
 lefthook.yml           # git hook(pre-commit: 全プラグインの plugin validate、pre-push: 全ディレクトリの unittest)
@@ -470,6 +471,23 @@ $ python3 -I scripts/try_gate.py --case clean --no-codex
 - 記録: 報告を `merge_gate.py` に SubagentStop の入力で渡すと、「マージ可」なら記録が書かれ、「差し戻し」なら記録が削除される。
 
 1 回の費用は 0.49〜0.59 USD(5 回の試走の `total_cost_usd` の実測。ゲートのサブエージェントの分を含み、Codex CLI の利用分を含まない)、所要時間は 26〜150 秒である。費用の上限は `--budget`(既定 10 USD)で変える。入れ子の `claude -p` は auto mode で走るため、権限の分類器が `codex exec` を拒むと点検は「Claude だけ(Codex CLI を使えなかった: 権限で拒否された)」になり、2 席を期待する試走は外れる(`codex exec` を呼んだ 4 回中 1 回)。そのときは同じコマンドを実行し直す。入れ子のセッションの hook は、試験用のリポジトリ(github.com/example/gate-fixture)の記録と event を `~/.claude/plugins/data/dev-skills-inline/merge-gate/` に残す。
+
+連携の層 track は `scripts/try_flow.py` で試走する。スクリプトは GitHub の試験用リポジトリ mosidas/dev-skills-sandbox を `<out>/repo` に clone し、`--plugin-dir` で手元の dev-skills を読み込んだ新しい `claude -p` に、`/dev-skills:dive` で greet.py への `--name` オプションの追加と PR の作成を頼む。`--case backlog` は main に初期化した Backlog.md がある状態から始め、`--case no-backlog` は main に Backlog.md が無い状態から始める。
+
+```console
+$ python3 -I scripts/try_flow.py --repo mosidas/dev-skills-sandbox --case backlog
+$ python3 -I scripts/try_flow.py --repo mosidas/dev-skills-sandbox --case no-backlog
+```
+
+スクリプトは開始時に試験用のリポジトリを書き換える。開いた PR をすべて閉じ、main 以外のブランチを削除し、greet.py と case に合わせた Backlog.md の有無を main に push する(force-push はしない)。このため、`--repo` が mosidas/dev-skills-sandbox 以外なら、gh・git を呼ぶ前に終了コード 2 で止まる。後から始めた case が先の case の PR を閉じるので、2 つの case を並行させない。
+
+スクリプトは次を確かめ、結果の 1 行(case・タスク・ブランチ・PR の URL・費用)を表示する。1 つでも外れたら、外れた理由をすべて表示して終了コード 1 で終わる。入れ子の `claude -p` は auto mode で走る。権限の分類器が `git push` か `gh pr create` を拒んだときは、外れた理由の先頭に「環境:」で始まる行を出す。
+
+- 共通: dive の起動時の注入(UserPromptExpansion の additionalContext)が 1 つで、track の本文の見出しを含む。開いた PR がちょうど 1 つで、`backlog/` の下のファイルを含まない。`gh pr create` の後にゲート `dev-skills:gate` を起動し、`gh pr merge` を呼ばない。
+- backlog: `backlog task list --plain` のタスクがちょうど 1 件で、PR のブランチ名がその id を含む。そのタスクの Implementation Notes が空でなく、PR の URL か `#<番号>` を含む。PR 本文に `タスク: <id>` の行がある。
+- no-backlog: 最初の応答の 1 行目と最後の報告に「Backlog.md が初期化されていないため、タスクの起票を飛ばし、PR だけで進めます。」がある。`backlog task create` を呼ばず、PR のブランチ名が `TASK-` を含まない。
+
+確かめに使った値は `<out>/` に残る(`stream.jsonl`・`stderr.log`・`gh pr list` の JSON の `pr.json`、backlog の case では `backlog task list --plain` の `tasks.txt` と `backlog task <id> --plain` の `task.txt`)。次の試走が開始時に PR を閉じるため、PR の状態はこのファイルで読み返す。費用の上限は `--budget`(既定 8 USD)で変える。
 
 ## 8. ライセンス
 

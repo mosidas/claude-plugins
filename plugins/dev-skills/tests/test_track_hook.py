@@ -136,7 +136,7 @@ class InjectTest(TrackCase):
 
     def test_dive以外の起動では何も出さずCLIを呼ばない(self) -> None:
         payloads = {
-            "develop": {"hook_event_name": "UserPromptExpansion", "command_name": "dev-skills:develop", "cwd": str(self.work)},
+            "track": {"hook_event_name": "UserPromptExpansion", "command_name": "dev-skills:track", "cwd": str(self.work)},
             "UserPromptSubmit": {"hook_event_name": "UserPromptSubmit", "command_name": "dev-skills:dive", "cwd": str(self.work)},
             "command_name が無い": {"hook_event_name": "UserPromptExpansion", "cwd": str(self.work)},
         }

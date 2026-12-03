@@ -34,5 +34,5 @@ playbook を開く前に行う。
 会話の要約・中断・別のセッションからの引き継ぎの後は、次の順で再開点を決めてから続ける。
 
 1. `backlog task <id> --plain` で Notes を読む。タスクが無いときは、PR の本文と `gh pr view` の結果から決める。
-2. `git branch --list '*<TASK-id>*'` でブランチを探す。タスクが無いときは、PR の headRefName(`gh pr view --json headRefName`)をブランチにする。`git log --oneline <base>..<ブランチ>`・`git status`・`gh pr view <ブランチ> --json number,state` で実物を確かめる。
+2. `git branch --list '*<TASK-id>*'` でブランチを探す。タスクが無いときは、PR の headRefName(`gh pr view <PR 番号> --json headRefName`)をブランチにする。`git log --oneline <base>..<ブランチ>`・`git status`・`gh pr view <ブランチ> --json number,state` で実物を確かめる。
 3. Notes と実物から済んだことを決め、繰り返さずに続ける。
