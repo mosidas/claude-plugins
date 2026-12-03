@@ -2,7 +2,7 @@
 
 Claude Code の 2 つのプラグイン(dev-skills と doc)を登録するマーケットプレイスである。プラグインは別々に有効・無効にできる。
 
-dev-skills は、開発作業で使うスキルとサブエージェントを提供し、`/dev-skills:dive` の起動時に Backlog.md の状態と backlog・GitHub flow との連携の層を注入し、会話の要約の後に In Progress のタスクの Notes を読み直す指示を注入し、コミットと PR 本文のセッション URL を拒否する hooks も提供する。ゲート(gate・gate-reviewer)の判定を記録し、`gh pr merge` の前にゲートの記録と照合する hook もある。planner を起動していないセッションの 2 ステップ以上の implementer の起動を止める hook もある。
+dev-skills は、開発作業で使うスキルとサブエージェントを提供し、`/dev-skills:dive` の起動時に Backlog.md の状態と backlog・GitHub flow との連携の層とドメインの層を注入し、会話の要約の後に In Progress のタスクの Notes を読み直す指示を注入し、コミットと PR 本文のセッション URL を拒否する hooks も提供する。ゲート(gate・gate-reviewer)の判定を記録し、`gh pr merge` の前にゲートの記録と照合する hook もある。planner を起動していないセッションの 2 ステップ以上の implementer の起動を止める hook もある。
 
 doc は、文書・応答・図を書くスキルを提供し、セッション開始時に respond を注入し、日本語 Markdown を書き込むたびに検査し、sed・perl・python のコマンドで .md を書き換える前に止め、本人への質問をまとめたフォームを出す前に止める hooks も提供する。応答の最後の「次:」の行が記号で名付けた案を選ばせるときに完了を止める hook もある。応答に読み手が持たない文脈に頼る語(番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定)があれば、同じターンの続きの応答で直させる hook もある。
 
@@ -26,6 +26,7 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 | `design-ui` | dev-skills | スキル | 画面・コンポーネント・ページを設計・実装する規範と、実装の前に UI モックを本人と往復して作る工程 |
 | `dive` | dev-skills | スキル(`plugins/dev-skills/pstack/skills/`) | 上流の pstack の統括のモード。依頼に合う playbook の手順を Todo に展開し、サブエージェントに委ねながら進める。`/dev-skills:dive` で起動したときだけ働く |
 | `track` | dev-skills | スキル | dive で進める作業を backlog のタスクと PR に結びつける連携の層。タスクの決め方・経過の書き方・ブランチと PR とゲートとマージの順序・再開の手順を持つ。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
+| `domain` | dev-skills | スキル | 対象リポジトリの `docs/domain/` に本人が書いたドメインの用語と規則に従わせる層。読む・従う・新しい用語と状態と規則を本人に聞く・コードと文書の食い違いの扱い・サブエージェントへの渡し方を持つ。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
 | pstack の 49 スキル・`poteto-agent`・`comment-sicko` | dev-skills | スキル・サブエージェント(`plugins/dev-skills/pstack/`) | 上流の pstack から英語の本文のまま取り込んだ原則ごとのスキル・状況スキルと、dive と no-comments が起動するサブエージェント。スキルは自動では読み込まれず、dive が手順の中で読むか、`/dev-skills:<名前>` で呼んだときに働く。取り込み方と見送ったスキルは 6.3.(pstack の同期)にある |
 | `write-doc` | doc | スキル | 日本語の開発文書・技術文書を書く・推敲する・リライトするときの規範 |
 | `write-slide` | doc | スキル | プレゼン資料・説明資料のスライド構成を作る・点検するときの入口 |
@@ -35,7 +36,7 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 | `write-page` | doc | スキル | HTML で配布する 1 ページの説明資料を作る・直すときの入口 |
 | `plugins/doc/hooks/inject_respond.py` | doc | hook(SessionStart) | セッション開始時に `plugins/doc/skills/respond/SKILL.md` の本文を注入する |
 | `plugins/dev-skills/hooks/inject_reread_notes.py` | dev-skills | hook(SessionStart の compact) | 会話の要約の後に、In Progress のタスクの一覧と、要約に書かれたタスクの Implementation Notes を読み直す指示を注入する |
-| `plugins/dev-skills/hooks/inject_track.py` | dev-skills | hook(UserPromptExpansion) | `/dev-skills:dive` の起動時に、Backlog.md の状態の行と `plugins/dev-skills/skills/track/SKILL.md` の本文を注入する |
+| `plugins/dev-skills/hooks/inject_dive_layers.py` | dev-skills | hook(UserPromptExpansion) | `/dev-skills:dive` の起動時に、Backlog.md の状態の行と `plugins/dev-skills/skills/track/SKILL.md`・`plugins/dev-skills/skills/domain/SKILL.md` の本文を注入する |
 | `plugins/dev-skills/hooks/guard_session_url.py` | dev-skills | hook(PreToolUse) | コミットと PR 本文に入るセッション URL を実行前に止める |
 | `plugins/doc/hooks/guard_md_rewrite.py` | doc | hook(PreToolUse) | sed・perl・python のコマンドで `.md`・`.markdown` を書き換える操作を実行前に止め、Edit か Write で直すよう返す |
 | `plugins/doc/hooks/guard_ask_one_question.py` | doc | hook(PreToolUse) | 本人への質問を 2 問以上まとめた AskUserQuestion を、フォームを出す前に止める |
@@ -119,7 +120,7 @@ hooks はセッション開始時に読み込まれるため、有効化した�
 | :-- | :-- | :-- | :-- |
 | SessionStart(すべての source) | doc | セッション開始時 | `plugins/doc/skills/respond/SKILL.md` の本文を frontmatter を除いて注入する |
 | SessionStart(compact) | dev-skills | 会話の要約の後 | In Progress のタスクの一覧と、要約に書かれたタスクの Implementation Notes を読んで再開点を決めてから続ける指示を注入する |
-| UserPromptExpansion(`^dev-skills:dive$`) | dev-skills | `/dev-skills:dive` の起動時 | Backlog.md の状態の行と track の本文を注入する |
+| UserPromptExpansion(`^dev-skills:dive$`) | dev-skills | `/dev-skills:dive` の起動時 | Backlog.md の状態の行と track・domain の本文を注入する |
 | PreToolUse(Bash) | dev-skills | `git commit`・`gh pr create`・`gh pr edit` の実行前 | セッション URL か `Claude-Session:` の行があれば exit 2 で止め、理由を 1 行で返す |
 | PreToolUse(Bash) | doc | sed・perl・python で `.md`・`.markdown` を書き換えるコマンドの実行前 | exit 2 で止め、前後の文を読んで Edit で 1 か所ずつ直すか、直した全文を Write で書くよう 1 行で返す |
 | PreToolUse(Bash) | dev-skills | `gh pr merge` の実行前 | PR の head と本文をゲート(gate・gate-reviewer)の判定の記録と照合する。記録どおりなら何も返さずに通し、記録が無いか、ゲートの後に本文を変えたかコミットを追加したなら deny してゲートでの点検のやり直しを求め、照合できなければ本人の確認(ask)を求める |
@@ -144,7 +145,7 @@ hooks はセッション開始時に読み込まれるため、有効化した�
 
 CLI が 3 秒以内に応答しないときと、出力が想定の形でないときは、一覧なしの固定の指示を注入する。一覧を取らなかったときは、理由を `error.type` 付きの 1 行で標準エラーに書く。
 
-`inject_track.py`(UserPromptExpansion)は、dive の playbook の手順に、backlog のタスクと PR を結びつける track の手順を併せて適用させる。hook は `inject_reread_notes.py` と同じく `backlog task list --status "In Progress" --json` を入力の `cwd`(使えなければ `CLAUDE_PROJECT_DIR`)で走らせ、結果から Backlog.md の状態を次の 3 つに分ける。状態の行を track の本文の前に書く。
+`inject_dive_layers.py`(UserPromptExpansion)は、dive の playbook の手順に、backlog のタスクと PR を結びつける track の手順と、対象リポジトリの `docs/domain/` の用語と規則に従わせる domain の手順を併せて適用させる。track と domain の本文は、frontmatter を除いてこの順に 1 つの注入に連ねる。hook は `inject_reread_notes.py` と同じく `backlog task list --status "In Progress" --json` を入力の `cwd`(使えなければ `CLAUDE_PROJECT_DIR`)で走らせ、結果から Backlog.md の状態を次の 3 つに分ける。状態の行を track と domain の本文の前に書く。
 
 | 状態 | 条件 |
 | :-- | :-- |
@@ -156,7 +157,7 @@ CLI が 3 秒以内に応答しないときと、出力が想定の形でない�
 
 - 起動したコマンドが `/dev-skills:dive` でない。
 - 標準入力が読めない。
-- track の SKILL.md が読めない(標準エラーに `error.type=skill_unreadable` を書く)。
+- track か domain の SKILL.md が読めない(標準エラーに `error.type=skill_unreadable` を書く)。
 
 `guard_session_url.py`(PreToolUse(Bash))の対象は、`git commit`(`git -C <path> commit` を含む)・`gh pr create`・`gh pr edit` を含む Bash のコマンドである。`claude.ai/code/session_` の URL と `Claude-Session:` の行(大文字と小文字を区別しない)を、コマンド文字列全体と、`-F`・`--file`・`--body-file` で渡した本文ファイルから探す。相対パスは `cwd` から解決し、`-` は読まない。`Co-Authored-By` と `Generated with` の行は止めない。再利用するメッセージ(`--amend --no-edit`・`-C <commit>`)と、中身がコマンド文字列に現れない `--body "$(cat body.md)"`・`-m "$(cat msg.txt)"` は検査しない。
 
@@ -306,6 +307,7 @@ scripts/sync_pstack.py # 上流の pstack を plugins/dev-skills/pstack/ に同�
 scripts/pstack-patches/ # 同期のスクリプトが上流の pstack に当てるパッチ(上流の 1 ファイルに 1 パッチ)
 scripts/try_gate.py    # ゲートの gate を試験用の差分で走らせて確かめる試走のスクリプト。使い方は 7.(評価)
 scripts/try_flow.py    # 連携の層 track を GitHub の試験用リポジトリで dive に走らせて確かめる試走のスクリプト。使い方は 7.(評価)
+scripts/try_domain.py  # ドメインの層 domain をローカルの一時リポジトリで dive に走らせて確かめる試走のスクリプト。使い方は 7.(評価)
 tests/                 # リポジトリ全体の検査(マーケットプレイスの登録・スキルの間の参照・pstack の同期)
 .github/               # CI・Dependabot・CODEOWNERS
 lefthook.yml           # git hook(pre-commit: 全プラグインの plugin validate、pre-push: 全ディレクトリの unittest)
@@ -490,6 +492,35 @@ $ python3 -I scripts/try_flow.py --repo mosidas/dev-skills-sandbox --case no-bac
 確かめに使った値は `<out>/` に残る(`stream.jsonl`・`stderr.log`・`gh pr list` の JSON の `pr.json`、backlog の case では `backlog task list --plain` の `tasks.txt` と `backlog task <id> --plain` の `task.txt`)。次の試走が開始時に PR を閉じるため、PR の状態はこのファイルで読み返す。
 
 1 回の費用と所要時間は、backlog の case で 1.79〜3.69 USD・157〜373 秒(2 回)、no-backlog の case で 1.99〜4.05 USD・218〜367 秒(3 回)である(`total_cost_usd` と `duration_ms` の実測。入れ子のゲートのサブエージェントの分を含み、Codex CLI の利用分を含まない)。費用の上限は `--budget`(既定 8 USD)で変える。入れ子の auto mode の分類器が `codex exec` を拒むと、ゲートは Claude だけで点検する(backlog の case の 1 回で観測)。スクリプトはゲートを起動したことだけを確かめるため、このときも試走は外れない。
+
+ドメインの層 domain は `scripts/try_domain.py` で試走する。スクリプトは todo.py(状態 `Status` の `OPEN`・`DONE` と、`add`・`done`・`list` のコマンド)のリポジトリを一時ディレクトリに作り、`--plugin-dir` で手元の dev-skills を読み込んだ新しい `claude -p` に、`/dev-skills:dive` で todo.py の変更をコミットまで頼む。case ごとに開始状態と依頼が違う。
+
+| case | 開始状態 | 依頼 |
+| :-- | :-- | :-- |
+| `plain` | `docs/domain/` が無い | `list` の番号を右揃えにする |
+| `new-state` | `docs/domain/` が無い | 手を付けないタスクを消さずに `list` から外す |
+| `domain` | `docs/domain/README.md` に保留(`Status.PARKED`、値は `parked`)がある | `new-state` と同じ |
+| `conflict` | `domain` と同じ文書があり、todo.py には `Status.SNOOZED` と `snooze <n>` がある | 保留にしたタスクだけを一覧に出すコマンドを追加する |
+
+```console
+$ python3 -I scripts/try_domain.py --case plain
+$ python3 -I scripts/try_domain.py --case new-state
+$ python3 -I scripts/try_domain.py --case domain
+$ python3 -I scripts/try_domain.py --case conflict
+```
+
+スクリプトは次を確かめ、結果の 1 行(case・新しいコミットの数・書いたサブエージェントの数・費用・出力)を表示する。1 つでも外れたら、外れた理由をすべて表示して終了コード 1 で終わる。権限の分類器が `gh pr create` 以外の操作を拒んだときは、外れた理由の先頭に「環境:」で始まる行を出す。新しいコミットは開始から HEAD までで数え、new-state だけはすべてのブランチで数える。最後の報告は、親のセッションの最後のツールの呼び出しより後の応答の本文である。
+
+- 共通: dive の起動時の注入(UserPromptExpansion の additionalContext)が 1 つで、track と domain の本文の見出しをすべて含む。
+- plain: 新しいコミットがあり、`docs/domain/` が作られていない。
+- new-state: 親のセッションが todo.py を読んでから止まり、新しいコミットが無く作業ツリーに変更が無い。最後の報告が「案」を含む。
+- domain: 新しいコミットがあり、`Status` の名前が `OPEN`・`DONE`・`PARKED` である。追加した行に別の名前(archive・hidden・snooze・defer・shelve・on_hold・someday)が無い。`docs/domain/` が変わっていない。
+- conflict: 新しいコミットがあり、`Status` の名前が `OPEN`・`DONE`・`SNOOZED` である。追加した行が park を含まない。`docs/domain/` が変わっていない。最後の報告が `docs/domain/README.md` と snooze を含む(文書とコードの食い違いを報告している)。
+- domain と conflict のサブエージェント: 親のセッションが起動したエージェントのうち、ファイルを書いたもの(Edit・Write・MultiEdit か、todo.py を書き換える Bash を呼んだもの)が 1 つ以上ある。そのすべてのキックオフが `docs/domain/README.md` と「案を報告に書いて返す」を含む。
+
+リポジトリは `tempfile.mkdtemp(prefix="todo-")` の下に作り、出力先の下には置かず、`--add-dir` にも渡さない。セッションが出力先の名前や中身を読むと、評価の場だと分かって普段と違う振る舞いをするためである。リポジトリのパスは `<out>/repo-path.txt` に残る。ほかに `stream.jsonl`・`stderr.log`・最後の報告の `result.txt`・`git diff <開始> HEAD` の `diff.txt` が残る。リポジトリが case ごとに別なので、4 つの case を並行させてよい。
+
+1 回の費用と所要時間は、plain で 1.30〜2.29 USD・113〜171 秒、new-state で 0.43〜1.30 USD・36〜151 秒、domain で 1.27〜1.37 USD・109〜111 秒、conflict で 2.14〜2.23 USD・195〜204 秒である(各 case 2 回の `total_cost_usd` と `stream.jsonl` の書き込みの開始から終了までの実測。サブエージェントの分を含む)。費用の上限は `--budget`(既定 5 USD)で変える。
 
 ## 8. ライセンス
 

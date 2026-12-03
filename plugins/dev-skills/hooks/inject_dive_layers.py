@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""`/dev-skills:dive` の起動時に、Backlog.md の状態の行と連携の層(track)の本文を注入する UserPromptExpansion hook。
+"""`/dev-skills:dive` の起動時に、Backlog.md の状態の行と、連携の層(track)とドメインの層(domain)の本文を注入する UserPromptExpansion hook。
 
-dive の playbook は backlog のタスクと PR を扱わないため、起動のたびに `skills/track/SKILL.md` の本文を併せて読ませる。
+dive の playbook は backlog のタスクと PR も対象リポジトリのドメインの文書も扱わないため、起動のたびに
+`skills/track/SKILL.md` と `skills/domain/SKILL.md` の本文を併せて読ませる。
 Backlog.md が使えるかは hook が `backlog task list` を走らせて決め、本文の前に状態の行として書く。
 モデルに判定を任せると、未初期化のときに起票を省いたことを本人に伝えない経路が残るためである。
 
@@ -13,7 +14,7 @@ Backlog.md が使えるかは hook が `backlog task list` を走らせて決め
             `{"hookSpecificOutput": {"hookEventName": "UserPromptExpansion", "additionalContext": <PREFACE・状態の行・本文>}}`
             を ASCII の JSON で書く。状態は、CLI が通れば使える、CLI が非 0 で終わったか無ければ初期化されていない、
             打ち切り・想定外の出力・cwd が使えないときは確かめられない、とする。
-            ほかの起動・読めない入力・track の SKILL.md が読めないときは何も書かず、CLI も呼ばない
+            ほかの起動・読めない入力・track か domain の SKILL.md が読めないときは何も書かず、CLI も呼ばない
   標準エラー 状態を使えるにしなかった理由と、SKILL.md が読めなかったことを `error.type` 付きの 1 行で書く
 """
 
@@ -31,7 +32,10 @@ from inject_reread_notes import TRACK, NotListed, in_progress_tasks, log_not_lis
 # plugins/doc/hooks/inject_respond.py と同じ正規表現。doc のプラグインは dev-skills と別に導入されるので import できない
 FRONTMATTER_RE = re.compile(r"^---[^\S\r\n]*\r?\n[\s\S]*?\r?\n---[^\S\r\n]*(?:\r?\n|$)")
 
-PREFACE = "dev-skills: /dev-skills:dive の作業に、次の連携の層(track)を併せて適用する。\n"
+SKILLS = Path(__file__).resolve().parent.parent / "skills"
+LAYERS = (TRACK, SKILLS / "domain" / "SKILL.md")
+
+PREFACE = "dev-skills: /dev-skills:dive の作業に、次の 2 つの層(連携の層 track・ドメインの層 domain)を併せて適用する。\n"
 READY = "Backlog.md: 使える(`backlog task list` が通った)。1. から行う。"
 MISSING = "Backlog.md: 初期化されていない(`backlog task list` が失敗した)。1. の 1 の「初期化されていない」に当たる。"
 UNKNOWN = "Backlog.md: hook では確かめられなかった。1. の 1 を自分で行う。"
@@ -42,7 +46,7 @@ def backlog_state(payload: dict) -> str:
     try:
         in_progress_tasks(work_dir(payload))
     except NotListed as e:
-        log_not_listed(e, "inject_track: Backlog.md を使えると判定しない")
+        log_not_listed(e, "inject_dive_layers: Backlog.md を使えると判定しない")
         return MISSING if e.error_type in MISSING_ERRORS else UNKNOWN
     return READY
 
@@ -56,9 +60,11 @@ def main() -> int:
     ):
         return 0
     try:
-        body = FRONTMATTER_RE.sub("", TRACK.read_text(encoding="utf-8"), count=1).strip("\r\n")
+        body = "\n\n".join(
+            FRONTMATTER_RE.sub("", layer.read_text(encoding="utf-8"), count=1).strip("\r\n") for layer in LAYERS
+        )
     except (OSError, UnicodeDecodeError):
-        sys.stderr.buffer.write("inject_track: 注入しない error.type=skill_unreadable\n".encode("utf-8"))
+        sys.stderr.buffer.write("inject_dive_layers: 注入しない error.type=skill_unreadable\n".encode("utf-8"))
         sys.stderr.buffer.flush()
         return 0
     context = PREFACE + backlog_state(payload) + "\n\n" + body
@@ -70,7 +76,7 @@ if __name__ == "__main__":
     try:
         code = main()
     except Exception as e:  # noqa: BLE001  hook 自身の不具合でセッションを止めない。入力と CLI の出力は書かない
-        sys.stderr.buffer.write(f"inject_track: 内部エラー {type(e).__name__}\n".encode("utf-8"))
+        sys.stderr.buffer.write(f"inject_dive_layers: 内部エラー {type(e).__name__}\n".encode("utf-8"))
         sys.stderr.buffer.flush()
         code = 1
     sys.exit(code)
