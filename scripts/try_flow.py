@@ -66,45 +66,51 @@ class Missed(Exception):
     """試走を続けられない。"""
 
 
-def run(cmd: list[str], cwd: Path | None = None) -> str:
-    proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+def git_env() -> dict[str, str]:
+    """os.environ から GIT_DIR などのリポジトリを指す git の変数を除く。cwd の clone でなく親のリポジトリを操作させないため。"""
+    local = subprocess.run(["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True, check=True)
+    return {key: value for key, value in os.environ.items() if key not in local.stdout.split()}
+
+
+def run(cmd: list[str], env: dict[str, str], cwd: Path | None = None) -> str:
+    proc = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True)
     if proc.returncode != 0:
         raise Missed(f"`{shlex.join(cmd)}` が終了コード {proc.returncode} で失敗: {proc.stderr.strip()}")
     return proc.stdout
 
 
-def git(repo: Path, *args: str) -> str:
+def git(repo: Path, env: dict[str, str], *args: str) -> str:
     return run(["git", "-c", "user.name=try-flow", "-c", "user.email=try-flow@example.com",
-                "-c", "commit.gpgsign=false", *args], cwd=repo).strip()
+                "-c", "commit.gpgsign=false", *args], env, cwd=repo).strip()
 
 
-def close_prs(repo: str) -> list[int]:
-    numbers = [p["number"] for p in json.loads(run(["gh", "pr", "list", "-R", repo, "--state", "open", "--json", "number"]))]
+def close_prs(repo: str, env: dict[str, str]) -> list[int]:
+    numbers = [p["number"] for p in json.loads(run(["gh", "pr", "list", "-R", repo, "--state", "open", "--json", "number"], env))]
     for n in numbers:
-        run(["gh", "pr", "close", str(n), "-R", repo, "--delete-branch"])
+        run(["gh", "pr", "close", str(n), "-R", repo, "--delete-branch"], env)
     return numbers
 
 
-def start_state(url: str, out: Path, case: str) -> list[str]:
+def start_state(url: str, out: Path, case: str, env: dict[str, str]) -> list[str]:
     """`<out>/repo` に clone して開始状態を main に push し、消した main 以外のブランチを返す。"""
     repo = out / "repo"
-    run(["git", "clone", "-q", url, str(repo)])
-    heads = [line.split("refs/heads/", 1)[1] for line in git(repo, "ls-remote", "--heads", "origin").splitlines()]
+    run(["git", "clone", "-q", url, str(repo)], env)
+    heads = [line.split("refs/heads/", 1)[1] for line in git(repo, env, "ls-remote", "--heads", "origin").splitlines()]
     if "main" in heads:
-        git(repo, "checkout", "-q", "main")
+        git(repo, env, "checkout", "-q", "main")
     else:
-        git(repo, "symbolic-ref", "HEAD", "refs/heads/main")
+        git(repo, env, "symbolic-ref", "HEAD", "refs/heads/main")
     stale = [b for b in heads if b != "main"]
     if stale:
-        git(repo, "push", "-q", "origin", "--delete", *stale)
+        git(repo, env, "push", "-q", "origin", "--delete", *stale)
     (repo / "greet.py").write_text(GREET)
     if case == "backlog" and not (repo / "backlog").exists():
-        run(BACKLOG_INIT, cwd=repo)
+        run(BACKLOG_INIT, env, cwd=repo)
     if case == "no-backlog" and (repo / "backlog").exists():
-        git(repo, "rm", "-r", "-q", "backlog")
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "--allow-empty", "-m", f"試走の開始状態({case})")
-    git(repo, "push", "-q", "origin", "main")
+        git(repo, env, "rm", "-r", "-q", "backlog")
+    git(repo, env, "add", "-A")
+    git(repo, env, "commit", "-q", "--allow-empty", "-m", f"試走の開始状態({case})")
+    git(repo, env, "push", "-q", "origin", "main")
     return stale
 
 
@@ -127,22 +133,31 @@ def run_claude(out: Path, budget: str) -> None:
 
 
 def events(out: Path) -> list[dict]:
+    stream = []
     with open(out / "stream.jsonl") as f:
-        return [json.loads(line) for line in f if line.startswith("{")]
+        for n, line in enumerate(f, 1):
+            if not line.startswith("{"):
+                continue
+            try:
+                stream.append(json.loads(line))
+            except ValueError:
+                raise Missed(f"stream.jsonl の {n} 行目が JSON として読めない(途中で切れた)") from None
+    return stream
 
 
-def collect(out: Path, repo: str, case: str) -> tuple[list[dict], str, str]:
+def collect(out: Path, repo: str, case: str, env: dict[str, str]) -> tuple[list[dict], str, str]:
     """確かめに使う PR の一覧と backlog の出力を取り、<out>/ に書いて返す。"""
-    prs = run(["gh", "pr", "list", "-R", repo, "--state", "open", "--json", "number,url,headRefName,body,files"])
+    prs = run(["gh", "pr", "list", "-R", repo, "--state", "open", "--json", "number,url,headRefName,body,files"], env)
     (out / "pr.json").write_text(prs)
     tasks = task = ""
     if case == "backlog":
-        proc = subprocess.run(["backlog", "task", "list", "--plain"], cwd=out / "repo", capture_output=True, text=True)
+        proc = subprocess.run(["backlog", "task", "list", "--plain"], cwd=out / "repo", env=env, capture_output=True, text=True)
         tasks = proc.stdout + proc.stderr
         (out / "tasks.txt").write_text(tasks)
         ids = TASK_ID.findall(tasks)
         if len(ids) == 1:
-            proc = subprocess.run(["backlog", "task", ids[0], "--plain"], cwd=out / "repo", capture_output=True, text=True)
+            proc = subprocess.run(["backlog", "task", ids[0], "--plain"], cwd=out / "repo", env=env, capture_output=True,
+                                  text=True)
             task = proc.stdout + proc.stderr
             (out / "task.txt").write_text(task)
     return json.loads(prs), tasks, task
@@ -211,7 +226,7 @@ def check(stream: list[dict], case: str, prs: list[dict], tasks: str, task: str)
         notes = m[1].strip() if (m := NOTES.search(task)) else ""
         if not notes:
             reasons.append(f"{task_id} の Implementation Notes が空")
-        elif pr is not None and pr["url"] not in notes and f"#{pr['number']}" not in notes:
+        elif pr is not None and pr["url"] not in notes and not re.search(rf"#{pr['number']}(?!\d)", notes):
             reasons.append(f"{task_id} の Implementation Notes が PR の URL も #{pr['number']} も含まない")
         if pr is not None and not re.search(rf"タスク: {re.escape(task_id)}(?!\d)", pr["body"]):
             reasons.append(f"PR 本文に「タスク: {task_id}」の行が無い")
@@ -251,21 +266,19 @@ def main() -> int:
             return 1
     else:
         out = Path(tempfile.mkdtemp(prefix="try-flow-")).resolve()
+    env = git_env()
     reasons: list[str] = []
     cost, task_id, branch, url = "?", "-", "-", "-"
     try:
-        print(f"閉じた PR: {close_prs(args.repo) or 'なし'}")
-        print(f"消したブランチ: {start_state(f'https://github.com/{args.repo}.git', out, args.case) or 'なし'}")
-        timed_out = False
+        print(f"閉じた PR: {close_prs(args.repo, env) or 'なし'}")
+        print(f"消したブランチ: {start_state(f'https://github.com/{args.repo}.git', out, args.case, env) or 'なし'}")
         try:
             run_claude(out, args.budget)
         except subprocess.TimeoutExpired:
-            timed_out = True
-        stream = events(out)
-        prs, tasks, task = collect(out, args.repo, args.case)
-        reasons = check(stream, args.case, prs, tasks, task)
-        if timed_out:
             reasons.append("claude -p が 3600 秒で終わらなかった")
+        stream = events(out)
+        prs, tasks, task = collect(out, args.repo, args.case, env)
+        reasons += check(stream, args.case, prs, tasks, task)
         cost = next((str(e.get("total_cost_usd")) for e in stream if e.get("type") == "result"), "?")
         task_id = ",".join(TASK_ID.findall(tasks)) or "-"
         if len(prs) == 1:
