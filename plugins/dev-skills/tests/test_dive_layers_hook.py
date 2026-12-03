@@ -89,6 +89,7 @@ class DiveLayersCase(helpers.TempDirTestCase):
     def assertLayerBodies(self, ctx: str) -> None:
         for heading in TRACK_HEADINGS + DOMAIN_HEADINGS:
             self.assertIn(heading, ctx.splitlines())
+        self.assertLess(ctx.index("# backlog と GitHub flow との連携"), ctx.index("# ドメインの層"), "track を domain より前に置く")
         self.assertNotIn("disable-model-invocation", ctx, "frontmatter を除く")
 
     def assertLogged(self, proc: subprocess.CompletedProcess, error_type: str) -> None:
@@ -166,7 +167,11 @@ class InjectTest(DiveLayersCase):
                 self.assertEqual(self.calls(), [], "CLI を呼ばない")
 
     def test_層のスキルが読めなければ何も出さない(self) -> None:
-        for name, copied in (("track も domain も無い", ()), ("track だけで domain が無い", ("track",))):
+        for name, copied in (
+            ("track も domain も無い", ()),
+            ("track だけで domain が無い", ("track",)),
+            ("domain だけで track が無い", ("domain",)),
+        ):
             with self.subTest(name):
                 plugin = self.tmp / name
                 hooks = plugin / "hooks"
