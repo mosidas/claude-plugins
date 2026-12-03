@@ -84,6 +84,11 @@ class TrackCase(helpers.TempDirTestCase):
             self.assertIn(heading, ctx.splitlines())
         self.assertNotIn("disable-model-invocation", ctx, "frontmatter を除く")
 
+    def assertLogged(self, proc: subprocess.CompletedProcess, error_type: str) -> None:
+        stderr = proc.stderr.decode("utf-8")
+        self.assertTrue(stderr.startswith("inject_track: "), stderr)
+        self.assertIn(f"error.type={error_type}", stderr)
+
 
 class InjectTest(TrackCase):
     def test_CLIが通ればREADYの行とtrackの本文を注入する(self) -> None:
@@ -104,7 +109,7 @@ class InjectTest(TrackCase):
         ctx = self.context(proc)
         self.assertEqual(ctx.splitlines()[:2], [PREFACE, MISSING])
         self.assertTrackBody(ctx)
-        self.assertIn("error.type=backlog_exit", proc.stderr.decode("utf-8"))
+        self.assertLogged(proc, "backlog_exit")
 
     def test_backlogがPATHに無ければMISSINGの行を注入する(self) -> None:
         empty = self.tmp / "empty-bin"
@@ -112,7 +117,7 @@ class InjectTest(TrackCase):
         proc = self.run_hook(self.dive(), path=str(empty))
         ctx = self.context(proc)
         self.assertEqual(ctx.splitlines()[:2], [PREFACE, MISSING])
-        self.assertIn("error.type=backlog_not_found", proc.stderr.decode("utf-8"))
+        self.assertLogged(proc, "backlog_not_found")
 
     def test_確かめられなければUNKNOWNの行を注入する(self) -> None:
         cases = {
@@ -127,7 +132,7 @@ class InjectTest(TrackCase):
                 ctx = self.context(proc)
                 self.assertEqual(ctx.splitlines()[:2], [PREFACE, UNKNOWN])
                 self.assertTrackBody(ctx)
-                self.assertIn(f"error.type={error_type}", proc.stderr.decode("utf-8"))
+                self.assertLogged(proc, error_type)
 
     def test_dive以外の起動では何も出さずCLIを呼ばない(self) -> None:
         payloads = {

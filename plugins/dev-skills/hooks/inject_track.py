@@ -26,10 +26,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from inject_reread_notes import NotListed, in_progress_tasks, log_not_listed, read_payload, work_dir  # noqa: E402
+from inject_reread_notes import TRACK, NotListed, in_progress_tasks, log_not_listed, read_payload, work_dir  # noqa: E402
 
-TRACK = Path(__file__).resolve().parent.parent / "skills" / "track" / "SKILL.md"
-# plugins/doc/hooks/inject_respond.py の FRONTMATTER_RE と同じ
+# plugins/doc/hooks/inject_respond.py と同じ正規表現。doc のプラグインは dev-skills と別に導入されるので import できない
 FRONTMATTER_RE = re.compile(r"^---[^\S\r\n]*\r?\n[\s\S]*?\r?\n---[^\S\r\n]*(?:\r?\n|$)")
 
 PREFACE = "dev-skills: /dev-skills:dive の作業に、次の連携の層(track)を併せて適用する。\n"
@@ -43,7 +42,7 @@ def backlog_state(payload: dict) -> str:
     try:
         in_progress_tasks(work_dir(payload))
     except NotListed as e:
-        log_not_listed(e)
+        log_not_listed(e, "inject_track: Backlog.md を使えると判定しない")
         return MISSING if e.error_type in MISSING_ERRORS else UNKNOWN
     return READY
 

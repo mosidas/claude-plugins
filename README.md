@@ -133,7 +133,7 @@ hooks はセッション開始時に読み込まれるため、有効化した�
 | SubagentStart(planner) | dev-skills | planner(`dev-skills:planner`)の起動時 | そのセッションに planner を起動した印を残す |
 | SubagentStop(gate・gate-reviewer) | dev-skills | gate(matcher `^dev-skills:gate$`)か gate-reviewer(matcher `^dev-skills:gate-reviewer$`)の終了時 | PostToolUse(SubagentHandback)と同じく判定を記録する。同じ判定を 2 回読んでも記録は 1 つである |
 
-`inject_reread_notes.py`(SessionStart(compact))は、会話の要約の後の作業を develop 11.(再開する)の手順に戻す。hook は `backlog task list --status "In Progress" --json` を入力の `cwd` で走らせ、`cwd` が使えなければ `CLAUDE_PROJECT_DIR` で走らせる。環境に `BACKLOG_CWD` があれば、backlog CLI は `cwd` でなくその値のプロジェクトを読む。プロジェクトを上のディレクトリへたどって探すのは CLI に任せる。一覧は更新の新しい順に 20 件まで並べ、残りは件数だけを書く。標準入力の JSON は、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らず UTF-8 として読み、出力は ASCII の JSON で書く。hook は指示を注入するだけで、Notes を読んだかを確かめない。
+`inject_reread_notes.py`(SessionStart(compact))は、会話の要約の後の作業を track 4.(再開する)の手順に戻す。hook は `backlog task list --status "In Progress" --json` を入力の `cwd` で走らせ、`cwd` が使えなければ `CLAUDE_PROJECT_DIR` で走らせる。環境に `BACKLOG_CWD` があれば、backlog CLI は `cwd` でなくその値のプロジェクトを読む。プロジェクトを上のディレクトリへたどって探すのは CLI に任せる。一覧は更新の新しい順に 20 件まで並べ、残りは件数だけを書く。標準入力の JSON は、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らず UTF-8 として読み、出力は ASCII の JSON で書く。hook は指示を注入するだけで、Notes を読んだかを確かめない。
 
 `inject_reread_notes.py` は次のときに何も注入しない。
 

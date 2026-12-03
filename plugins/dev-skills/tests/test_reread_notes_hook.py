@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -217,6 +218,21 @@ class CompactTest(RereadNotesCase):
                 self.assertEqual(self.calls(), [], "CLI を呼ばない")
                 self.assertEqual(self.stderr(proc), "inject_reread_notes: 一覧を取らない error.type=cwd_unavailable\n")
                 self.assertNotIn(missing, self.stderr(proc), "パスを書かない")
+
+    def test_注入する指示が指す再開の手順が実在する(self) -> None:
+        for name, stdout in (
+            ("一覧あり", listing([task("TASK-1", "タスク", "2026-11-24T09:00:00Z")])),
+            ("一覧なし", "JSON でない"),
+        ):
+            with self.subTest(name):
+                self.respond(stdout)
+                ctx = self.context(self.run_hook(self.compact()))
+                match = re.search(r"`([^`]+)` の 4\.\(再開する\)", ctx)
+                self.assertIsNotNone(match, ctx)
+                skill = Path(match.group(1))
+                self.assertTrue(skill.is_absolute(), skill)
+                self.assertIn("## 4. 再開する", skill.read_text(encoding="utf-8").splitlines(), skill)
+                self.assertNotIn("develop", ctx.replace(match.group(1), ""), "R6 で削除する develop を指さない")
 
     def test_符号化が日本語を表せなくてもASCIIのJSONで日本語のタイトルを渡す(self) -> None:
         self.respond(listing([task("TASK-1", "日本語のタイトル", "2026-11-24T09:00:00Z")]))
