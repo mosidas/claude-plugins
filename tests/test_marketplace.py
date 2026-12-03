@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shlex
 import unittest
 from pathlib import Path
@@ -80,7 +81,7 @@ class MarketplaceTest(unittest.TestCase):
         self.assertEqual(skills, [
             "a11y", "build", "design-ui", "develop", "domain", "draw-diagram", "explain", "http-api", "interview",
             "observe", "ponytail", "recover", "respond", "retro", "secure",
-            "specify", "track", "verify", "write-doc", "write-message", "write-page", "write-slide",
+            "specify", "standards", "track", "verify", "write-doc", "write-message", "write-page", "write-slide",
         ])
         self.assertEqual(agents, [
             "dev-skills:gate", "dev-skills:gate-reviewer", "dev-skills:implementer", "dev-skills:planner",
@@ -129,6 +130,15 @@ class MarketplaceTest(unittest.TestCase):
                 text = (roots[name] / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
                 for standard in standards:
                     self.assertIn(standard, text)
+                self.assertIn("## 3. 準拠と言うために確かめること", text.splitlines())
+
+    def test_標準の層が名指すスキルが標準のプラグインと一致する(self) -> None:
+        roots = dict(plugins())
+        layer = (roots["dev-skills"] / "skills" / "standards" / "SKILL.md").read_text(encoding="utf-8")
+        named = {match.group(1) for match in re.finditer(r"`(\w[\w-]*):\1`", layer)}
+        self.assertEqual(named, set(STANDARDS))
+        for name in named:
+            self.assertIn(name, roots, f"{name} がマーケットプレイスに登録されている")
 
     def test_respondを注入するのはdocのプラグインだけ(self) -> None:
         names = {root: name for name, root in plugins()}
