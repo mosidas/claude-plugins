@@ -79,7 +79,7 @@ class MarketplaceTest(unittest.TestCase):
         skills = sorted(path.parent.name for _, root in plugins() for path in root.glob("skills/*/SKILL.md"))
         agents = sorted(f"{name}:{path.stem}" for name, root in plugins() for path in root.glob("agents/*.md"))
         self.assertEqual(skills, [
-            "a11y", "build", "design-ui", "develop", "domain", "draw-diagram", "explain", "http-api", "interview",
+            "a11y", "build", "develop", "domain", "draw-diagram", "explain", "http-api", "interview",
             "observe", "ponytail", "recover", "respond", "retro", "secure",
             "specify", "standards", "track", "verify", "write-doc", "write-message", "write-page", "write-slide",
         ])

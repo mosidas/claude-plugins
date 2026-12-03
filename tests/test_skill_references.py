@@ -29,7 +29,11 @@ IGNORED_NAMES = {
     # retro の事例が挙げる利用側の memory のファイル名。本リポジトリには無い。
     "site-user-facing-text-polite.md",
     "no-session-url-in-pr.md",
+    # UI モックの brief のファイル名。対象リポジトリの `docs/ui-mock/<slug>/` に置く。本リポジトリには無い。
+    "brief.md",
 }
+# 過去のバージョンのファイルを記録として引く事例。今のファイルを指さないので検査しない。
+EXCLUDED = {"plugins/dev-skills/skills/retro/references/example.md"}
 IGNORED_PREFIXES = ("slop", "phrases")
 
 
@@ -90,6 +94,8 @@ def relative_reference_problems(root: Path) -> list[str]:
     for path in targets:
         if path.suffix not in {".md", ".py", ".json"} or "__pycache__" in path.parts:
             continue
+        if path.relative_to(root).as_posix() in EXCLUDED:
+            continue
         # write-doc の scripts/ は references/ をスキルの直下から引く。他スキルは write-doc や
         # 別のスキルの references/ を表の見出しで前置きして引くため、全スキルを基準にする。
         if write_doc in path.parents:
@@ -144,11 +150,11 @@ class 写し(TempDirTestCase):
         shutil.copytree(REPO_ROOT / "plugins", self.tmp / "plugins", ignore=shutil.ignore_patterns("__pycache__"))
         self.assertEqual(relative_reference_problems(self.tmp), [], "書き足す前の写しには問題が無い")
         page = self.tmp / "plugins/doc/skills/write-page/SKILL.md"
-        page.write_text(page.read_text(encoding="utf-8") + "`../design-ui/references/session.md` を読む。\n", encoding="utf-8")
+        page.write_text(page.read_text(encoding="utf-8") + "`../develop/references/kinds.md` を読む。\n", encoding="utf-8")
         self.assertIn(
-            "plugins/doc/skills/write-page/SKILL.md: ../design-ui/references/session.md",
+            "plugins/doc/skills/write-page/SKILL.md: ../develop/references/kinds.md",
             relative_reference_problems(self.tmp),
-            "dev-skills の design-ui は doc のプラグインの中に無い",
+            "dev-skills の develop は doc のプラグインの中に無い",
         )
 
 

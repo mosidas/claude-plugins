@@ -140,12 +140,11 @@ class 実リポジトリ(TempDirTestCase):
             any("`" in p for p in missing),
             "ファイルの形の参照を拾えていない(拾えないと上の実リポジトリのテストが素通りする)",
         )
-        skills = {plugin: {p.name for p in (self.tmp / "plugins" / plugin / "skills").iterdir()} for plugin in ("dev-skills", "doc")}
-        for source, target in (("dev-skills", "doc"), ("doc", "dev-skills")):
-            self.assertTrue(
-                any(p.startswith(f"plugins/{source}/") and p.split(": ", 1)[1].split(" ")[0] in skills[target] for p in missing),
-                f"{source} のファイルから {target} のスキルの節を指す参照を拾えていない",
-            )
+        doc_skills = {p.name for p in (self.tmp / "plugins" / "doc" / "skills").iterdir()}
+        self.assertTrue(
+            any(p.startswith("plugins/dev-skills/") and p.split(": ", 1)[1].split(" ")[0] in doc_skills for p in missing),
+            "dev-skills のファイルから doc のスキルの節を指す参照を拾えていない",
+        )
         self.assertTrue(
             any(re.search(r": `skills/[^`]+` [\d.]+ の節が無い$", p) for p in missing),
             "プラグインのルートからのパスで節を指す参照を拾えていない",
@@ -207,25 +206,25 @@ class 検査関数(TempDirTestCase):
         self.assertAnyContains(self.problems("README 6.2 に従う。\n"), "README 6.2 → README 6.2(スキルを書くときの規則)")
 
     def test_referencesのファイルを指す参照には並記を求めない(self) -> None:
-        self.write("plugins/dev-skills/skills/design-ui/SKILL.md", "## 4. スケール\n")
-        self.write("plugins/dev-skills/skills/design-ui/references/session.md", "### 3.1. 1 往復で出すもの\n")
+        self.write("plugins/dev-skills/skills/sketch/SKILL.md", "## 4. スケール\n")
+        self.write("plugins/dev-skills/skills/sketch/references/session.md", "### 3.1. 1 往復で出すもの\n")
         self.assertEqual(
             self.problems(
-                "develop の `references/parallel.md` 2. と design-ui(`../design-ui/references/session.md`)3.1 に従う。\n",
+                "develop の `references/parallel.md` 2. と sketch(`../sketch/references/session.md`)3.1 に従う。\n",
                 rel="plugins/dev-skills/skills/specify/SKILL.md",
             ),
             [],
         )
 
     def test_ファイルやパスの形でもほかのスキルのSKILLmdを指せば並記を求める(self) -> None:
-        self.write("plugins/dev-skills/skills/design-ui/SKILL.md", "## 4. スケール\n")
+        self.write("plugins/dev-skills/skills/sketch/SKILL.md", "## 4. スケール\n")
         self.write("plugins/dev-skills/skills/interview/SKILL.md", "## 2. 聞き方\n")
         rel = "plugins/dev-skills/skills/specify/SKILL.md"
         self.assertEqual(
-            self.problems("`../design-ui/SKILL.md` 4.(スケール)と interview(`../interview/SKILL.md`)2.(聞き方)\n", rel=rel), []
+            self.problems("`../sketch/SKILL.md` 4.(スケール)と interview(`../interview/SKILL.md`)2.(聞き方)\n", rel=rel), []
         )
-        problems = self.problems("`../design-ui/SKILL.md` 4. と interview(`../interview/SKILL.md`)2. を読む。\n", rel=rel)
-        self.assertAnyContains(problems, "`../design-ui/SKILL.md` 4. → `../design-ui/SKILL.md` 4.(スケール)")
+        problems = self.problems("`../sketch/SKILL.md` 4. と interview(`../interview/SKILL.md`)2. を読む。\n", rel=rel)
+        self.assertAnyContains(problems, "`../sketch/SKILL.md` 4. → `../sketch/SKILL.md` 4.(スケール)")
         self.assertAnyContains(problems, "interview 2. → interview 2.(聞き方)")
 
     def test_括弧を含む見出しの並記を読む(self) -> None:
@@ -254,10 +253,10 @@ class 検査関数(TempDirTestCase):
         self.assertAnyContains(problems, "plugins/dev-skills/skills/build/SKILL.md:1: interview 3. の節が無い")
 
     def test_括弧に別のファイルのパスを書いた参照はそのファイルの節で照らす(self) -> None:
-        self.write("plugins/dev-skills/skills/design-ui/SKILL.md", "## 4. スケール\n## 5. 仕上げ\n")
-        self.write("plugins/dev-skills/skills/design-ui/references/session.md", "### 3.1. 1 往復で出すもの\n## 4. 確かめて終える\n")
+        self.write("plugins/dev-skills/skills/sketch/SKILL.md", "## 4. スケール\n## 5. 仕上げ\n")
+        self.write("plugins/dev-skills/skills/sketch/references/session.md", "### 3.1. 1 往復で出すもの\n## 4. 確かめて終える\n")
         rel = "plugins/dev-skills/skills/specify/SKILL.md"
-        path = "design-ui(`../design-ui/references/session.md`)"
+        path = "sketch(`../sketch/references/session.md`)"
         self.assertEqual(
             self.problems(f"{path}3.1(1 往復で出すもの)と {path}4.(確かめて終える)に従う。\n", rel=rel),
             [],
@@ -265,17 +264,17 @@ class 検査関数(TempDirTestCase):
         )
         self.assertAnyContains(
             self.problems(f"{path}5. を見る。\n", rel=rel),
-            "plugins/dev-skills/skills/specify/SKILL.md:1: `../design-ui/references/session.md` 5. の節が無い",
+            "plugins/dev-skills/skills/specify/SKILL.md:1: `../sketch/references/session.md` 5. の節が無い",
         )
 
     def test_括弧に書いたパスのファイルの見出しと並記が違えば落ちる(self) -> None:
-        self.write("plugins/dev-skills/skills/design-ui/SKILL.md", "## 4. スケール\n")
-        self.write("plugins/dev-skills/skills/design-ui/references/session.md", "## 4. 確かめて終える\n")
+        self.write("plugins/dev-skills/skills/sketch/SKILL.md", "## 4. スケール\n")
+        self.write("plugins/dev-skills/skills/sketch/references/session.md", "## 4. 確かめて終える\n")
         rel = "plugins/dev-skills/skills/specify/SKILL.md"
-        path = "design-ui(`../design-ui/references/session.md`)"
+        path = "sketch(`../sketch/references/session.md`)"
         self.assertEqual(self.problems(f"{path}4.(確かめて終える)に従う。\n", rel=rel), [])
         problems = self.problems(f"{path}4.(スケール)に従う。\n", rel=rel)
-        self.assertAnyContains(problems, "`../design-ui/references/session.md` 4.(スケール) が見出し「確かめて終える」と違う")
+        self.assertAnyContains(problems, "`../sketch/references/session.md` 4.(スケール) が見出し「確かめて終える」と違う")
 
     def test_名前と節番号を助詞のでつなぐ形も検査する(self) -> None:
         self.assertEqual(self.problems("secure の 2.1(信頼境界と入力検証)に従う。\n"), [])
