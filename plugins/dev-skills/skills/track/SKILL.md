@@ -25,7 +25,7 @@ playbook を開く前に行う。
 この順で進める。
 
 1. ブランチの名前を `<type>/<TASK-id>-<slug>`(例: `feat/TASK-12-export-csv`)にする。タスクが無ければ `<type>/<slug>` にする。worktree で作業するときも、この名前のブランチを切る。
-2. PR の本文に `タスク: <TASK-id>` の行を書く。
+2. タスクがあれば、PR の本文に `タスク: <TASK-id>` の行を書く。
 3. PR を作った後、マージの前に、サブエージェント `dev-skills:gate` を `run_in_background: false` で起動する。渡すのは、リポジトリの絶対パス・base の ref・PR 本文のファイルである。PR 本文のファイルは `gh pr view <番号> --json body -q .body` で書く。「差し戻し」なら直して push し、ゲートをやり直す。ゲートの後に PR の本文かコミットを変えたら、ゲートをやり直す。
 4. ゲートが「マージ可」を返したら、本人にマージの承認を求める。依頼がマージまで含んでいれば、それを承認とみなす。承認があればマージし、`backlog task edit <id> -s Done` にする。
 
@@ -34,5 +34,5 @@ playbook を開く前に行う。
 会話の要約・中断・別のセッションからの引き継ぎの後は、次の順で再開点を決めてから続ける。
 
 1. `backlog task <id> --plain` で Notes を読む。タスクが無いときは、PR の本文と `gh pr view` の結果から決める。
-2. `git branch --list '*<TASK-id>*'` でブランチを探す。タスクが無いときは、PR の headRefName(`gh pr view <PR 番号> --json headRefName`)をブランチにする。`git log --oneline <base>..<ブランチ>`・`git status`・`gh pr view <ブランチ> --json number,state` で実物を確かめる。
-3. Notes と実物から済んだことを決め、繰り返さずに続ける。
+2. `git branch --list '*<TASK-id>*'` でブランチを探す。タスクが無いときは、PR の headRefName(`gh pr view <PR 番号> --json headRefName`)をブランチにする。`git log --oneline <base>..<ブランチ>`・`git status`・`git stash list`・`gh pr view <ブランチ> --json number,state` で実物を確かめる。
+3. 未コミットの変更が stash にあれば、作業ツリーに戻す。Notes と実物から済んだことを決め、繰り返さずに続ける。
