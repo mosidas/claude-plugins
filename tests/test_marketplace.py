@@ -148,11 +148,11 @@ class MarketplaceTest(unittest.TestCase):
                 headings = [line.removeprefix("## ") for line in lines if line.startswith("## ")]
                 self.assertEqual(headings, TREND_HEADINGS)
 
-    def test_標準の層が名指すスキルが標準のプラグインと一致する(self) -> None:
+    def test_標準と流行の層が名指すスキルが標準と流行のプラグインと一致する(self) -> None:
         roots = dict(plugins())
         layer = (roots["dev-skills"] / "skills" / "standards" / "SKILL.md").read_text(encoding="utf-8")
         named = {match.group(1) for match in re.finditer(r"`(\w[\w-]*):\1`", layer)}
-        self.assertEqual(named, set(STANDARDS))
+        self.assertEqual(named, set(STANDARDS) | TRENDS)
 
     def test_respondを注入するのはdocのプラグインだけ(self) -> None:
         names = {root: name for name, root in plugins()}

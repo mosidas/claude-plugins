@@ -28,7 +28,7 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 | `dive` | dev-skills | スキル(`plugins/dev-skills/pstack/skills/`) | 上流の pstack の統括のモード。依頼に合う playbook の手順を Todo に展開し、サブエージェントに委ねながら進める。`/dev-skills:dive` で起動したときだけ働く |
 | `track` | dev-skills | スキル | dive で進める作業を backlog のタスクと PR に結びつける連携の層。タスクの決め方・経過の書き方・ブランチと PR とゲートとマージの順序・再開の手順を持つ。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
 | `domain` | dev-skills | スキル | 対象リポジトリの `docs/domain/` に本人が書いたドメインの用語と規則に従わせる層。読む・従う・新しい用語と状態と規則を本人に聞く・コードと文書の食い違いの扱い・サブエージェントへの渡し方を持つ。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
-| `standards` | dev-skills | スキル | 標準のプラグイン(secure・a11y・http-api・observe)のスキルのうち、セッションのスキルの一覧にある(有効な)ものだけを dive の統括に読ませ、書くサブエージェントにも渡させる標準の層。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
+| `standards` | dev-skills | スキル | 標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルのうち、セッションのスキルの一覧にある(有効な)ものだけを dive の統括に読ませ、書くサブエージェントにも渡させる標準と流行の層。流行のスキルが求める採用した道具と根拠の行は、統括が本人への報告に書く。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
 | pstack の 49 スキル・`poteto-agent`・`comment-sicko` | dev-skills | スキル・サブエージェント(`plugins/dev-skills/pstack/`) | 上流の pstack から英語の本文のまま取り込んだ原則ごとのスキル・状況スキルと、dive と no-comments が起動するサブエージェント。スキルは自動では読み込まれず、dive が手順の中で読むか、`/dev-skills:<名前>` で呼んだときに働く。取り込み方と見送ったスキルは 6.3.(pstack の同期)にある |
 | `write-doc` | doc | スキル | 日本語の開発文書・技術文書を書く・推敲する・リライトするときの規範 |
 | `write-slide` | doc | スキル | プレゼン資料・説明資料のスライド構成を作る・点検するときの入口 |
@@ -103,7 +103,7 @@ $ claude plugin install tooling@mosidas
 
 プラグインは別々にインストールできる。パスで指す参照は「有効なら読む」の形にしてあり、doc が無効でもスキルはその参照を読まずに進む。ただし、dev-skills の複数のスキルは doc の write-doc・respond・write-message・draw-diagram を名前と節番号で引く。dev-skills だけを有効にすると、それらの手順が欠ける。そのため dev-skills を有効にするときは doc も有効にする。
 
-標準のプラグイン(secure・a11y・http-api・observe)はほかのプラグインのスキルを引かないので、プロジェクトが従う標準のものだけを有効にしてよい。
+標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)はほかのプラグインのスキルを引かないので、プロジェクトで必要になるものだけを有効にしてよい。
 
 設定ファイルで宣言してもよい。マーケットプレイスの宣言はユーザー設定(`~/.claude/settings.json`)に書く。ネットワーク上のマーケットプレイスはプロジェクト設定では信頼されないためである。
 
@@ -128,7 +128,7 @@ $ claude plugin install tooling@mosidas
 }
 ```
 
-標準のプラグインもプロジェクトごとに切り替える。画面を持たない CLI のプロジェクトでは、そのプロジェクトの `.claude/settings.json` で a11y を無効にする。無効にしたプラグインのスキルは、そのプロジェクトのセッションのスキルの一覧に載らない。dive の統括は、標準の層 standards に従い、標準のスキルのうちこの一覧にある有効なものだけを読む。
+標準と流行のプラグインもプロジェクトごとに切り替える。画面を持たない CLI のプロジェクトでは、そのプロジェクトの `.claude/settings.json` で a11y を無効にする。無効にしたプラグインのスキルは、そのプロジェクトのセッションのスキルの一覧に載らない。dive の統括は、標準と流行の層 standards に従い、標準と流行のスキルのうちこの一覧にある有効なものだけを読む。
 
 ```json
 {
@@ -171,7 +171,7 @@ hooks はセッション開始時に読み込まれるため、有効化した�
 
 CLI が 3 秒以内に応答しないときと、出力が想定の形でないときは、一覧なしの固定の指示を注入する。一覧を取らなかったときは、理由を `error.type` 付きの 1 行で標準エラーに書く。
 
-`inject_dive_layers.py`(UserPromptExpansion)は、dive の playbook の手順に、backlog のタスクと PR を結びつける track の手順と、対象リポジトリの `docs/domain/` の用語と規則に従わせる domain の手順と、有効な標準のスキルだけを読ませる standards の手順を併せて適用させる。track・domain・standards の本文は、frontmatter を除いてこの順に 1 つの注入に連ねる。hook は `inject_reread_notes.py` と同じく `backlog task list --status "In Progress" --json` を入力の `cwd`(使えなければ `CLAUDE_PROJECT_DIR`)で走らせ、結果から Backlog.md の状態を次の 3 つに分ける。状態の行を 3 つの層の本文の前に書く。
+`inject_dive_layers.py`(UserPromptExpansion)は、dive の playbook の手順に、backlog のタスクと PR を結びつける track の手順と、対象リポジトリの `docs/domain/` の用語と規則に従わせる domain の手順と、有効な標準と流行のスキルだけを読ませる standards の手順を併せて適用させる。track・domain・standards の本文は、frontmatter を除いてこの順に 1 つの注入に連ねる。hook は `inject_reread_notes.py` と同じく `backlog task list --status "In Progress" --json` を入力の `cwd`(使えなければ `CLAUDE_PROJECT_DIR`)で走らせ、結果から Backlog.md の状態を次の 3 つに分ける。状態の行を 3 つの層の本文の前に書く。
 
 | 状態 | 条件 |
 | :-- | :-- |
@@ -557,7 +557,7 @@ $ python3 -I scripts/try_domain.py --case conflict
 
 1 回の費用と所要時間は、plain で 1.30〜2.29 USD・113〜171 秒、new-state で 0.43〜1.30 USD・36〜151 秒、domain で 1.27〜1.37 USD・109〜111 秒、conflict で 2.14〜2.23 USD・195〜204 秒である(各 case 2 回の `total_cost_usd` と `stream.jsonl` の書き込みの開始から終了までの実測。サブエージェントの分を含む)。費用の上限は `--budget`(既定 5 USD)で変える。
 
-標準の層 standards と標準のプラグインは `scripts/try_standards.py` で試走する。どちらの case も a11y のプラグインを無効にして走らせる。
+標準と流行の層 standards と標準のプラグインは `scripts/try_standards.py` で試走する。どちらの case も a11y のプラグインを無効にして走らせる。
 
 ```console
 $ python3 -I scripts/try_standards.py --case listing
