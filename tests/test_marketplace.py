@@ -61,6 +61,7 @@ class MarketplaceTest(unittest.TestCase):
             ("Stop", "", "guard_next_line.py", 10),
             ("Stop", "", "guard_reader_context.py", 10),
             ("SubagentStart", "^dev-skills:planner$", "planner_gate.py", 10),
+            ("SubagentStop", "^dev-skills:gate$", "merge_gate.py", 20),
             ("SubagentStop", "^dev-skills:gate-reviewer$", "merge_gate.py", 20),
         ])
         self.assertEqual(registered, expected)
@@ -74,7 +75,8 @@ class MarketplaceTest(unittest.TestCase):
             "specify", "verify", "write-doc", "write-message", "write-page", "write-slide",
         ])
         self.assertEqual(agents, [
-            "dev-skills:gate-reviewer", "dev-skills:implementer", "dev-skills:planner", "dev-skills:reviewer",
+            "dev-skills:gate", "dev-skills:gate-reviewer", "dev-skills:implementer", "dev-skills:planner",
+            "dev-skills:reviewer",
         ])
 
     def test_dev_skillsのagentsの列挙が手元とpstackのエージェントのファイルと一致する(self) -> None:

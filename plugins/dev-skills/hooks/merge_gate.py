@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""gate-reviewer の判定を `${CLAUDE_PLUGIN_DATA}/merge-gate/` に記録し、gh pr merge を記録と照合する hook。
+"""ゲート(gate・gate-reviewer)の判定を `${CLAUDE_PLUGIN_DATA}/merge-gate/` に記録し、gh pr merge を記録と照合する hook。
 
 入口:
   PostToolUse(SubagentHandback)  記録。auto モード。報告は `tool_input.message` にある
@@ -7,7 +7,7 @@
   PreToolUse(Bash)                 照合。`tool_input.command` の gh pr merge を `cwd`(コマンドの cd を追った先)と
                                    gh の前に書いた GH_REPO・GH_HOST・GIT_DIR・GIT_WORK_TREE の代入で照合する。
                                    照合するのは github.com の PR だけである
-  記録はどちらも `agent_type` が `dev-skills:gate-reviewer` のときだけ読む。
+  記録はどちらも `agent_type` が `GATE_AGENTS`(`dev-skills:gate`・`dev-skills:gate-reviewer`)のときだけ読む。
 
 入出力の契約:
   標準入力  UTF-8 の hook の JSON。環境の符号化に依らず UTF-8 のバイト列として読む
@@ -30,7 +30,7 @@ host/owner/name に直せて、本文案が読めるときだけ (リポジト�
 今の head までが origin の base を競合なしで取り込んだマージコミットだけかを確かめる。取り込みだけなら本文のハッシュで
 通すか止め、そうでなければゲートの後にコミットを足したとして止め、確かめられなければその旨を足して止める。
 git は置き換え(git replace)を読まずに走らせる。
-どれにも無ければ本人に確認を求める。PR を特定できない・取得できない・コマンドの読み取りや照合が途中で失敗したときも確認を求める。
+どれにも無ければ止めて、ゲートで点検し直すよう求める。PR を特定できない・取得できない・コマンドの読み取りや照合が途中で失敗したときは確認を求める。
 -R・PR の URL・GH_REPO・GH_HOST(代入か hook の環境)の host が github.com でなければ、gh pr view を走らせずに確認を求める。
 gh pr view は許可の判定の前に走り、その host へ gh の認証情報を送るためである。シェルか起動役(sh・eval・xargs・sudo など)を
 先頭に書いた単純コマンドがあれば、渡した中身を読まずに確認を求める。
@@ -38,7 +38,7 @@ gh pr view は許可の判定の前に走り、その host へ gh の認証情�
 `merge_checked` を 1 行残し、確認を求めた理由の下位の分類と、main の取り込みを確かめたときの段を `detail`
 (gh と git の非 0 の終了は `exit_code` も)に載せる。
 
-脅威の範囲: この hook が止めるのは、ゲートの後の変更で判定の取り直しを省くことである。偽造(記録のファイルを
+脅威の範囲: この hook が止めるのは、ゲートを通さないマージと、ゲートの後の変更で判定の取り直しを省くことである。偽造(記録のファイルを
 直接書く・手元の追跡 ref を書き換える・hook を避けるために組んだコマンド)は範囲の外とする。
 """
 
@@ -61,7 +61,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import shell_words as sw  # noqa: E402
 
-GATE_AGENT = "dev-skills:gate-reviewer"
+GATE_AGENTS = frozenset({"dev-skills:gate", "dev-skills:gate-reviewer"})
 RECORD_LIMIT = 4 * 1024
 # GitHub の PR 本文の上限 65,536 字 × 1 字 4 バイト
 BODY_LIMIT = 256 * 1024
@@ -113,15 +113,20 @@ VALUE_FLAGS = {"--author-email", "--body", "--body-file", "--subject", "--match-
 SHORT_VALUE_FLAGS = "AbFtR"
 
 COMMITS_AFTER_GATE = (
-    "ゲートの判定({gated})の後に head が {head} へ進んだ。{note}{gated}..{head} のコミットと PR 本文の差分を"
-    " gate-reviewer に渡して判定を取り直してから、実行し直す(develop 8.)。"
+    "ゲートの判定({gated})の後に head が {head} へ進んだため、マージを止めました。"
+    "{note}今の head をゲート(dev-skills:gate)で点検し直し、「マージ可」を得てから、もう一度実行してください。"
 )
-MERGE_UNVERIFIED = "main の取り込みだけと確かめられなかった。"
+MERGE_UNVERIFIED = "main を取り込んだだけとは確かめられませんでした。"
 BODY_CHANGED = (
-    "ゲートの判定の後に PR 本文が変わった。ゲートに渡した本文案のファイルと `gh pr view {number} --json body` の差分を"
-    " gate-reviewer に渡して判定を取り直してから、実行し直す(develop 8.)。"
+    "ゲートの判定の後に PR 本文が変わったため、マージを止めました。"
+    "今の本文(`gh pr view {number} --json body -q .body` の出力)をゲート(dev-skills:gate)に渡して点検し直し、"
+    "「マージ可」を得てから、もう一度実行してください。"
 )
-NO_RECORD = "{slug}#{number} の今の head には、gate-reviewer の判定の記録がありません。このままマージしてよいか確認してください。"
+NO_RECORD = (
+    "ゲートの判定の記録が無いため、マージを止めました。"
+    "{slug}#{number} の今の head({head})をゲート(dev-skills:gate)で点検し直し、「マージ可」を得てから、"
+    "もう一度実行してください。"
+)
 UNRESOLVED = (
     "マージする PR を特定できないため、ゲートの記録と照合できませんでした。このままマージしてよいか確認してください。"
 )
@@ -225,8 +230,8 @@ class NotRecorded(Exception):
 
 
 def report_text(payload: object) -> str | None:
-    """gate-reviewer の報告の本文を返す。対象外の入力なら None。"""
-    if not isinstance(payload, dict) or payload.get("agent_type") != GATE_AGENT:
+    """ゲートの報告の本文を返す。対象外の入力なら None。"""
+    if not isinstance(payload, dict) or payload.get("agent_type") not in GATE_AGENTS:
         return None
     event = payload.get("hook_event_name")
     if event == "PostToolUse" and payload.get("tool_name") == "SubagentHandback":
@@ -814,7 +819,7 @@ def check(target: Target | Unresolved, deadline: float, store: Path | None) -> O
         gated = find_record(store, pr, oid) if oid != pr.head else None
         if gated is not None:
             return after_gate(gated, pr, deadline)
-    return Outcome("ask", "no_record", NO_RECORD.format(slug=pr.slug, number=pr.number), pr)
+    return Outcome("deny", "no_record", NO_RECORD.format(slug=pr.slug, number=pr.number, head=pr.head[:7]), pr)
 
 
 def internal_error(e: Exception) -> Outcome:

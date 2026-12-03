@@ -2,7 +2,7 @@
 
 Claude Code の 2 つのプラグイン(dev-skills と doc)を登録するマーケットプレイスである。プラグインは別々に有効・無効にできる。
 
-dev-skills は、開発作業で使うスキルとサブエージェントを提供し、会話の要約の後に In Progress のタスクの Notes を読み直す指示を注入し、コミットと PR 本文のセッション URL を拒否する hooks も提供する。gate-reviewer の判定を記録し、`gh pr merge` の前にゲートの記録と照合する hook もある。planner を起動していないセッションの 2 ステップ以上の implementer の起動を止める hook もある。
+dev-skills は、開発作業で使うスキルとサブエージェントを提供し、会話の要約の後に In Progress のタスクの Notes を読み直す指示を注入し、コミットと PR 本文のセッション URL を拒否する hooks も提供する。ゲート(gate・gate-reviewer)の判定を記録し、`gh pr merge` の前にゲートの記録と照合する hook もある。planner を起動していないセッションの 2 ステップ以上の implementer の起動を止める hook もある。
 
 doc は、文書・応答・図を書くスキルを提供し、セッション開始時に respond を注入し、日本語 Markdown を書き込むたびに検査し、sed・perl・python のコマンドで .md を書き換える前に止め、本人への質問をまとめたフォームを出す前に止める hooks も提供する。応答の最後の「次:」の行が記号で名付けた案を選ばせるときに完了を止める hook もある。応答に読み手が持たない文脈に頼る語(番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定)があれば、同じターンの続きの応答で直させる hook もある。
 
@@ -18,6 +18,7 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 | `explain` | dev-skills | スキル | コードを変えずに読み取りだけで調べ、仕組み・経緯・学び・再開の問いに答える手順 |
 | `verify` | dev-skills | スキル | 実アプリを利用者と同じ経路で動かして証拠を取る手引き `docs/verify/` を、対象リポジトリに生成して保守する手順 |
 | `planner`・`implementer`・`reviewer`・`gate-reviewer` | dev-skills | サブエージェント(`plugins/dev-skills/agents/`) | develop が起動する 4 つの役割(計画・ステップの実装・ステップの点検・push 前のブランチ全体の点検) |
+| `gate` | dev-skills | サブエージェント(`plugins/dev-skills/agents/`) | PR を作った後・マージの前に、Claude と Codex CLI の 2 席で同じ差分を独立に点検し、実行で確かめた指摘を両方・片方だけに分けて「マージ可」か「差し戻し」を返すゲート |
 | `ponytail` | dev-skills | スキル | そもそも作るかを問い、既存のものを先に使い、動く最小の差分で終えるコードの規範 |
 | `secure` | dev-skills | スキル | プロダクト品質のコードで、安全のために何を対策すれば十分かを定める規範 |
 | `observe` | dev-skills | スキル | プロダクト品質のコードで、何を計装すれば十分に観測できるかを定める可観測性の規範 |
@@ -40,7 +41,7 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 | `plugins/doc/hooks/inspect_stop.py` | doc | hook(Stop) | セッション完了時に再検査し、重大カテゴリの検出が残るあいだ完了を差し戻す |
 | `plugins/doc/hooks/guard_next_line.py` | doc | hook(Stop) | 応答の最後の「次:」の行が記号で名付けた案を選ばせていれば完了を止め、選択肢ごとに中身を書いた「次:」の行への書き直しを求める |
 | `plugins/doc/hooks/guard_reader_context.py` | doc | hook(Stop) | 応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定を検出し、同じターンの続きの応答で直した文だけを書かせる |
-| `plugins/dev-skills/hooks/merge_gate.py` | dev-skills | hook(PreToolUse・PostToolUse・SubagentStop) | gate-reviewer の判定を記録し、`gh pr merge` の前に PR の head と本文を記録と照合する |
+| `plugins/dev-skills/hooks/merge_gate.py` | dev-skills | hook(PreToolUse・PostToolUse・SubagentStop) | ゲート(gate・gate-reviewer)の判定を記録し、`gh pr merge` の前に PR の head と本文を記録と照合する |
 | `plugins/dev-skills/hooks/planner_gate.py` | dev-skills | hook(PreToolUse・SubagentStart) | planner の起動をセッションごとに記録し、planner を起動していないセッションの 2 ステップ以上の計画の implementer の起動を止める |
 
 スキルは Claude Code が用途を判断して自動で読み込む。`/<プラグイン名>:<スキル名>`(`/dev-skills:develop`・`/doc:write-doc`)で明示的に呼んでもよい。サブエージェントは `dev-skills:planner` のように plugin 名つきで起動する。respond は SessionStart hook が常時適用する。hooks に呼び出しの操作はない。プラグインを有効にしたセッションでは、次のときに自動で発火する。
@@ -52,7 +53,7 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 - AskUserQuestion の実行前
 - planner の起動
 - implementer の起動の前
-- gate-reviewer の報告の受け取り
+- ゲート(gate・gate-reviewer)の報告の受け取り
 - 日本語 Markdown の書き込み
 - セッション完了
 
@@ -117,16 +118,16 @@ hooks はセッション開始時に読み込まれるため、有効化した�
 | SessionStart(compact) | dev-skills | 会話の要約の後 | In Progress のタスクの一覧と、要約に書かれたタスクの Implementation Notes を読んで再開点を決めてから続ける指示を注入する |
 | PreToolUse(Bash) | dev-skills | `git commit`・`gh pr create`・`gh pr edit` の実行前 | セッション URL か `Claude-Session:` の行があれば exit 2 で止め、理由を 1 行で返す |
 | PreToolUse(Bash) | doc | sed・perl・python で `.md`・`.markdown` を書き換えるコマンドの実行前 | exit 2 で止め、前後の文を読んで Edit で 1 か所ずつ直すか、直した全文を Write で書くよう 1 行で返す |
-| PreToolUse(Bash) | dev-skills | `gh pr merge` の実行前 | PR の head と本文を gate-reviewer の判定の記録と照合する。記録どおりなら何も返さずに通し、ゲートの後に本文を変えたかコミットを追加したなら deny し、記録が無いか照合できなければ本人の確認(ask)を求める |
+| PreToolUse(Bash) | dev-skills | `gh pr merge` の実行前 | PR の head と本文をゲート(gate・gate-reviewer)の判定の記録と照合する。記録どおりなら何も返さずに通し、記録が無いか、ゲートの後に本文を変えたかコミットを追加したなら deny してゲートでの点検のやり直しを求め、照合できなければ本人の確認(ask)を求める |
 | PreToolUse(AskUserQuestion) | doc | AskUserQuestion の実行前 | `questions` が 2 問以上なら deny し、1 問ずつ聞くよう理由を返す |
 | PreToolUse(Agent) | dev-skills | implementer(`dev-skills:implementer`)の起動の前 | そのセッションで planner を起動しておらず、プロンプトの計画のステップ数が 2 以上なら deny し、planner の起動・`planner の計画:` の行・1 ステップの変更なら `ステップ 1/1` の行を求める理由を返す |
-| PostToolUse(SubagentHandback) | dev-skills | gate-reviewer が SubagentHandback で報告を返した直後 | 報告の「## 判定」を読み、「マージ可」なら記録を書き、「差し戻し」なら同じ SHA の記録を削除する |
+| PostToolUse(SubagentHandback) | dev-skills | ゲート(gate・gate-reviewer)が SubagentHandback で報告を返した直後 | 報告の「## 判定」を読み、「マージ可」なら記録を書き、「差し戻し」なら同じ SHA の記録を削除する |
 | PostToolUse(Write / Edit / MultiEdit / NotebookEdit) | doc | 日本語 Markdown の書き込み直後 | `lint.py` を `--json` で実行し、検出があるか、`lint.py` が分担の通知を出したとき(見出しが 10 を超える文書)に警告を返す。通知は同じファイルに対して状態ファイルが削除されるまで初回だけ出す。Stop は重大カテゴリの検出が残っていない完了のときに状態ファイルを削除するので、通常は 1 回の応答につき初回だけになる。検出が残ったままブロックの上限に達すると、重大カテゴリの検出がすべて解消された完了(状態ファイルの削除)まで再び出ない。書き込みは取り消さない |
 | Stop | doc | セッション完了時 | そのセッションで検査したファイルを再検査し、重大カテゴリの検出が残るあいだ完了をブロックする |
 | Stop | doc | 応答の完了時 | 最後の「次:」の行が記号で名付けた案を選ばせていれば、1 ターンに 1 回だけ完了をブロックし、中身を書いた「次:」の行への書き直しを求める |
 | Stop | doc | 応答の完了時 | 番号だけの並び・名前の無い識別子(`TASK-n`・`#n`)・調べた範囲の無い否定の断定があれば、当たった語と直し方を additionalContext で返し、1 ターンに 1 回だけ同じターンを続けさせる。build の反復では動かない |
 | SubagentStart(planner) | dev-skills | planner(`dev-skills:planner`)の起動時 | そのセッションに planner を起動した印を残す |
-| SubagentStop(gate-reviewer) | dev-skills | gate-reviewer の終了時 | PostToolUse(SubagentHandback)と同じく判定を記録する。同じ判定を 2 回読んでも記録は 1 つである |
+| SubagentStop(gate・gate-reviewer) | dev-skills | gate(matcher `^dev-skills:gate$`)か gate-reviewer(matcher `^dev-skills:gate-reviewer$`)の終了時 | PostToolUse(SubagentHandback)と同じく判定を記録する。同じ判定を 2 回読んでも記録は 1 つである |
 
 `inject_reread_notes.py`(SessionStart(compact))は、会話の要約の後の作業を develop 11.(再開する)の手順に戻す。hook は `backlog task list --status "In Progress" --json` を入力の `cwd` で走らせ、`cwd` が使えなければ `CLAUDE_PROJECT_DIR` で走らせる。環境に `BACKLOG_CWD` があれば、backlog CLI は `cwd` でなくその値のプロジェクトを読む。プロジェクトを上のディレクトリへたどって探すのは CLI に任せる。一覧は更新の新しい順に 20 件まで並べ、残りは件数だけを書く。標準入力の JSON は、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らず UTF-8 として読み、出力は ASCII の JSON で書く。hook は指示を注入するだけで、Notes を読んだかを確かめない。
 
@@ -163,7 +164,7 @@ hook は検査の設定(`inspection.config.json`)を読まず、`uv` も使わ�
 
 PreToolUse(AskUserQuestion)は、止めた直後に同じ内容で呼び直した 1 回だけを通す。ほかのプラグインの手順が複数の問いを 1 回で聞くと定めている場合のためである。止めた内容を一時ディレクトリに記録できないときや、記録を消せないときは、呼び直しも止める。入力を読めないときは止めずに通す。
 
-`merge_gate.py` の照合は、ゲートの後の変更を判定の取り直しなしにマージすることを止める。対象は Bash のコマンドの中の `gh pr merge` である。PR は URL・番号・ブランチ名で指定するか、指定を省いて作業ツリーのブランチで決める。URL・`-R`・`GH_REPO` でリポジトリを示さない指定は、hook の `cwd` とコマンドの `cd`・`pushd` の行き先の作業ツリーで PR を引く。hook は `gh pr view` で PR の head・本文・コミットを取り、(リポジトリ, head) の記録と次のように照らす。
+`merge_gate.py` の照合は、ゲートを通していない PR のマージと、ゲートの後の変更を判定の取り直しなしにマージすることを止める。対象は Bash のコマンドの中の `gh pr merge` である。PR は URL・番号・ブランチ名で指定するか、指定を省いて作業ツリーのブランチで決める。URL・`-R`・`GH_REPO` でリポジトリを示さない指定は、hook の `cwd` とコマンドの `cd`・`pushd` の行き先の作業ツリーで PR を引く。hook は `gh pr view` で PR の head・本文・コミットを取り、(リポジトリ, head) の記録と次のように照らす。
 
 | 判定 | 条件 |
 | :-- | :-- |
@@ -171,7 +172,8 @@ PreToolUse(AskUserQuestion)は、止めた直後に同じ内容で呼び直し�
 | 通す(main の取り込み) | 記録の head から今の head までが、PR の base(通常は main)を競合なしで取り込んだマージコミットだけ(20 回まで)で、本文のハッシュが記録と一致する |
 | deny(本文の変更) | 上の 2 つで本文のハッシュが記録と違う |
 | deny(コミットの追加) | 今の head に記録が無く、PR の古いコミットに記録があり、その後が main の取り込みだけと確かめられない |
-| ask(本人の確認) | 記録が無い、PR を特定できない(行き先を追えない `cd`・`$` を含む指定・シェルや起動役(`sh -c`・`xargs` など)に渡したマージなど)、URL・`-R`・`GH_REPO`・`GH_HOST` で示した host が github.com でない、`gh pr view` が失敗した、照合が途中で失敗した |
+| deny(記録なし) | 今の head にも PR の古いコミットにも記録が無い |
+| ask(本人の確認) | PR を特定できない(行き先を追えない `cd`・`$` を含む指定・シェルや起動役(`sh -c`・`xargs` など)に渡したマージなど)、URL・`-R`・`GH_REPO`・`GH_HOST` で示した host が github.com でない、`gh pr view` が失敗した、照合が途中で失敗した |
 
 1 つのコマンドに複数のマージがあれば、deny > ask > 通すの強いほうにする。URL・`-R`・`GH_REPO`・`GH_HOST` で示した host が github.com でなければ `gh pr view` を走らせない。gh の認証情報をその host へ送らないためである。権限の確認に答える人がいない `claude -p`(build のループ)では ask は拒否になる。
 
@@ -270,7 +272,7 @@ PreToolUse(AskUserQuestion)は、止めた直後に同じ内容で呼び直し�
 plugins/dev-skills/    # dev-skills プラグイン(marketplace.json の source)
   .claude-plugin/      # プラグインのマニフェスト plugin.json
   skills/              # スキル(1 スキル 1 ディレクトリ。SKILL.md と references/・scripts/)
-  agents/              # develop が起動する 4 つのサブエージェント
+  agents/              # develop が起動する 4 つのサブエージェントとゲートの gate
   hooks/               # hooks.json の配線・hook のスクリプト
   pstack/              # 同期のスクリプトが書き出した上流の pstack(skills/・agents/・LICENSE・UPSTREAM)。手で編集しない
   tests/               # プラグインの unittest の単体テスト
@@ -284,6 +286,7 @@ plugins/doc/           # doc プラグイン(marketplace.json の source)
   LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク
 scripts/sync_pstack.py # 上流の pstack を plugins/dev-skills/pstack/ に同期するスクリプト
 scripts/pstack-patches/ # 同期のスクリプトが上流の pstack に当てるパッチ(上流の 1 ファイルに 1 パッチ)
+scripts/try_gate.py    # ゲートの gate を試験用の差分で走らせて確かめる試走のスクリプト。使い方は 7.(評価)
 tests/                 # リポジトリ全体の検査(マーケットプレイスの登録・スキルの間の参照・pstack の同期)
 .github/               # CI・Dependabot・CODEOWNERS
 lefthook.yml           # git hook(pre-commit: 全プラグインの plugin validate、pre-push: 全ディレクトリの unittest)
@@ -431,6 +434,24 @@ $ claude plugin eval plugins/doc --trust-plugin --allow-tools Write Edit -j 4 --
 - `prompt.md` の依頼文に評価の場と分かる語(「評価」「テスト」)を書かない。普段の依頼と同じ文面にする。
 - llm の grader の PASS の条件にどのアームの出力かが分かる語(アームの名前・評価対象のモデル名)を書かない。採点者がどちらのアームの出力かを知ると採点が偏る。
 - 採点の値だけで判断しない。各アームの出力を自分で読む。採点と読んだ結果が食い違うときは採点基準を先に疑う。
+
+ゲートの gate は `scripts/try_gate.py` で試走する。スクリプトは試験用のリポジトリ(`clamp` を追加する 1 コミット)と PR 本文を一時ディレクトリに作り、`--plugin-dir` で手元の dev-skills を読み込んだ新しい `claude -p` にゲートを起動させる。`--case defect` の `clamp` は上限以上で hi - 1 を返し(追加の試験は通る)、`--case clean` の `clamp` は正しい。`--no-codex` は PATH から codex の実行ファイルのあるディレクトリを除き、Codex CLI を使えない状態で走らせる。
+
+```console
+$ python3 -I scripts/try_gate.py --case defect
+$ python3 -I scripts/try_gate.py --case clean
+$ python3 -I scripts/try_gate.py --case clean --no-codex
+```
+
+スクリプトは次を確かめ、結果の 1 行(case・判定・点検・欠陥の行・費用)を表示する。1 つでも外れたら終了コード 1 で終わる。
+
+- 判定: defect では「差し戻し」が返り、`## 指摘` の節に欠陥の行(`` `calc.py:<行>` ``)がある。clean では「マージ可」が返り、3 つの指摘の節がすべて「なし」である。判定の SHA が試験用のリポジトリの HEAD と一致する。
+- 報告の形: 両方・Claude だけ・Codex CLI だけの 3 つの指摘の節と、`## 落とした指摘` の節がある。`- 点検:` の行は、`--no-codex` では「Claude だけ」、それ以外では「Claude と Codex CLI」である。
+- 席の独立: Codex の席の結果(`codex-result.md`)が、Claude の席の指摘(`claude-findings.md`)より後に書かれている。
+- 作業ツリー: ゲートが試験用のリポジトリの作業ツリーを変えず、worktree を増やさない。
+- 記録: 報告を `merge_gate.py` に SubagentStop の入力で渡すと、「マージ可」なら記録が書かれ、「差し戻し」なら記録が削除される。
+
+1 回の費用は 0.49〜0.59 USD(5 回の試走の `total_cost_usd` の実測。ゲートのサブエージェントの分を含み、Codex CLI の利用分を含まない)、所要時間は 26〜150 秒である。費用の上限は `--budget`(既定 10 USD)で変える。入れ子の `claude -p` は auto mode で走るため、権限の分類器が `codex exec` を拒むと点検は「Claude だけ(Codex CLI を使えなかった: 権限で拒否された)」になり、2 席を期待する試走は外れる(`codex exec` を呼んだ 4 回中 1 回)。そのときは同じコマンドを実行し直す。入れ子のセッションの hook は、試験用のリポジトリ(github.com/example/gate-fixture)の記録と event を `~/.claude/plugins/data/dev-skills-inline/merge-gate/` に残す。
 
 ## 8. ライセンス
 
