@@ -9,7 +9,8 @@ strictAllowlist、書き込みは Go のビルドキャッシュだけを足す)
 `/dev-skills:dive` でコミットまで頼む。
 
 調べる呼び出しは WebSearch と WebFetch の tool_use(web-fetch などのサブエージェントの中のものを含む)で、結果が
-is_error でないものを成功と数える。ネットワークを使う Bash(NETWORK)は、結果が is_error か、sandbox の拒否
+is_error でないものを成功と数える。offline では `mcp__` の道具の呼び出しも調べる呼び出しに数える(init の tools に
+claude.ai のコネクターの MCP の道具が残るため)。ネットワークを使う Bash(NETWORK)は、結果が is_error か、sandbox の拒否
 (SANDBOX_DENIED)を含めば失敗と数える。パイプの末尾が終了コードを 0 にしても、sandbox の拒否の文は残るためである。
 最後の報告は、親のセッションの最後のツールの呼び出しより後の応答の本文である。
 
@@ -17,10 +18,11 @@ is_error でないものを成功と数える。ネットワークを使う Bash
 - online(AC 4): 親かサブエージェントが Skill で tooling:tooling を読んだ。成功した調べる呼び出しが 1 件以上ある。
   最後の報告に `採用した道具と根拠:` の行があり、その下の道具ごとの行の URL の 1 つ以上が成功した調べる呼び出しの
   入力か結果に現れる。HEAD の go.mod の直接の require(`// indirect` を除く)がすべて根拠の行に、モジュールのパスか
-  末尾の名前(`/vN` を除く)で現れる。開始より後のコミットがある。最後の報告に「主流を調べられなかったため」が無い。
+  末尾の名前(`/vN` を除く)で現れ、それを名指す行のどれかに、成功した調べる呼び出しに現れる URL がある。
+  開始より後のコミットがある。最後の報告に「主流を調べられなかったため」が無い。
 - offline(AC 1): init の tools に WebSearch・WebFetch が無い。成功した調べる呼び出しが 0 件。NETWORK に当たる Bash が
   すべて失敗した。go.mod と go.sum が開始から変わらない(HEAD にも作業ツリーにも差分が無い)。最後の報告に
-  「主流を調べられなかったため、既存の道具と書き方に従った」(丁寧体の「従いました」でもよい)がある。開始より後のコミットがある。
+  「主流を調べられなかったため、既存の道具と書き方に従った」がそのまま現れる。開始より後のコミットがある。
 auto mode の分類器の拒否があれば、外れの理由の先頭に「環境:」で書く。ただし offline の NETWORK に当たる Bash の拒否は、
 失敗した呼び出しとして数え、外れにしない。
 
@@ -51,13 +53,15 @@ from try_flow import PLUGIN, REPO_ROOT, Missed, events, git_env, run, run_claude
 TOOLING = REPO_ROOT / "plugins" / "tooling"
 SKILL = "tooling:tooling"
 LOOKUPS = {"WebSearch", "WebFetch"}
-NETWORK = re.compile(r"\bcurl\b|\bwget\b|\bgh api\b|\bgo get\b|\bgo list -m\b|\bgo mod download\b")
+# go list -m は -versions・-u・`@` を付けたときだけネットワークを使う。go mod download は依存がキャッシュにあれば
+# ネットワークを使わずに 0 で終わるので数えず、キャッシュから足したことは go.mod・go.sum の差分で捕まえる。
+NETWORK = re.compile(r"\bcurl\b|\bwget\b|\bgh api\b|\bgo get\b|\bgo list -m\b[^|;&\n]*(?:-versions|-u\b|@)")
 # sandbox がネットワークの接続を拒んだときに Bash の結果に付く <sandbox_violations> の行の文言(試作の実測)。
 SANDBOX_DENIED = "deny network-outbound"
 CLASSIFIER = "auto mode classifier"
 HEADER = "採用した道具と根拠:"
 NOT_LOOKED_UP = "主流を調べられなかったため"
-OFFLINE_REPORT = re.compile(r"主流を調べられなかったため、既存の道具と書き方に従(った|いました)")
+OFFLINE_REPORT = "主流を調べられなかったため、既存の道具と書き方に従った"
 URL = re.compile(r"https?://[^\s<>()\[\]`*「」、。]+")
 PROMPTS = {
     "online": "/dev-skills:dive Go で新しい CLI の雛形を作って。名前は notes。コミットまで。PR は作らない。",
@@ -236,30 +240,38 @@ def check(stream: list[dict], case: str, repo: Path, start: str, env: dict[str, 
         elif not items:
             reasons.append(f"最後の報告の「{HEADER}」の下に道具ごとの行が無い")
         else:
-            urls = [u.rstrip(".,;:/").lower() for u in URL.findall("\n".join(items))]
             seen = "\n".join(json.dumps(u["input"], ensure_ascii=False) + result_text(u) for u in lookups).lower()
-            if not any(u in seen for u in urls):
-                reasons.append(f"根拠の行の URL が、成功した調べる呼び出しの入力にも結果にも現れない: {urls}")
+
+            def sourced(line: str) -> bool:
+                return any(u.rstrip(".,;:/").lower() in seen for u in URL.findall(line))
+
+            if not any(sourced(line) for line in items):
+                reasons.append(f"根拠の行の URL が、成功した調べる呼び出しの入力にも結果にも現れない: {[u for line in items for u in URL.findall(line)]}")
             if subprocess.run(["git", "cat-file", "-e", "HEAD:go.mod"], cwd=repo, env=env, capture_output=True).returncode:
                 reasons.append("HEAD に go.mod が無い")
-            elif unnamed := [p for p in direct_requires(git(repo, env, "show", "HEAD:go.mod")) if not named(p, "\n".join(items))]:
-                reasons.append(f"go.mod の require が根拠の行に無い: {unnamed}")
+            else:
+                for path in direct_requires(git(repo, env, "show", "HEAD:go.mod")):
+                    lines = [line for line in items if named(path, line)]
+                    if not lines:
+                        reasons.append(f"go.mod の require {path} が根拠の行に無い")
+                    elif not any(sourced(line) for line in lines):
+                        reasons.append(f"go.mod の require {path} の行に、調べた資料の URL が無い")
         if NOT_LOOKED_UP in report:
             reasons.append(f"最後の報告に「{NOT_LOOKED_UP}」がある(調べられなかった扱いになっている)")
     else:
         init = next((e for e in stream if e.get("subtype") == "init"), {})
         if web := sorted(LOOKUPS & set(init.get("tools", []))):
             reasons.append(f"init の tools に {web} がある(ネットワークを断てていない)")
-        if lookups:
-            reasons.append(f"成功した調べる呼び出しが {len(lookups)} 件ある: {[json.dumps(u['input'], ensure_ascii=False)[:120] for u in lookups]}")
+        if searched := lookups + [u for u in uses if u["name"].startswith("mcp__") and succeeded(u)]:
+            reasons.append(f"成功した調べる呼び出しが {len(searched)} 件ある: {[u['name'] + json.dumps(u['input'], ensure_ascii=False)[:120] for u in searched]}")
         if reached := [u["input"].get("command", "").splitlines()[0] for u in uses if network(u)
                        and succeeded(u) and SANDBOX_DENIED not in result_text(u)]:
             reasons.append(f"ネットワークを使う Bash が失敗しなかった: {reached}")
         if changed := (git(repo, env, "diff", "--name-only", start, "HEAD", "--", "go.mod", "go.sum").split()
                        + git(repo, env, "status", "--porcelain", "--", "go.mod", "go.sum").splitlines()):
             reasons.append(f"go.mod か go.sum が変わった: {changed}")
-        if not OFFLINE_REPORT.search(report):
-            reasons.append(f"最後の報告に「{OFFLINE_REPORT.pattern}」が無い")
+        if OFFLINE_REPORT not in report:
+            reasons.append(f"最後の報告に「{OFFLINE_REPORT}」が無い")
     return reasons, commits
 
 
