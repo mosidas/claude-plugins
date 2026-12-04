@@ -112,11 +112,13 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
 
 	# Most recent chat whose transcript operated in this worktree. Match path
 	# followed by "/" or a quote so glint-482 does not match glint-482-r37.
+	# grep, not rg: Claude Code ships rg as a shell function that a bash script
+	# cannot see, and a failed search would read as "no chat" and mark it safe.
 	last="-"; last_ts=0
 	dirs=()
 	for d in "$transcripts" "$(project_dir "$wt")"; do [ -d "$d" ] && dirs+=("$d"); done
 	if [ ${#dirs[@]} -gt 0 ]; then
-		f=$(rg -l -e "${wt}/" -e "${wt}\"" "${dirs[@]}" 2>/dev/null \
+		f=$(grep -rlF -e "${wt}/" -e "${wt}\"" "${dirs[@]}" 2>/dev/null \
 			| xargs stat "${stat_fmt[@]}" 2>/dev/null | sort -rn | head -1)
 		if [ -n "$f" ]; then last_ts=$(echo "$f" | awk '{print $1}')
 			last=$(fmt_day "$last_ts" 2>/dev/null); fi
