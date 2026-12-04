@@ -1,8 +1,8 @@
 diff --git a/skills/poteto-mode/scripts/worktree-audit.sh b/skills/poteto-mode/scripts/worktree-audit.sh
-index 47e0891..3a4bc99 100755
+index 47e0891..79429f4 100755
 --- a/skills/poteto-mode/scripts/worktree-audit.sh
 +++ b/skills/poteto-mode/scripts/worktree-audit.sh
-@@ -69,9 +69,11 @@ elif raw=$(gh pr list --author "@me" --state all --limit 1000 \
+@@ -69,11 +69,19 @@ elif raw=$(gh pr list --author "@me" --state all --limit 1000 \
  fi
  [ -s "$prs" ] || echo "[]" > "$prs"
  
@@ -16,20 +16,44 @@ index 47e0891..3a4bc99 100755
 +transcripts=$(project_dir "$main_wt")
  now=$(date +%s)
  
++# rg when installed. Claude Code ships rg only as a shell function, which a bash
++# script cannot see, so fall back to grep (slower on large transcripts). Both
++# exit 1 for no match and 2 when the search failed.
++if command -v rg >/dev/null 2>&1; then search() { rg -l -F "$@"; }
++else search() { grep -rlF "$@"; }; fi
++
  echo "# base: $base"
-@@ -110,9 +112,13 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
+ printf "SIZE\tAGE\tMERGED\tDIRTY\tREMOTE\tPR\tLAST_CHAT\tBUCKET\tWORKTREE\n"
+ 
+@@ -110,18 +118,23 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
  
  	# Most recent chat whose transcript operated in this worktree. Match path
  	# followed by "/" or a quote so glint-482 does not match glint-482-r37.
-+	# grep, not rg: Claude Code ships rg as a shell function that a bash script
-+	# cannot see, and a failed search would read as "no chat" and mark it safe.
- 	last="-"; last_ts=0
+-	last="-"; last_ts=0
 -	if [ -d "$transcripts" ]; then
 -		f=$(rg -l -e "${wt}/" -e "${wt}\"" "$transcripts" 2>/dev/null \
+-			| xargs stat "${stat_fmt[@]}" 2>/dev/null | sort -rn | head -1)
+-		if [ -n "$f" ]; then last_ts=$(echo "$f" | awk '{print $1}')
+-			last=$(fmt_day "$last_ts" 2>/dev/null); fi
++	# A failed search is not "no chat": mark it unknown so it is verified, not safe.
++	last="-"; last_ts=0; searched=yes
 +	dirs=()
 +	for d in "$transcripts" "$(project_dir "$wt")"; do [ -d "$d" ] && dirs+=("$d"); done
 +	if [ ${#dirs[@]} -gt 0 ]; then
-+		f=$(grep -rlF -e "${wt}/" -e "${wt}\"" "${dirs[@]}" 2>/dev/null \
- 			| xargs stat "${stat_fmt[@]}" 2>/dev/null | sort -rn | head -1)
- 		if [ -n "$f" ]; then last_ts=$(echo "$f" | awk '{print $1}')
- 			last=$(fmt_day "$last_ts" 2>/dev/null); fi
++		if hits=$(search -e "${wt}/" -e "${wt}\"" "${dirs[@]}" 2>/dev/null) || [ $? -eq 1 ]; then
++			f=$(printf '%s' "$hits" | xargs stat "${stat_fmt[@]}" 2>/dev/null | sort -rn | head -1)
++			if [ -n "$f" ]; then last_ts=$(echo "$f" | awk '{print $1}')
++				last=$(fmt_day "$last_ts" 2>/dev/null); fi
++		else last="?"; searched=no; fi
+ 	fi
+-	recent=$([ "$last_ts" -gt 0 ] 2>/dev/null && [ $(( (now - last_ts) / 86400 )) -le 4 ] && echo yes || echo no)
++	recent=$([ "$searched" = no ] && echo unknown \
++		|| { [ "$last_ts" -gt 0 ] 2>/dev/null && [ $(( (now - last_ts) / 86400 )) -le 4 ] && echo yes || echo no; })
+ 
+ 	case "$dirty" in wip:*) bucket=hold-wip ;; *)
+ 		case "$pr" in */open|*/draft) bucket=hold-open-pr ;; *)
+-			if [ "$recent" = yes ]; then bucket=verify-recent-chat
++			if [ "$recent" != no ]; then bucket=verify-recent-chat
+ 			elif [ "$merged" = YES ] || [ "$pr" != "-" ]; then bucket=safe
+ 			else bucket=review; fi ;;
+ 		esac ;;
