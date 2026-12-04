@@ -1,10 +1,12 @@
 # dev-skills
 
-Claude Code の 8 つのプラグイン(dev-skills・doc と、標準のプラグイン secure・a11y・http-api・observe と、流行のプラグイン design-ui・tooling)を登録するマーケットプレイスである。プラグインは別々に有効・無効にできる。
+Claude Code の 9 つのプラグイン(dev-skills・doc・respond と、標準のプラグイン secure・a11y・http-api・observe と、流行のプラグイン design-ui・tooling)を登録するマーケットプレイスである。プラグインは別々に有効・無効にできる。
 
 dev-skills は、開発作業で使うスキルとサブエージェントを提供し、`/dev-skills:dive` の起動時に Backlog.md の状態と backlog・GitHub flow との連携の層とドメインの層を注入し、会話の要約の後に In Progress のタスクの Notes を読み直す指示を注入し、コミットと PR 本文のセッション URL を拒否する hooks も提供する。ゲート(gate)の判定を記録し、`gh pr merge` の前にゲートの記録と照合する hook もある。
 
-doc は、文書・応答・図を書くスキルを提供し、セッション開始時に respond を注入し、日本語 Markdown を書き込むたびに検査し、sed・perl・python のコマンドで .md を書き換える前に止め、本人への質問をまとめたフォームを出す前に止める hooks も提供する。応答の最後の「次:」の行が記号で名付けた案を選ばせるときに完了を止める hook もある。応答に読み手が持たない文脈に頼る語(番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定)があれば、同じターンの続きの応答で直させる hook もある。
+doc は、文書と図を書くスキルを提供し、日本語 Markdown を書き込むたびに検査し、sed・perl・python のコマンドで .md を書き換える前に止める hooks も提供する。
+
+respond は、会話の応答の形を定めるスキル respond を提供し、セッション開始時にその本文を注入し、本人への質問をまとめたフォームを出す前に止める hooks も提供する。応答の最後の「次:」の行が記号で名付けた案を選ばせるときに完了を止める hook もある。応答に読み手が持たない文脈に頼る語(番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定)があれば、同じターンの続きの応答で直させる hook もある。
 
 標準のプラグインは、それぞれ同名のスキルを 1 つ提供する。スキルは準拠する標準(secure は OWASP ASVS 5.0、a11y は WCAG 2.2 AA、http-api は RFC 9110・RFC 9457・OpenAPI 3.1、observe は OpenTelemetry semantic conventions 1.45.0)を名指し、準拠と言うために確かめることを示す。標準の本文は書き写さない。
 
@@ -23,7 +25,7 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 | `write-doc` | doc | スキル | 日本語の開発文書・技術文書を書く・推敲する・リライトするときの規範 |
 | `write-slide` | doc | スキル | プレゼン資料・説明資料のスライド構成を作る・点検するときの入口 |
 | `write-message` | doc | スキル | 他者へ送る短い日本語メッセージを敬語で書く・直すときの規範 |
-| `respond` | doc | スキル | 会話の応答を、読み手が行動できる形に組み立てる規範 |
+| `respond` | respond | スキル | 会話の応答を、読み手が行動できる形に組み立てる規範 |
 | `draw-diagram` | doc | スキル | 説明のための図を、`.mmd` で構造を固めてから SVG に描く作図の規範 |
 | `write-page` | doc | スキル | HTML で配布する 1 ページの説明資料を作る・直すときの入口 |
 | `secure` | secure | スキル | OWASP ASVS 5.0 に準拠させる手順。変更が触れる章の要件を ID で挙げ、満たすことを確かめる |
@@ -32,16 +34,16 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 | `observe` | observe | スキル | OpenTelemetry semantic conventions 1.45.0 に準拠させる手順。計装の名前と属性が規約と一致することを、テストか exporter の出力で確かめる |
 | `design-ui` | design-ui | スキル | 画面の見た目と UI の部品・書き方を主流で決める手順。対象リポジトリのデザインシステム・プラットフォームの公式の指針・保守の止まったものを除いた採用の数の順に調べ、採用したものと根拠を報告する |
 | `tooling` | tooling | スキル | 道具と書き方を主流で選ぶ手順。公式の推奨・保守の止まったものを除いた採用の数の順に調べ、採用した道具と根拠を報告する |
-| `plugins/doc/hooks/inject_respond.py` | doc | hook(SessionStart) | セッション開始時に `plugins/doc/skills/respond/SKILL.md` の本文を注入する |
+| `plugins/respond/hooks/inject_respond.py` | respond | hook(SessionStart) | セッション開始時に `plugins/respond/skills/respond/SKILL.md` の本文を注入する |
 | `plugins/dev-skills/hooks/inject_reread_notes.py` | dev-skills | hook(SessionStart の compact) | 会話の要約の後に、In Progress のタスクの一覧と、要約に書かれたタスクの Implementation Notes を読み直す指示を注入する |
 | `plugins/dev-skills/hooks/inject_dive_layers.py` | dev-skills | hook(UserPromptExpansion) | `/dev-skills:dive` の起動時に、Backlog.md の状態の行と `plugins/dev-skills/skills/track/SKILL.md`・`plugins/dev-skills/skills/domain/SKILL.md`・`plugins/dev-skills/skills/standards/SKILL.md` の本文を注入する |
 | `plugins/dev-skills/hooks/guard_session_url.py` | dev-skills | hook(PreToolUse) | コミットと PR 本文に入るセッション URL を実行前に止める |
 | `plugins/doc/hooks/guard_md_rewrite.py` | doc | hook(PreToolUse) | sed・perl・python のコマンドで `.md`・`.markdown` を書き換える操作を実行前に止め、Edit か Write で直すよう返す |
-| `plugins/doc/hooks/guard_ask_one_question.py` | doc | hook(PreToolUse) | 本人への質問を 2 問以上まとめた AskUserQuestion を、フォームを出す前に止める |
+| `plugins/respond/hooks/guard_ask_one_question.py` | respond | hook(PreToolUse) | 本人への質問を 2 問以上まとめた AskUserQuestion を、フォームを出す前に止める |
 | `plugins/doc/hooks/inspect_write.py` | doc | hook(PostToolUse) | 日本語 Markdown の書き込み直後に `lint.py` を実行し、検出があれば書き直しを促す警告を、見出しが 10 を超える文書では推敲の分担の通知を返す(通知は同じファイルに対して状態ファイルが削除されるまで初回だけ出す。Stop は重大カテゴリの検出が残っていない完了のときに状態ファイルを削除するので、通常は 1 回の応答につき初回だけになる。検出が残ったままブロックの上限に達すると、重大カテゴリの検出がすべて解消された完了(状態ファイルの削除)まで再び出ない) |
 | `plugins/doc/hooks/inspect_stop.py` | doc | hook(Stop) | セッション完了時に再検査し、重大カテゴリの検出が残るあいだ完了を差し戻す |
-| `plugins/doc/hooks/guard_next_line.py` | doc | hook(Stop) | 応答の最後の「次:」の行が記号で名付けた案を選ばせていれば完了を止め、選択肢ごとに中身を書いた「次:」の行への書き直しを求める |
-| `plugins/doc/hooks/guard_reader_context.py` | doc | hook(Stop) | 応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定を検出し、同じターンの続きの応答で直した文だけを書かせる |
+| `plugins/respond/hooks/guard_next_line.py` | respond | hook(Stop) | 応答の最後の「次:」の行が記号で名付けた案を選ばせていれば完了を止め、選択肢ごとに中身を書いた「次:」の行への書き直しを求める |
+| `plugins/respond/hooks/guard_reader_context.py` | respond | hook(Stop) | 応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定を検出し、同じターンの続きの応答で直した文だけを書かせる |
 | `plugins/dev-skills/hooks/merge_gate.py` | dev-skills | hook(PreToolUse・PostToolUse・SubagentStop) | ゲート(gate)の判定を記録し、`gh pr merge` の前に PR の head と本文を記録と照合する |
 
 スキルは Claude Code が用途を判断して自動で読み込む。`/<プラグイン名>:<スキル名>`(`/dev-skills:dive`・`/doc:write-doc`)で明示的に呼んでもよい。サブエージェントは `dev-skills:gate` のように plugin 名つきで起動する。respond は SessionStart hook が常時適用する。hooks に呼び出しの操作はない。プラグインを有効にしたセッションでは、次のときに自動で発火する。
@@ -69,6 +71,7 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 $ claude plugin marketplace add mosidas/dev-skills
 $ claude plugin install dev-skills@mosidas
 $ claude plugin install doc@mosidas
+$ claude plugin install respond@mosidas
 $ claude plugin install secure@mosidas
 $ claude plugin install a11y@mosidas
 $ claude plugin install http-api@mosidas
@@ -97,7 +100,8 @@ $ claude plugin install tooling@mosidas
 {
   "enabledPlugins": {
     "dev-skills@mosidas": true,
-    "doc@mosidas": true
+    "doc@mosidas": true,
+    "respond@mosidas": true
   }
 }
 ```
@@ -118,18 +122,18 @@ hooks はセッション開始時に読み込まれるため、有効化した�
 
 | hook | プラグイン | 発火 | 動作 |
 | :-- | :-- | :-- | :-- |
-| SessionStart(すべての source) | doc | セッション開始時 | `plugins/doc/skills/respond/SKILL.md` の本文を frontmatter を除いて注入する |
+| SessionStart(すべての source) | respond | セッション開始時 | `plugins/respond/skills/respond/SKILL.md` の本文を frontmatter を除いて注入する |
 | SessionStart(compact) | dev-skills | 会話の要約の後 | In Progress のタスクの一覧と、要約に書かれたタスクの Implementation Notes を読んで再開点を決めてから続ける指示を注入する |
 | UserPromptExpansion(`^dev-skills:dive$`) | dev-skills | `/dev-skills:dive` の起動時 | Backlog.md の状態の行と track・domain・standards の本文を注入する |
 | PreToolUse(Bash) | dev-skills | `git commit`・`gh pr create`・`gh pr edit` の実行前 | セッション URL か `Claude-Session:` の行があれば exit 2 で止め、理由を 1 行で返す |
 | PreToolUse(Bash) | doc | sed・perl・python で `.md`・`.markdown` を書き換えるコマンドの実行前 | exit 2 で止め、前後の文を読んで Edit で 1 か所ずつ直すか、直した全文を Write で書くよう 1 行で返す |
 | PreToolUse(Bash) | dev-skills | `gh pr merge` の実行前 | PR の head と本文をゲート(gate)の判定の記録と照合する。記録どおりなら何も返さずに通し、記録が無いか、ゲートの後に本文を変えたかコミットを追加したなら deny してゲートでの点検のやり直しを求め、照合できなければ本人の確認(ask)を求める |
-| PreToolUse(AskUserQuestion) | doc | AskUserQuestion の実行前 | `questions` が 2 問以上なら deny し、1 問ずつ聞くよう理由を返す |
+| PreToolUse(AskUserQuestion) | respond | AskUserQuestion の実行前 | `questions` が 2 問以上なら deny し、1 問ずつ聞くよう理由を返す |
 | PostToolUse(SubagentHandback) | dev-skills | ゲート(gate)が SubagentHandback で報告を返した直後 | 報告の「## 判定」を読み、「マージ可」なら記録を書き、「差し戻し」なら同じ SHA の記録を削除する |
 | PostToolUse(Write / Edit / MultiEdit / NotebookEdit) | doc | 日本語 Markdown の書き込み直後 | `lint.py` を `--json` で実行し、検出があるか、`lint.py` が分担の通知を出したとき(見出しが 10 を超える文書)に警告を返す。通知は同じファイルに対して状態ファイルが削除されるまで初回だけ出す。Stop は重大カテゴリの検出が残っていない完了のときに状態ファイルを削除するので、通常は 1 回の応答につき初回だけになる。検出が残ったままブロックの上限に達すると、重大カテゴリの検出がすべて解消された完了(状態ファイルの削除)まで再び出ない。書き込みは取り消さない |
 | Stop | doc | セッション完了時 | そのセッションで検査したファイルを再検査し、重大カテゴリの検出が残るあいだ完了をブロックする |
-| Stop | doc | 応答の完了時 | 最後の「次:」の行が記号で名付けた案を選ばせていれば、1 ターンに 1 回だけ完了をブロックし、中身を書いた「次:」の行への書き直しを求める |
-| Stop | doc | 応答の完了時 | 番号だけの並び・名前の無い識別子(`TASK-n`・`#n`)・調べた範囲の無い否定の断定があれば、当たった語と直し方を additionalContext で返し、1 ターンに 1 回だけ同じターンを続けさせる。環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは動かない |
+| Stop | respond | 応答の完了時 | 最後の「次:」の行が記号で名付けた案を選ばせていれば、1 ターンに 1 回だけ完了をブロックし、中身を書いた「次:」の行への書き直しを求める |
+| Stop | respond | 応答の完了時 | 番号だけの並び・名前の無い識別子(`TASK-n`・`#n`)・調べた範囲の無い否定の断定があれば、当たった語と直し方を additionalContext で返し、1 ターンに 1 回だけ同じターンを続けさせる。環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは動かない |
 | SubagentStop(gate) | dev-skills | gate(matcher `^dev-skills:gate$`)の終了時 | PostToolUse(SubagentHandback)と同じく判定を記録する。同じ判定を 2 回読んでも記録は 1 つである |
 
 `inject_reread_notes.py`(SessionStart(compact))は、会話の要約の後の作業を track 4.(再開する)の手順に戻す。hook は `backlog task list --status "In Progress" --json` を入力の `cwd` で走らせ、`cwd` が使えなければ `CLAUDE_PROJECT_DIR` で走らせる。環境に `BACKLOG_CWD` があれば、backlog CLI は `cwd` でなくその値のプロジェクトを読む。プロジェクトを上のディレクトリへたどって探すのは CLI に任せる。一覧は更新の新しい順に 20 件まで並べ、残りは件数だけを書く。標準入力の JSON は、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らず UTF-8 として読み、出力は ASCII の JSON で書く。hook は指示を注入するだけで、Notes を読んだかを確かめない。
@@ -216,7 +220,7 @@ PreToolUse(AskUserQuestion)は、止めた直後に同じ内容で呼び直し�
 
 入力が UTF-8 の JSON の dict として読めないときと、`last_assistant_message` が文字列でないときは、何も書かずに通す。hook の解析の失敗で止めると、すべての応答の完了が止まるためである。hook 自身が想定外の例外で終わるときは、exit 1 を返し標準エラーに例外の型名だけを書く。Claude Code は exit 2 以外の 0 でない終了をブロックしないエラーとして扱う。そのため、応答の完了は止まらない。
 
-`guard_reader_context.py`(Stop)は、respond 3.5(事実と見立てを分ける)と 3.6(識別子に名前を添える)を応答の後に検査する。3.5 は調べて見つからなかった事項を調べた範囲とともに書くと、3.6 は識別子の初出に名前を添えると定める。番号・識別子だけの語と範囲の無い否定は、前の会話を読んでいない読み手には確かめられないためである。前処理は `guard_next_line.py` と共有の `plugins/doc/hooks/response_text.py` で行い、コードフェンスの中・インラインのコード・URL・パス・ファイル名は検出しない。検出するのは次の 3 つの型である。
+`guard_reader_context.py`(Stop)は、respond 3.5(事実と見立てを分ける)と 3.6(識別子に名前を添える)を応答の後に検査する。3.5 は調べて見つからなかった事項を調べた範囲とともに書くと、3.6 は識別子の初出に名前を添えると定める。番号・識別子だけの語と範囲の無い否定は、前の会話を読んでいない読み手には確かめられないためである。前処理は `guard_next_line.py` と共有の `plugins/respond/hooks/response_text.py` で行い、コードフェンスの中・インラインのコード・URL・パス・ファイル名は検出しない。検出するのは次の 3 つの型である。
 
 - 番号の並び: 行頭か文頭から始まる、番号だけの並び(「05 と 19」「1・2・3」)。後ろに助数詞か括弧の名前が続くものと、小数・桁区切りは検出しない。
 - 名前の無い識別子: `TASK-n` と `#n` のうち、応答の中の初出に名前が無いもの。識別子の後に括弧・コロン・空白で名前が続くとき、括弧の中に書いたとき、「(名前)の PR #n」の形、範囲でつないだとき、表の同じ行のセルに名前があるとき、同じ応答の後の出現に括弧で名前を書いたときは、名前があるとみなす。パス・ブランチ・アンカーの一部と、状態タグの中は検出しない。「」『』の中と、識別子に続く 20 字以内の「なら(ば)」「れば」の条件の節も検出しない。この 2 つの中の出現は、括弧の名前があっても、同じ識別子のほかの出現を名前ありにしない。
@@ -255,7 +259,7 @@ PreToolUse(AskUserQuestion)は、止めた直後に同じ内容で呼び直し�
 - `uv` が無い、または `lint.py` を実行できない。
 - lint がタイムアウトした、または異常終了した。
 - 検査対象の条件(拡張子・日本語文字数・除外パターン・文書種別)を満たさない。
-- `plugins/doc/skills/respond/SKILL.md` が読めない(SessionStart は何も注入しない)。
+- `plugins/respond/skills/respond/SKILL.md` が読めない(SessionStart は何も注入しない)。
 - `inject_reread_notes.py` が backlog の一覧を取れない(何も注入しないか、一覧なしの指示を注入する)。
 - `guard_next_line.py` か `guard_reader_context.py` が Stop の入力を読めない、または想定外の例外で終了した。
 
@@ -275,9 +279,16 @@ plugins/dev-skills/    # dev-skills プラグイン(marketplace.json の source)
   LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク(プラグインの配布物に含める)
 plugins/doc/           # doc プラグイン(marketplace.json の source)
   .claude-plugin/      # プラグインのマニフェスト plugin.json
-  skills/              # 文書・応答・図のスキル
+  skills/              # 文書と図のスキル
   hooks/               # hooks.json の配線・hook のスクリプト・検査の設定
   tests/               # プラグインの unittest の単体テストと境界値コーパス
+  evals/               # claude plugin eval のケース。結果の出力先 results/ は git 管理外
+  LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク
+plugins/respond/       # respond プラグイン(marketplace.json の source)
+  .claude-plugin/      # プラグインのマニフェスト plugin.json
+  skills/respond/      # 応答の形の規範 SKILL.md
+  hooks/               # hooks.json の配線・応答の注入と検査の hook のスクリプト
+  tests/               # プラグインの unittest の単体テスト
   evals/               # claude plugin eval のケース。結果の出力先 results/ は git 管理外
   LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク
 plugins/<標準>/         # 標準のプラグイン secure・a11y・http-api・observe(4 つとも同じ構成。marketplace.json の source)
@@ -416,22 +427,23 @@ $ python3 scripts/sync_pstack.py <40 桁のコミット> --upstream <上流の c
 
 ## 7. 評価
 
-`plugins/doc/evals/` には `claude plugin eval` のケースがある。各ケースはプラグインあり・なしの 2 アームで同じ依頼を実行し、`graders/` の採点結果の差(Δ)でスキルの効果を測る。
+`plugins/doc/evals/` と `plugins/respond/evals/` には `claude plugin eval` のケースがある。各ケースはプラグインあり・なしの 2 アームで同じ依頼を実行し、`graders/` の採点結果の差(Δ)でスキルの効果を測る。
 
-| ケース | 測るもの |
-| :-- | :-- |
-| `respond-next-action` | 短い作業依頼に、前置きと締めの定型句を付けず、答え(実行するコマンド)から始め、最後の行に読み手の次の行動を書くか(respond) |
-| `write-doc-report` | 調査レポートの依頼で write-doc が発火し、読み手の仮定を明示し、書き手の人称を使わないか |
-| `one-liner-control` | 1 文で済む質問に、スキルを呼ばず短く正しく答えるか(対照ケース) |
+| ケース | プラグイン | 測るもの |
+| :-- | :-- | :-- |
+| `respond-next-action` | respond | 短い作業依頼に、前置きと締めの定型句を付けず、答え(実行するコマンド)から始め、最後の行に読み手の次の行動を書くか(respond) |
+| `write-doc-report` | doc | 調査レポートの依頼で write-doc が発火し、読み手の仮定を明示し、書き手の人称を使わないか |
+| `one-liner-control` | doc | 1 文で済む質問に、スキルを呼ばず短く正しく答えるか(対照ケース) |
 
-リポジトリのルートで次のコマンドを実行する。1 ケースだけ回すときは `--case <name>` を付ける。Claude Code のサンドボックス内からは実行できないため、通常の端末で実行する。`--max-cost-usd 5` は実績($3.01)に基づく値である。
+リポジトリのルートで次のコマンドを実行する。1 ケースだけ回すときは `--case <name>` を付ける。Claude Code のサンドボックス内からは実行できないため、通常の端末で実行する。`--max-cost-usd 5` は、3 ケースを 1 つのプラグインで回した実績($3.01)に基づく値である。
 
 ```console
 $ claude plugin eval plugins/doc --trust-plugin --allow-tools Write Edit -j 4 --max-cost-usd 5 --no-publish
 $ claude plugin eval plugins/doc --trust-plugin --allow-tools Write Edit -j 4 --max-cost-usd 5 --no-publish --case write-doc-report
+$ claude plugin eval plugins/respond --trust-plugin -j 4 --max-cost-usd 5 --no-publish
 ```
 
-結果は `plugins/doc/evals/results/<timestamp>/` に `aggregate-result.json` と HTML レポートとして出力される。このディレクトリは git 管理外である。`plugins/doc/evals/RESULTS.md` は eval が生成するファイルではなく、実行ごとに人が手で書く記録である。実行のたびに、`aggregate-result.json` と HTML レポートの値から RESULTS.md の表に 1 回分を書き足す。RESULTS.md の表は次の観点で読む。
+結果は `plugins/<プラグイン>/evals/results/<timestamp>/` に `aggregate-result.json` と HTML レポートとして出力される。このディレクトリは git 管理外である。`plugins/<プラグイン>/evals/RESULTS.md`(記録があるのは doc だけで、respond-next-action を含む 3 ケースを doc で回した回である)は eval が生成するファイルではなく、実行ごとに人が手で書く記録である。実行のたびに、`aggregate-result.json` と HTML レポートの値から RESULTS.md の表に 1 回分を書き足す。RESULTS.md の表は次の観点で読む。
 
 - スコアは、あり・なしの各アームの値と、その差(Δ)を見る。Δ が正で、回をまたいで再現するなら、プラグインが採点項目を改善していると判断できる。
 - `arm` を指定しない `tool_used: Skill` の grader(`write-doc-report` の `fired`)は、ありアームの発火指標であり、Δ には入らない。`arm: both` を付けた `one-liner-control` の `no-skill` はスコアに入る。

@@ -14,8 +14,14 @@
     },
     {
       "name": "doc",
-      "description": "文書のスキル集(日本語の技術文書の作成規範 write-doc、スライド構成 write-slide、短いメッセージを敬語で書く規範 write-message、応答の形の規範 respond、作図の規範 draw-diagram、HTML の説明資料の規範 write-page)と検査・注入・.md の書き換えの拒否・質問をまとめた AskUserQuestion の拒否・応答の「次:」の行の記号の案の検出・応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定の検出の hooks。",
+      "description": "文書のスキル集(日本語の技術文書の作成規範 write-doc、スライド構成 write-slide、短いメッセージを敬語で書く規範 write-message、作図の規範 draw-diagram、HTML の説明資料の規範 write-page)と検査・.md の書き換えの拒否の hooks。",
       "source": "./plugins/doc",
+      "category": "productivity"
+    },
+    {
+      "name": "respond",
+      "description": "会話の応答の形を定める規範(respond)と、セッション開始時の respond の注入・本人への質問をまとめた AskUserQuestion の拒否・応答の「次:」の行の記号の案の検出・応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定の検出の hooks。",
+      "source": "./plugins/respond",
       "category": "productivity"
     },
     {

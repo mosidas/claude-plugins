@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from inject_reread_notes import TRACK, NotListed, in_progress_tasks, log_not_listed, read_payload, work_dir  # noqa: E402
 
-# plugins/doc/hooks/inject_respond.py と同じ正規表現。doc のプラグインは dev-skills と別に導入されるので import できない
+# plugins/respond/hooks/inject_respond.py と同じ正規表現。respond のプラグインは dev-skills と別に導入されるので import できない
 FRONTMATTER_RE = re.compile(r"^---[^\S\r\n]*\r?\n[\s\S]*?\r?\n---[^\S\r\n]*(?:\r?\n|$)")
 
 SKILLS = Path(__file__).resolve().parent.parent / "skills"

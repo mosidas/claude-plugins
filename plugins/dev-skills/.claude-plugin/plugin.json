@@ -1,7 +1,7 @@
 {
   "name": "dev-skills",
   "description": "開発作業のスキル集。上流の pstack を英語の本文のまま取り込んで Claude Code に合わせた統括のモード(dive)と、その playbook・原則ごとのスキル・状況スキル・サブエージェント(poteto-agent・comment-sicko)、PR を作った後に Claude と Codex CLI が同じ差分を独立に点検し、マージ可か差し戻しを返すゲートのサブエージェント(gate)、backlog と GitHub flow との連携の層(track)、ドメインの層(domain)、有効な標準と流行のプラグインのスキルだけを読ませる標準と流行の層(standards)、dive の起動時の連携の層・ドメインの層・標準と流行の層の注入、会話の要約の後の In Progress のタスクの読み直しの注入、コミットと PR 本文のセッション URL の拒否、ゲート(gate)の判定の記録、`gh pr merge` の前のゲートの記録の照合を行う hooks。",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "skills": ["./skills", "./pstack/skills"],
   "agents": [
     "./agents/gate.md",
