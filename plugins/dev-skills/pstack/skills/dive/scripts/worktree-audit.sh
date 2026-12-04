@@ -77,8 +77,8 @@ transcripts=$(project_dir "$main_wt")
 now=$(date +%s)
 
 # rg when installed. Claude Code ships rg only as a shell function, which a bash
-# script cannot see, so fall back to grep (slower on large transcripts). Both
-# exit 1 for no match and 2 when the search failed.
+# script cannot see, so fall back to grep. Both exit 1 for no match and 2 when
+# the search failed.
 if command -v rg >/dev/null 2>&1; then search() { rg -l -F "$@"; }
 else search() { grep -rlF "$@"; }; fi
 
@@ -118,8 +118,7 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
 
 	# Most recent chat whose transcript operated in this worktree. Match path
 	# followed by "/" or a quote so glint-482 does not match glint-482-r37.
-	# A failed search is not "no chat": mark it unknown so it is verified, not safe.
-	last="-"; last_ts=0; searched=yes
+	last="-"; last_ts=0; search_failed=no
 	dirs=()
 	for d in "$transcripts" "$(project_dir "$wt")"; do [ -d "$d" ] && dirs+=("$d"); done
 	if [ ${#dirs[@]} -gt 0 ]; then
@@ -127,9 +126,9 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
 			f=$(printf '%s' "$hits" | xargs stat "${stat_fmt[@]}" 2>/dev/null | sort -rn | head -1)
 			if [ -n "$f" ]; then last_ts=$(echo "$f" | awk '{print $1}')
 				last=$(fmt_day "$last_ts" 2>/dev/null); fi
-		else last="?"; searched=no; fi
+		else last="?"; search_failed=yes; fi
 	fi
-	recent=$([ "$searched" = no ] && echo unknown \
+	recent=$([ "$search_failed" = yes ] && echo unknown \
 		|| { [ "$last_ts" -gt 0 ] 2>/dev/null && [ $(( (now - last_ts) / 86400 )) -le 4 ] && echo yes || echo no; })
 
 	case "$dirty" in wip:*) bucket=hold-wip ;; *)

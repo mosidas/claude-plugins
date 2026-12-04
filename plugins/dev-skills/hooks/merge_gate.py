@@ -811,7 +811,6 @@ def after_gate(record: GateRecord, pr: PullRequest, deadline: float) -> Outcome:
 def check(target: Target | Unresolved, deadline: float, store: Path | None) -> Outcome:
     if isinstance(target, Unresolved):
         return Outcome("ask", "target_unresolved", UNRESOLVED, detail=target.detail)
-    # 置き場が無ければゲートをやり直しても記録を書けないので、止めずに本人に確認を求める
     if store is None:
         return Outcome("ask", "store_unavailable", STORE_UNAVAILABLE)
     try:
