@@ -1,7 +1,7 @@
 {
   "name": "doc",
   "description": "文書のスキル集。日本語の技術文書の作成規範(write-doc)とスライド構成の規範(write-slide)、他者へ送る短い日本語メッセージを敬語で書く規範(write-message)、会話の応答の形を定める規範(respond)、`.mmd` から人間が見やすい SVG を描く作図の規範(draw-diagram)、HTML で配布する説明資料の規範と工程(write-page)、書き込み直後の lint・完了時の再検査・セッション開始時の respond 注入、sed・perl・python のコマンドでの .md の書き換えの拒否、本人への質問をまとめた AskUserQuestion の拒否、応答の「次:」の行の記号の案の検出、応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定の検出を行う hooks。",
-  "version": "1.109.0",
+  "version": "1.110.0",
   "license": "MIT",
   "author": {
     "name": "mosidas"

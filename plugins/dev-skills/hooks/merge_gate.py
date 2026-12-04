@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ゲート(gate・gate-reviewer)の判定を `${CLAUDE_PLUGIN_DATA}/merge-gate/` に記録し、gh pr merge を記録と照合する hook。
+"""ゲート(gate)の判定を `${CLAUDE_PLUGIN_DATA}/merge-gate/` に記録し、gh pr merge を記録と照合する hook。
 
 入口:
   PostToolUse(SubagentHandback)  記録。auto モード。報告は `tool_input.message` にある
@@ -7,7 +7,7 @@
   PreToolUse(Bash)                 照合。`tool_input.command` の gh pr merge を `cwd`(コマンドの cd を追った先)と
                                    gh の前に書いた GH_REPO・GH_HOST・GIT_DIR・GIT_WORK_TREE の代入で照合する。
                                    照合するのは github.com の PR だけである
-  記録はどちらも `agent_type` が `GATE_AGENTS`(`dev-skills:gate`・`dev-skills:gate-reviewer`)のときだけ読む。
+  記録はどちらも `agent_type` が `dev-skills:gate` のときだけ読む。
 
 入出力の契約:
   標準入力  UTF-8 の hook の JSON。環境の符号化に依らず UTF-8 のバイト列として読む
@@ -61,7 +61,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import shell_words as sw  # noqa: E402
 
-GATE_AGENTS = frozenset({"dev-skills:gate", "dev-skills:gate-reviewer"})
+GATE_AGENT = "dev-skills:gate"
 RECORD_LIMIT = 4 * 1024
 # GitHub の PR 本文の上限 65,536 字 × 1 字 4 バイト
 BODY_LIMIT = 256 * 1024
@@ -231,7 +231,7 @@ class NotRecorded(Exception):
 
 def report_text(payload: object) -> str | None:
     """ゲートの報告の本文を返す。対象外の入力なら None。"""
-    if not isinstance(payload, dict) or payload.get("agent_type") not in GATE_AGENTS:
+    if not isinstance(payload, dict) or payload.get("agent_type") != GATE_AGENT:
         return None
     event = payload.get("hook_event_name")
     if event == "PostToolUse" and payload.get("tool_name") == "SubagentHandback":

@@ -2,7 +2,7 @@
 
 Claude Code の 8 つのプラグイン(dev-skills・doc と、標準のプラグイン secure・a11y・http-api・observe と、流行のプラグイン design-ui・tooling)を登録するマーケットプレイスである。プラグインは別々に有効・無効にできる。
 
-dev-skills は、開発作業で使うスキルとサブエージェントを提供し、`/dev-skills:dive` の起動時に Backlog.md の状態と backlog・GitHub flow との連携の層とドメインの層を注入し、会話の要約の後に In Progress のタスクの Notes を読み直す指示を注入し、コミットと PR 本文のセッション URL を拒否する hooks も提供する。ゲート(gate・gate-reviewer)の判定を記録し、`gh pr merge` の前にゲートの記録と照合する hook もある。planner を起動していないセッションの 2 ステップ以上の implementer の起動を止める hook もある。
+dev-skills は、開発作業で使うスキルとサブエージェントを提供し、`/dev-skills:dive` の起動時に Backlog.md の状態と backlog・GitHub flow との連携の層とドメインの層を注入し、会話の要約の後に In Progress のタスクの Notes を読み直す指示を注入し、コミットと PR 本文のセッション URL を拒否する hooks も提供する。ゲート(gate)の判定を記録し、`gh pr merge` の前にゲートの記録と照合する hook もある。
 
 doc は、文書・応答・図を書くスキルを提供し、セッション開始時に respond を注入し、日本語 Markdown を書き込むたびに検査し、sed・perl・python のコマンドで .md を書き換える前に止め、本人への質問をまとめたフォームを出す前に止める hooks も提供する。応答の最後の「次:」の行が記号で名付けた案を選ばせるときに完了を止める hook もある。応答に読み手が持たない文脈に頼る語(番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定)があれば、同じターンの続きの応答で直させる hook もある。
 
@@ -14,17 +14,7 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 
 | 構成要素 | プラグイン | 種別 | 役割 |
 | :-- | :-- | :-- | :-- |
-| `develop` | dev-skills | スキル | 実装タスクを要件の確認から計画・実装・点検・PR・CI の確認まで進める統括の手順 |
-| `specify` | dev-skills | スキル | 曖昧な着想を本人との対話で聞き出し、build がタスクに分解できる PRD(製品要求仕様書)に書く手順 |
-| `interview` | dev-skills | スキル | 着手の前に本人から「何を作るか」「誰に何を判断してもらうか」を 1 問ずつ聞き出す聞き方と問いの型 |
-| `build` | dev-skills | スキル | PRD から起こした複数のタスクを develop で 1 つずつ PR まで進める外側のループ |
-| `retro` | dev-skills | スキル | 本人とレビューの指摘の原因を判定し、dev-skills の改善タスクを起票する手順 |
-| `explain` | dev-skills | スキル | コードを変えずに読み取りだけで調べ、仕組み・経緯・学び・再開の問いに答える手順 |
-| `verify` | dev-skills | スキル | 実アプリを利用者と同じ経路で動かして証拠を取る手引き `docs/verify/` を、対象リポジトリに生成して保守する手順 |
-| `planner`・`implementer`・`reviewer`・`gate-reviewer` | dev-skills | サブエージェント(`plugins/dev-skills/agents/`) | develop が起動する 4 つの役割(計画・ステップの実装・ステップの点検・push 前のブランチ全体の点検) |
 | `gate` | dev-skills | サブエージェント(`plugins/dev-skills/agents/`) | PR を作った後・マージの前に、Claude と Codex CLI の 2 席で同じ差分を独立に点検し、実行で確かめた指摘を両方・片方だけに分けて「マージ可」か「差し戻し」を返すゲート |
-| `ponytail` | dev-skills | スキル | そもそも作るかを問い、既存のものを先に使い、動く最小の差分で終えるコードの規範 |
-| `recover` | dev-skills | スキル | プロダクト品質のコードで、失敗したときの挙動として何を決めれば十分かを定める規範 |
 | `dive` | dev-skills | スキル(`plugins/dev-skills/pstack/skills/`) | 上流の pstack の統括のモード。依頼に合う playbook の手順を Todo に展開し、サブエージェントに委ねながら進める。`/dev-skills:dive` で起動したときだけ働く |
 | `track` | dev-skills | スキル | dive で進める作業を backlog のタスクと PR に結びつける連携の層。タスクの決め方・経過の書き方・ブランチと PR とゲートとマージの順序・再開の手順を持つ。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
 | `domain` | dev-skills | スキル | 対象リポジトリの `docs/domain/` に本人が書いたドメインの用語と規則に従わせる層。読む・従う・新しい用語と状態と規則を本人に聞く・コードと文書の食い違いの扱い・サブエージェントへの渡し方を持つ。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
@@ -52,10 +42,9 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 | `plugins/doc/hooks/inspect_stop.py` | doc | hook(Stop) | セッション完了時に再検査し、重大カテゴリの検出が残るあいだ完了を差し戻す |
 | `plugins/doc/hooks/guard_next_line.py` | doc | hook(Stop) | 応答の最後の「次:」の行が記号で名付けた案を選ばせていれば完了を止め、選択肢ごとに中身を書いた「次:」の行への書き直しを求める |
 | `plugins/doc/hooks/guard_reader_context.py` | doc | hook(Stop) | 応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定を検出し、同じターンの続きの応答で直した文だけを書かせる |
-| `plugins/dev-skills/hooks/merge_gate.py` | dev-skills | hook(PreToolUse・PostToolUse・SubagentStop) | ゲート(gate・gate-reviewer)の判定を記録し、`gh pr merge` の前に PR の head と本文を記録と照合する |
-| `plugins/dev-skills/hooks/planner_gate.py` | dev-skills | hook(PreToolUse・SubagentStart) | planner の起動をセッションごとに記録し、planner を起動していないセッションの 2 ステップ以上の計画の implementer の起動を止める |
+| `plugins/dev-skills/hooks/merge_gate.py` | dev-skills | hook(PreToolUse・PostToolUse・SubagentStop) | ゲート(gate)の判定を記録し、`gh pr merge` の前に PR の head と本文を記録と照合する |
 
-スキルは Claude Code が用途を判断して自動で読み込む。`/<プラグイン名>:<スキル名>`(`/dev-skills:develop`・`/doc:write-doc`)で明示的に呼んでもよい。サブエージェントは `dev-skills:planner` のように plugin 名つきで起動する。respond は SessionStart hook が常時適用する。hooks に呼び出しの操作はない。プラグインを有効にしたセッションでは、次のときに自動で発火する。
+スキルは Claude Code が用途を判断して自動で読み込む。`/<プラグイン名>:<スキル名>`(`/dev-skills:dive`・`/doc:write-doc`)で明示的に呼んでもよい。サブエージェントは `dev-skills:gate` のように plugin 名つきで起動する。respond は SessionStart hook が常時適用する。hooks に呼び出しの操作はない。プラグインを有効にしたセッションでは、次のときに自動で発火する。
 
 - セッション開始
 - 会話の要約の後
@@ -63,29 +52,15 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 - `git commit`・`gh pr create`・`gh pr edit`・`gh pr merge` の実行前
 - sed・perl・python で .md を書き換えるコマンドの実行前
 - AskUserQuestion の実行前
-- planner の起動
-- implementer の起動の前
-- ゲート(gate・gate-reviewer)の報告の受け取り
+- ゲート(gate)の報告の受け取り
 - 日本語 Markdown の書き込み
 - セッション完了
-
-依頼は次のように書く。統括は依頼を要件の 4 行にまとめて確認する。4 行の形式は `plugins/dev-skills/skills/develop/references/requirements.md` にある。
-
-- 目標と確かめ方を自分の言葉で書く。確かめ方は合否が付く形(実行するコマンド・見る値・開く画面)にする。「良くして」には合否が付かない。
-- 見たい証拠を書く(コマンドの出力・画面の撮影・変更の前後の数値)。書かないとビルドが通ったという報告だけで終わることがある。
-- 既に知っていることと制約を書く。症状・再現の手順・ログの行・リンクは調べ直しを減らす。「先に再現する」「コードはまだ変えない」「挙動を変えない」のような制約は工程を変える。
-- どう作るかと原因の仮説は最初に書かない。仮説を書くと調べる範囲がそこに狭まる。仮説は統括が 4 行と期待する最小の変更を示した後で伝える。
-- スキル名を並べて手順を指図しない。工程の順序は develop が持つ。スキル名は特定の判断を変えたいときだけ書く。
-- 話題を変えたら「新しいタスク」と書く。書かないと前のタスクの続きとして扱われることがある。
-
-本人は原則の名前で軌道修正を指示でき、名前の一覧・適用する場面・規則の所在は ponytail 6.(原則の索引)にある。
 
 ## 2. 前提
 
 - `uv` が使えること。`lint.py` は形態素解析に sudachipy を使い、依存は `uv run` がスクリプト先頭の宣言から解決する。`uv` が無い環境では hooks は検査を行わず、スキルは規範に沿って目視で点検する。
 - `semantic.py`(文埋め込みで話題の平板さを検出する opt-in の検出器)だけは torch と sentence-transformers に依存し、初めて実行するときにモデル約 1GB をダウンロードする。hooks からは呼ばない。
 - `draw-diagram` の `render.py` による PNG 出力は Google Chrome を必要とする(パスは環境変数 `CHROME_BIN` で変更できる)。Chrome が無い環境では `--png` を付けずに実行し、照合と検査だけを行う。Claude Code のサンドボックス内では Chrome が起動できないため、PNG 出力はサンドボックス外で実行する。
-- `build` の反復は `backlog`(Backlog.md の CLI)・`gh` と、`claude` を使う。
 
 ## 3. 導入
 
@@ -101,9 +76,7 @@ $ claude plugin install design-ui@mosidas
 $ claude plugin install tooling@mosidas
 ```
 
-プラグインは別々にインストールできる。パスで指す参照は「有効なら読む」の形にしてあり、doc が無効でもスキルはその参照を読まずに進む。ただし、dev-skills の複数のスキルは doc の write-doc・respond・write-message・draw-diagram を名前と節番号で引く。dev-skills だけを有効にすると、それらの手順が欠ける。そのため dev-skills を有効にするときは doc も有効にする。
-
-標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)はほかのプラグインのスキルを引かないので、プロジェクトで必要になるものだけを有効にしてよい。
+プラグインは別々にインストールできる。どのプラグインも、ほかのプラグインのスキルをパスや節番号で引かない。標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルは、dev-skills の standards が、セッションのスキルの一覧にあるときだけ読ませる。そのため、プロジェクトで必要になるプラグインだけを有効にしてよい。
 
 設定ファイルで宣言してもよい。マーケットプレイスの宣言はユーザー設定(`~/.claude/settings.json`)に書く。ネットワーク上のマーケットプレイスはプロジェクト設定では信頼されないためである。
 
@@ -149,16 +122,14 @@ hooks はセッション開始時に読み込まれるため、有効化した�
 | UserPromptExpansion(`^dev-skills:dive$`) | dev-skills | `/dev-skills:dive` の起動時 | Backlog.md の状態の行と track・domain・standards の本文を注入する |
 | PreToolUse(Bash) | dev-skills | `git commit`・`gh pr create`・`gh pr edit` の実行前 | セッション URL か `Claude-Session:` の行があれば exit 2 で止め、理由を 1 行で返す |
 | PreToolUse(Bash) | doc | sed・perl・python で `.md`・`.markdown` を書き換えるコマンドの実行前 | exit 2 で止め、前後の文を読んで Edit で 1 か所ずつ直すか、直した全文を Write で書くよう 1 行で返す |
-| PreToolUse(Bash) | dev-skills | `gh pr merge` の実行前 | PR の head と本文をゲート(gate・gate-reviewer)の判定の記録と照合する。記録どおりなら何も返さずに通し、記録が無いか、ゲートの後に本文を変えたかコミットを追加したなら deny してゲートでの点検のやり直しを求め、照合できなければ本人の確認(ask)を求める |
+| PreToolUse(Bash) | dev-skills | `gh pr merge` の実行前 | PR の head と本文をゲート(gate)の判定の記録と照合する。記録どおりなら何も返さずに通し、記録が無いか、ゲートの後に本文を変えたかコミットを追加したなら deny してゲートでの点検のやり直しを求め、照合できなければ本人の確認(ask)を求める |
 | PreToolUse(AskUserQuestion) | doc | AskUserQuestion の実行前 | `questions` が 2 問以上なら deny し、1 問ずつ聞くよう理由を返す |
-| PreToolUse(Agent) | dev-skills | implementer(`dev-skills:implementer`)の起動の前 | そのセッションで planner を起動しておらず、プロンプトの計画のステップ数が 2 以上なら deny し、planner の起動・`planner の計画:` の行・1 ステップの変更なら `ステップ 1/1` の行を求める理由を返す |
-| PostToolUse(SubagentHandback) | dev-skills | ゲート(gate・gate-reviewer)が SubagentHandback で報告を返した直後 | 報告の「## 判定」を読み、「マージ可」なら記録を書き、「差し戻し」なら同じ SHA の記録を削除する |
+| PostToolUse(SubagentHandback) | dev-skills | ゲート(gate)が SubagentHandback で報告を返した直後 | 報告の「## 判定」を読み、「マージ可」なら記録を書き、「差し戻し」なら同じ SHA の記録を削除する |
 | PostToolUse(Write / Edit / MultiEdit / NotebookEdit) | doc | 日本語 Markdown の書き込み直後 | `lint.py` を `--json` で実行し、検出があるか、`lint.py` が分担の通知を出したとき(見出しが 10 を超える文書)に警告を返す。通知は同じファイルに対して状態ファイルが削除されるまで初回だけ出す。Stop は重大カテゴリの検出が残っていない完了のときに状態ファイルを削除するので、通常は 1 回の応答につき初回だけになる。検出が残ったままブロックの上限に達すると、重大カテゴリの検出がすべて解消された完了(状態ファイルの削除)まで再び出ない。書き込みは取り消さない |
 | Stop | doc | セッション完了時 | そのセッションで検査したファイルを再検査し、重大カテゴリの検出が残るあいだ完了をブロックする |
 | Stop | doc | 応答の完了時 | 最後の「次:」の行が記号で名付けた案を選ばせていれば、1 ターンに 1 回だけ完了をブロックし、中身を書いた「次:」の行への書き直しを求める |
-| Stop | doc | 応答の完了時 | 番号だけの並び・名前の無い識別子(`TASK-n`・`#n`)・調べた範囲の無い否定の断定があれば、当たった語と直し方を additionalContext で返し、1 ターンに 1 回だけ同じターンを続けさせる。build の反復では動かない |
-| SubagentStart(planner) | dev-skills | planner(`dev-skills:planner`)の起動時 | そのセッションに planner を起動した印を残す |
-| SubagentStop(gate・gate-reviewer) | dev-skills | gate(matcher `^dev-skills:gate$`)か gate-reviewer(matcher `^dev-skills:gate-reviewer$`)の終了時 | PostToolUse(SubagentHandback)と同じく判定を記録する。同じ判定を 2 回読んでも記録は 1 つである |
+| Stop | doc | 応答の完了時 | 番号だけの並び・名前の無い識別子(`TASK-n`・`#n`)・調べた範囲の無い否定の断定があれば、当たった語と直し方を additionalContext で返し、1 ターンに 1 回だけ同じターンを続けさせる。環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは動かない |
+| SubagentStop(gate) | dev-skills | gate(matcher `^dev-skills:gate$`)の終了時 | PostToolUse(SubagentHandback)と同じく判定を記録する。同じ判定を 2 回読んでも記録は 1 つである |
 
 `inject_reread_notes.py`(SessionStart(compact))は、会話の要約の後の作業を track 4.(再開する)の手順に戻す。hook は `backlog task list --status "In Progress" --json` を入力の `cwd` で走らせ、`cwd` が使えなければ `CLAUDE_PROJECT_DIR` で走らせる。環境に `BACKLOG_CWD` があれば、backlog CLI は `cwd` でなくその値のプロジェクトを読む。プロジェクトを上のディレクトリへたどって探すのは CLI に任せる。一覧は更新の新しい順に 20 件まで並べ、残りは件数だけを書く。標準入力の JSON は、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らず UTF-8 として読み、出力は ASCII の JSON で書く。hook は指示を注入するだけで、Notes を読んだかを確かめない。
 
@@ -220,7 +191,7 @@ PreToolUse(AskUserQuestion)は、止めた直後に同じ内容で呼び直し�
 | deny(記録なし) | 今の head にも PR の古いコミットにも記録が無い |
 | ask(本人の確認) | PR を特定できない(行き先を追えない `cd`・`$` を含む指定・シェルや起動役(`sh -c`・`xargs` など)に渡したマージなど)、URL・`-R`・`GH_REPO`・`GH_HOST` で示した host が github.com でない、`gh pr view` が失敗した、照合が途中で失敗した |
 
-1 つのコマンドに複数のマージがあれば、deny > ask > 通すの強いほうにする。URL・`-R`・`GH_REPO`・`GH_HOST` で示した host が github.com でなければ `gh pr view` を走らせない。gh の認証情報をその host へ送らないためである。権限の確認に答える人がいない `claude -p`(build のループ)では ask は拒否になる。
+1 つのコマンドに複数のマージがあれば、deny > ask > 通すの強いほうにする。URL・`-R`・`GH_REPO`・`GH_HOST` で示した host が github.com でなければ `gh pr view` を走らせない。gh の認証情報をその host へ送らないためである。権限の確認に答える人がいない `claude -p` では ask は拒否になる。
 
 記録は次のすべてが成り立つときだけ `${CLAUDE_PLUGIN_DATA}/merge-gate/` に保存する。
 
@@ -238,27 +209,6 @@ PreToolUse(AskUserQuestion)は、止めた直後に同じ内容で呼び直し�
 - URL・`-R`・`GH_REPO`・`GH_HOST` の無いマージで gh が cwd の git remote から決める host
 - 偽造(記録のファイルを直接書く・追跡 ref を書き換える・hook を避けて組んだコマンド)
 
-`planner_gate.py` は、develop 5.(計画する)で planner を省けるのは 1 ステップで済む変更だけという決まりを、implementer の起動の前に確かめる。SubagentStart(planner)は、そのセッションに planner を起動した印を `${CLAUDE_PLUGIN_DATA}/planner-gate/` に `session_id` の SHA-256 を名前にして残す。会話の要約と `--resume` の後も `session_id` は変わらないので、印は残る。PreToolUse(Agent)は、`subagent_type` が `dev-skills:implementer` の起動を次の順に判定し、最初に当たったもので決める。
-
-1. そのセッションに planner の印がある: 通す。
-2. プロンプトから計画のステップ数を読めない: 通す。
-3. ステップ数が 1: 通す。
-4. プロンプトの行頭に `planner の計画: <計画の所在>` と書いた行がある: 通す。箇条の印(`-`・`*`・`+` と空白)の後に書いた行も同じに扱う。
-5. それ以外(ステップ数が 2 以上): deny し、planner を起動するか、planner が立てた計画で進めているなら `planner の計画:` の行を、1 ステップで済む変更なら `ステップ 1/1` の行を書くよう理由を返す。
-
-ステップ数はプロンプトの `ステップ <n>/<m>` の組のうち 1 ≦ n ≦ m を満たすものから読む。m が 1 の組があれば 1 ステップ、無ければ m の最大値である。1 ステップの変更のプロンプトは別の組を引用しうるため、m が 1 の組を先に見る。統括はこの形の行を develop 6.(実装と点検のループ)の手順 2 で書く。build の反復や新しい会話で、前のセッションの planner が立てた計画を続けるときは `planner の計画:` の行で通す。ステップ数を読めないときに通すのは、行を書き忘れた 1 ステップの変更を止めないためである。
-
-記録と判定の結果は同じディレクトリの `events.jsonl` に 1 行ずつ追記する。`reason` は判定の名前(`planner_ran`・`step_unreadable`・`single_step`・`inherited_plan`・`multi_step_without_planner`)か、記録の失敗(`store_write_failed`・`session_missing`)か、hook 自身の不具合(`internal_error`。例外の型名を `error_type` に載せる)である。プロンプトの本文と計画の所在は書かない。置き場はリンクでない自分所有のディレクトリに限り、印はリンクをたどらずに作る。`CLAUDE_PLUGIN_DATA` が無いか置き場を使えないときは、照合せずに通し、`error.type=store_unavailable` の 1 行を標準エラーに書く。入力を読めないとき、`session_id` が空でない文字列でないとき(判定せずに `session_missing` を残す)、hook 自身の不具合のときも通す。止めると planner を起動し直しても記録できず、同じ拒否を繰り返すためである。
-
-次は判定の範囲の外である。
-
-- 偽の宣言(複数ステップの計画に書いた `ステップ 1/1`・planner が立てていない計画を指す `planner の計画:` の行)
-- 起動した後に失敗した planner(起動したセッションとして数える)
-- ステップ数を書かない複数ステップの計画
-- 同じセッションの別のタスクで起動した planner
-- 別のタスクの `ステップ 1/1` を引用しただけの複数ステップの計画のプロンプト(m が 1 の組を先に見るため 1 ステップとして通る)
-- `ステップ 1/1` を書き忘れた 1 ステップの変更のうち、別のタスクの `ステップ n/m`(m が 2 以上)を引用したプロンプト(止まる。理由の文にある `ステップ 1/1` の通し方で通せる)
-
 `guard_next_line.py`(Stop)は、respond 3.2(最後の行に次の行動を 1 つ書く)の「次:」の行を検査する。検査するのは、コードフェンスの外にある最後の空でない行が「次:」で始まるときだけである。止めるのは「案 A」「B 案」「第 2 案」「(a) か (b)」のように記号で名付けた案を選ばせる形である。記号は前の本文を読んだ読み手にしか意味が通らないため、選択肢ごとに中身を書いた「次:」の行を返し直させる。インラインコード・URL・パス・ファイル名の中の記号と、「案 3 件」のように数の後に助数詞が続く語は止めない。
 
 止めるのは 1 ターンに 1 回だけである。hook は Stop の入力の `stop_hook_active` が true なら検査せずに通し、止めた応答の書き直しを再び止めない。`stop_hook_active` はターン全体の値であり、ほかの Stop の hook が先に止めたターンでも true になる。そのため、`inspect_stop.py` などが先に止めたターンでは、書き直した応答の「次:」の行を検査しない。
@@ -275,7 +225,7 @@ PreToolUse(AskUserQuestion)は、止めた直後に同じ内容で呼び直し�
 
 続けさせるのは 1 ターンに 1 回だけである。`stop_hook_active` はほかの Stop の hook と共有するため、`inspect_stop.py` か `guard_next_line.py` が先に止めたターンでは、続きの応答を検査しない。同じ応答に 2 つの hook が当たれば、両方の指示が同じ続きの応答に届く。
 
-環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは検査しない。build の `loop.py` は反復の `claude -p` の環境にこの値を渡す。反復の最後の応答は本人が読まず(本人が読むのは進捗ファイル・Implementation Notes・PR)、続きの応答は費用だけを増やすためである。
+環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは検査しない。最後の応答を本人が読まない `claude -p` を反復して起動する呼び出し側は、その環境にこの値を渡す。本人が読まない応答では、続きの応答は費用だけを増やすためである。
 
 読めない入力・文字列でない応答・想定外の例外の扱いは `guard_next_line.py` と同じである。応答の本文は標準エラーにもファイルにも書かない。
 
@@ -291,7 +241,7 @@ PreToolUse(AskUserQuestion)は、止めた直後に同じ内容で呼び直し�
 - 否定の言い換え(「変わらない」など、上の 4 つ以外の形)と、形だけの範囲の書き足しは検出しない。
 - ファイル名は空白にしてから検査するので、ファイル名が名前の代わりになる文では検出する。例は、ファイル名の直後の番号の並び(`Node.js 18 と 20`)、識別子の後のファイル名(`TASK-901 guard.py の修正`)、表の行の名前のセルがファイル名だけの識別子である。
 - コミット SHA は対象にしない。
-- build 以外の `claude -p` では、当たった応答の後の続きの応答が結果になる。`-p` は最後の応答だけを結果として出すためである。
+- 環境変数を渡さない `claude -p` では、当たった応答の後の続きの応答が結果になる。`-p` は最後の応答だけを結果として出すためである。
 
 `inspect_write.py`(PostToolUse)と `inspect_stop.py`(Stop)は日本語文書の検査を行う。発火するのは、拡張子が `.md` / `.markdown` で、日本語文字が 30 文字以上あり、除外パターンに一致しないファイルへの書き込みに限る。警告には、検出の一覧、検出箇所を含む文をカテゴリ別の指針に従って直す指示(指針が残すとする文は残す)、語ごとの言い換え例、カテゴリ別の指針と、見出しが 10 を超える文書では分担の通知が入る。通知は同じファイルに対して状態ファイルが削除されるまで初回だけ出す。Stop は重大カテゴリの検出が残っていない完了のときに状態ファイルを削除するので、通常は 1 回の応答につき初回だけになる。検出が残ったままブロックの上限に達すると、重大カテゴリの検出がすべて解消された完了(状態ファイルの削除)まで再び出ない。状態ファイルは、一時ディレクトリの中の利用者ごとのディレクトリ(所有者だけが読み書きできる)に置き、シンボリックリンクをたどらずに読み書きする。ディレクトリがリンクか他人の所有のとき、状態を保存できないとき、`os.getuid` の無い環境(Windows)では、状態を使わない。このとき書き込み時の警告は返し、分担の通知は書き込みのたびに出す。完了時の再検査は行わない。標準入力の JSON は、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らず UTF-8 として読む。
 
@@ -317,7 +267,7 @@ PreToolUse(AskUserQuestion)は、止めた直後に同じ内容で呼び直し�
 plugins/dev-skills/    # dev-skills プラグイン(marketplace.json の source)
   .claude-plugin/      # プラグインのマニフェスト plugin.json
   skills/              # スキル(1 スキル 1 ディレクトリ。SKILL.md と references/・scripts/)
-  agents/              # develop が起動する 4 つのサブエージェントとゲートの gate
+  agents/              # ゲートのサブエージェント gate
   hooks/               # hooks.json の配線・hook のスクリプト
   pstack/              # 同期のスクリプトが書き出した上流の pstack(skills/・agents/・LICENSE・UPSTREAM)。手で編集しない
   tests/               # プラグインの unittest の単体テスト
@@ -374,11 +324,11 @@ $ sh -c 'for d in . plugins/*/; do claude plugin validate "$d" --strict || exit 
 
 スキルの `SKILL.md` と `references/` のファイルを書くときは、次の規則に従う。
 
-- 雛形は、コピーするとそのまま下書きになる形で提供する。節ごとの書き方の説明は各節の見出しの直下に HTML コメントで書き、使う人は、すべての節を書き終えてからコメントを削除する。write-doc の lint は HTML コメントを検査しないため、説明の文面は検出の対象にならない。例は `plugins/dev-skills/skills/specify/references/prd.md` である。
-- 別のスキルの `SKILL.md` の節か `README.md` の節を番号で指すときは、その節をファイルの中で最初に指す箇所に、「develop 6.(実装と点検のループ)」のように節の見出しを並記する。節を追加・削除すると、番号は別の節を指す。見出しを並記しておくと、番号と見出しの食い違いを `tests/test_section_references.py` が検出する。読み手も、指す先を開かずにどの節を指すかが分かる。`references/` のファイルの節を指すときと、同じスキルの中の節を指すときは、並記しなくてよい。
+- 雛形は、コピーするとそのまま下書きになる形で提供する。節ごとの書き方の説明は各節の見出しの直下に HTML コメントで書き、使う人は、すべての節を書き終えてからコメントを削除する。write-doc の lint は HTML コメントを検査しないため、説明の文面は検出の対象にならない。例は `plugins/doc/skills/write-doc/references/templates/readme.md` である。
+- 別のスキルの `SKILL.md` の節か `README.md` の節を番号で指すときは、その節をファイルの中で最初に指す箇所に、「respond 3.2(最後の行に次の行動を 1 つ書く)」のように節の見出しを並記する。節を追加・削除すると、番号は別の節を指す。見出しを並記しておくと、番号と見出しの食い違いを `tests/test_section_references.py` が検出する。読み手も、指す先を開かずにどの節を指すかが分かる。`references/` のファイルの節を指すときと、同じスキルの中の節を指すときは、並記しなくてよい。
 - 上流の資料(yomiyasu など)にある条件付きの規則(文脈で言い換え先が変わる比喩動詞など)を write-doc へ取り込むときは、語ごとに、システム開発の文書で字義どおりの正当な用法があるかを確かめる。条件付きの規則は lint が検出しないため、正当な用法が無い語は `plugins/doc/skills/write-doc/scripts/forbidden_phrases.json` に禁止語として登録し、lint で検出する。開発文書でも正当な用法と言い換えるべき用法の両方がある語(引き返す・契約・正本など)だけを、`plugins/doc/skills/write-doc/references/sentence.md` に条件付きの規則として書く。上流の lint が前後の語・同じ文の語の条件で字義どおりの用法を外している語は、その条件を写した正規表現でカタログに登録する(書き方はカタログの `_comment`)。
 - 上流の資料の出典は `CREDITS.md` の表に 1 行で書く。書く項目は表の列(出典・ライセンス・著作権者・版とコミット・反映先のスキル)である。スキルの `SKILL.md` と `references/` には書かない。CLI がスキルを読み込むたびに出典の文面もコンテキストに入るためである。`CREDITS.md` は帰属表示と上流の差分の起点である。文面の転載の扱いと取り込んだ範囲の追い方は `CREDITS.md` の前書きに書いた。
-- 規則を具体的な手段の禁止や指示の列挙だけで書かない。列挙に無い場面でも判定を導ける考え(何を守るためか・判定の問い)を書く。手段は考えの例として書く。lint で検出する禁止語の登録はこの規則から除く。例は ponytail の「テストの判定」(2 つの想像上の編集で判定する)である。規則が無くてもエージェントが同じに振る舞う文は書かない。そうした文を見つけたら削る。
+- 規則を具体的な手段の禁止や指示の列挙だけで書かない。列挙に無い場面でも判定を導ける考え(何を守るためか・判定の問い)を書く。手段は考えの例として書く。lint で検出する禁止語の登録はこの規則から除く。規則が無くてもエージェントが同じに振る舞う文は書かない。そうした文を見つけたら削る。
 
 ### 6.3. pstack の同期
 

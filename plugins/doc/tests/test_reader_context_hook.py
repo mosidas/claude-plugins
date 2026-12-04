@@ -281,7 +281,7 @@ class GuardReaderContextTest(unittest.TestCase):
         self.assertDetected(DETECTED, IDENTIFIER, "TASK-250.15")
         self.assertPassed(DETECTED, active=True)
 
-    def test_buildの反復では書かない(self) -> None:
+    def test_反復の環境変数が1なら書かない(self) -> None:
         self.assertPassed(DETECTED, env={BUILD_ITERATION: "1"})
         for value in ("0", "", "true"):
             with self.subTest(value=value):

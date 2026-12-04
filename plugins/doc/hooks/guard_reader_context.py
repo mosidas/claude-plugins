@@ -22,9 +22,8 @@ additionalContext は `decision: block` と違い会話に hook のエラーと�
 `stop_hook_active` はターン全体の値であり、このターンで別の Stop hook(guard_next_line.py など)が続きを求めた
 後の応答でも true になる。true なら検査しない(続きの応答を再び続けさせず、1 ターンに 1 回にする)。
 
-環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは検査しない。build の loop.py が反復の `claude -p` に渡す。
-反復の最後の応答は本人が読まず(本人が読むのは進捗ファイル・Implementation Notes・PR)、続きの応答は費用だけを
-増やすためである。
+環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは検査しない。反復で起動する `claude -p` に呼び出し側が渡す。
+反復の最後の応答は本人が読まず、続きの応答は費用だけを増やすためである。
 
 UTF-8 の JSON の dict として読めない入力と、`last_assistant_message` が文字列でない入力は何も書かずに通す
 (fail-open)。この hook は応答の書き方を直させるもので漏えいを防ぐものではなく、自分の解析の失敗で続けさせると

@@ -1,4 +1,4 @@
-"""ゲート(gate・gate-reviewer)の判定を記録し、gh pr merge を記録と照合する hook(`merge_gate.py`)の単体テスト。
+"""ゲート(gate)の判定を記録し、gh pr merge を記録と照合する hook(`merge_gate.py`)の単体テスト。
 
 hook は `sys.exit` を呼び、`CLAUDE_PLUGIN_DATA` の下に記録とログを書くため、すべて `CLAUDE_PLUGIN_DATA` を
 一時ディレクトリに向けたサブプロセスで確かめる。入力は実機で観測した形にする。auto モードでは
@@ -26,8 +26,7 @@ from unittest import mock
 import helpers
 
 HOOK = helpers.PLUGIN_ROOT / "hooks" / "merge_gate.py"
-GATE = "dev-skills:gate-reviewer"
-NEW_GATE = "dev-skills:gate"
+GATE = "dev-skills:gate"
 REPO = "github.com/example/demo"
 GIT_ENV = {
     "GIT_CONFIG_GLOBAL": os.devnull,
@@ -297,18 +296,10 @@ class MergeGateRecordTest(MergeGateCase):
             [(e["level"], e["event"]) for e in self.events()], [("info", "gate_recorded"), ("info", "gate_record_removed")]
         )
 
-    def test_gate_の報告のマージ可から記録ができる(self) -> None:
-        for payload in (handback(self.approve(), NEW_GATE), subagent_stop(self.approve(), NEW_GATE)):
-            with self.subTest(event=payload["hook_event_name"]):
-                self.record(payload)
-                self.assertRecorded()
-                self.record_path().unlink()
-        self.assertEqual([e["event"] for e in self.events()], ["gate_recorded"] * 2)
-
-    def test_gate_の差し戻しは同じ_SHA_の記録を消す(self) -> None:
-        self.record(handback(self.approve(), NEW_GATE))
+    def test_SubagentStop_の差し戻しも同じ_SHA_の記録を消す(self) -> None:
+        self.record(handback(self.approve()))
         self.assertTrue(self.record_path().exists())
-        self.record(subagent_stop(report(f"差し戻し {self.head}", self.repo, None), NEW_GATE))
+        self.record(subagent_stop(report(f"差し戻し {self.head}", self.repo, None)))
         self.assertFalse(self.record_path().exists())
         self.assertEqual(
             [(e["level"], e["event"]) for e in self.events()], [("info", "gate_recorded"), ("info", "gate_record_removed")]
@@ -429,8 +420,7 @@ class MergeGateRecordTest(MergeGateCase):
         self.assertEqual(list(target.iterdir()), [], "リンク先に記録もログも書かない")
 
     def test_ゲートのエージェントでない報告は記録もログもしない(self) -> None:
-        self.record(handback(self.approve(), agent_type="dev-skills:reviewer"))
-        self.record(subagent_stop(self.approve(), agent_type="gate-reviewer"))
+        self.record(handback(self.approve(), agent_type="dev-skills:poteto-agent"))
         self.record(subagent_stop(self.approve(), agent_type="gate"))
         self.assertFalse(self.store.exists())
         self.record(handback(self.approve()))
@@ -584,7 +574,7 @@ class MergeGateCheckTest(MergeGateCheckCase):
             f"## 判定\nマージ可 {self.head}\n- リポジトリ: {self.repo}\n- PR 本文案: {self.body}\n"
             "- 点検: Claude だけ(Codex CLI を使えなかった: PATH に無い)\n\n## 指摘\nなし\n"
         )
-        self.record(handback(verdict, NEW_GATE))
+        self.record(handback(verdict))
         self.assertIsNone(self.merge("gh pr merge 7 --merge"))
         self.assertEqual(self.checked(), [("info", "pass", PR_URL, self.head)])
 
