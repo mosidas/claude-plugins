@@ -1,6 +1,7 @@
 """マーケットプレイスが登録する全プラグインの hooks・スキル・エージェントの特性テスト。
 
-利用者が受け取る登録(hooks の一覧・プラグインごとのスキルとエージェント・標準と流行のプラグインの構成)を固定する。
+利用者が受け取る登録(hooks の一覧・doc と dev-skills のスキルとエージェント・標準と流行のプラグインの構成)を固定し、
+README の「1. 提供するもの」の表を全プラグインのスキル・エージェント・hooks の実物と突き合わせる。
 """
 
 from __future__ import annotations
@@ -52,6 +53,49 @@ def script_path(command: str) -> str:
     return path
 
 
+def plugin_components() -> tuple[set[tuple[str, str, str]], set[str]]:
+    """(プラグイン, 種別, 名前) の集合と pstack のスキルの名前を、全プラグインのマニフェストと hooks.json から集める。"""
+    components: set[tuple[str, str, str]] = set()
+    pstack_skills: set[str] = set()
+    for name, root in plugins():
+        manifest = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        for skills_dir in manifest.get("skills", ["./skills"]):
+            for skill in (root / skills_dir).glob("*/SKILL.md"):
+                components.add((name, "スキル", skill.parent.name))
+                if "pstack" in Path(skills_dir).parts:
+                    pstack_skills.add(skill.parent.name)
+        for agent in manifest.get("agents", [path.relative_to(root).as_posix() for path in root.glob("agents/*.md")]):
+            components.add((name, "サブエージェント", Path(agent).stem))
+    names = {root: name for name, root in plugins()}
+    for root, _, _, command, _ in hook_commands():
+        components.add((names[root], "hook", Path(script_path(command)).name))
+    return components, pstack_skills
+
+
+def readme_components() -> tuple[set[tuple[str, str, str]], int]:
+    """README の「1. 提供するもの」の表から (プラグイン, 種別, 名前) の集合と、pstack の行のスキルの数を読む。"""
+    readme = (helpers.REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n## 1. 提供するもの\n", 1)[1].split("\n## ", 1)[0]
+    rows = [line for line in section.splitlines() if line.startswith("|")][2:]
+    components: set[tuple[str, str, str]] = set()
+    pstack_count = 0
+    for row in rows:
+        component, plugin, kind, _ = (cell.strip() for cell in row.strip("|").split("|"))
+        names = re.findall(r"`([^`]+)`", component)
+        if kind.startswith("スキル・サブエージェント"):
+            components |= {(plugin, "サブエージェント", name) for name in names}
+            pstack_count = int(re.search(r"(\d+) スキル", component).group(1))
+        elif kind.startswith("hook"):
+            components |= {(plugin, "hook", Path(name).name) for name in names}
+        elif kind.startswith("スキル"):
+            components |= {(plugin, "スキル", name) for name in names}
+        elif kind.startswith("サブエージェント"):
+            components |= {(plugin, "サブエージェント", name) for name in names}
+        else:
+            raise AssertionError(f"README の表の種別 {kind!r} を読めない")
+    return components, pstack_count
+
+
 class MarketplaceTest(unittest.TestCase):
     def test_全プラグインのhooksの登録が決めた一覧と一致する(self) -> None:
         registered = sorted(
@@ -87,6 +131,14 @@ class MarketplaceTest(unittest.TestCase):
         manifest = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         self.assertIn("./skills", manifest.get("skills", []))
         self.assertIn("./pstack/skills", manifest.get("skills", []))
+
+    def test_READMEの提供するものの表が全プラグインのスキルとエージェントとhooksと一致する(self) -> None:
+        listed, pstack_count = readme_components()
+        actual, pstack_skills = plugin_components()
+        self.assertEqual(sorted(listed - actual), [], "README にあって実物に無い")
+        unlisted = actual - listed
+        self.assertEqual(sorted(c for c in unlisted if not (c[1] == "スキル" and c[2] in pstack_skills)), [], "実物にあって README に無い")
+        self.assertEqual(len(unlisted), pstack_count, "README の pstack の行のスキルの数")
 
     def test_hookのコマンドが指すスクリプトがそのプラグインの中にある(self) -> None:
         commands = hook_commands()
