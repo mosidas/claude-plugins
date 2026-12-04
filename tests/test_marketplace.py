@@ -73,7 +73,6 @@ class MarketplaceTest(unittest.TestCase):
             ("Stop", "", "guard_reader_context.py", 10),
             ("SubagentStart", "^dev-skills:planner$", "planner_gate.py", 10),
             ("SubagentStop", "^dev-skills:gate$", "merge_gate.py", 20),
-            ("SubagentStop", "^dev-skills:gate-reviewer$", "merge_gate.py", 20),
             ("UserPromptExpansion", "^dev-skills:dive$", "inject_dive_layers.py", 10),
         ])
         self.assertEqual(registered, expected)

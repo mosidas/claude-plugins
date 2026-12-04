@@ -73,16 +73,6 @@
             "timeout": 20
           }
         ]
-      },
-      {
-        "matcher": "^dev-skills:gate-reviewer$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/merge_gate.py\"",
-            "timeout": 20
-          }
-        ]
       }
     ],
     "UserPromptExpansion": [
