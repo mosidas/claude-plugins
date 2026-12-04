@@ -27,16 +27,6 @@
             "timeout": 40
           }
         ]
-      },
-      {
-        "matcher": "Agent",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/planner_gate.py\"",
-            "timeout": 10
-          }
-        ]
       }
     ],
     "PostToolUse": [
@@ -47,18 +37,6 @@
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/merge_gate.py\"",
             "timeout": 20
-          }
-        ]
-      }
-    ],
-    "SubagentStart": [
-      {
-        "matcher": "^dev-skills:planner$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/planner_gate.py\"",
-            "timeout": 10
           }
         ]
       }

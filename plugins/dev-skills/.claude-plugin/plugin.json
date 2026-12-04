@@ -5,10 +5,6 @@
   "skills": ["./skills", "./pstack/skills"],
   "agents": [
     "./agents/gate.md",
-    "./agents/gate-reviewer.md",
-    "./agents/implementer.md",
-    "./agents/planner.md",
-    "./agents/reviewer.md",
     "./pstack/agents/comment-sicko.md",
     "./pstack/agents/poteto-agent.md"
   ],

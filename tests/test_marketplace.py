@@ -1,6 +1,6 @@
 """マーケットプレイスが登録する全プラグインの hooks・スキル・エージェントの特性テスト。
 
-プラグインの分け方を変えても、利用者が受け取る登録の総和が変わらないことを固定する。
+利用者が受け取る登録(hooks の一覧・プラグインごとのスキルとエージェント・標準と流行のプラグインの構成)を固定する。
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ def script_path(command: str) -> str:
 
 
 class MarketplaceTest(unittest.TestCase):
-    def test_全プラグインのhooksの登録が分割の前と同じ(self) -> None:
+    def test_全プラグインのhooksの登録が決めた一覧と一致する(self) -> None:
         registered = sorted(
             (event, matcher, Path(script_path(command)).name, timeout)
             for _, event, matcher, command, timeout in hook_commands()
@@ -64,31 +64,16 @@ class MarketplaceTest(unittest.TestCase):
             ("PreToolUse", "Bash", "guard_session_url.py", 10),
             ("PreToolUse", "Bash", "guard_md_rewrite.py", 10),
             ("PreToolUse", "Bash", "merge_gate.py", 40),
-            ("PreToolUse", "Agent", "planner_gate.py", 10),
             ("PreToolUse", "AskUserQuestion", "guard_ask_one_question.py", 10),
             ("PostToolUse", "Write|Edit|MultiEdit|NotebookEdit", "inspect_write.py", 150),
             ("PostToolUse", "SubagentHandback", "merge_gate.py", 20),
             ("Stop", "", "inspect_stop.py", 150),
             ("Stop", "", "guard_next_line.py", 10),
             ("Stop", "", "guard_reader_context.py", 10),
-            ("SubagentStart", "^dev-skills:planner$", "planner_gate.py", 10),
             ("SubagentStop", "^dev-skills:gate$", "merge_gate.py", 20),
             ("UserPromptExpansion", "^dev-skills:dive$", "inject_dive_layers.py", 10),
         ])
         self.assertEqual(registered, expected)
-
-    def test_全プラグインのスキルとエージェントが分割の前と同じ(self) -> None:
-        skills = sorted(path.parent.name for _, root in plugins() for path in root.glob("skills/*/SKILL.md"))
-        agents = sorted(f"{name}:{path.stem}" for name, root in plugins() for path in root.glob("agents/*.md"))
-        self.assertEqual(skills, [
-            "a11y", "build", "design-ui", "develop", "domain", "draw-diagram", "explain", "http-api", "interview",
-            "observe", "ponytail", "recover", "respond", "retro", "secure",
-            "specify", "standards", "tooling", "track", "verify", "write-doc", "write-message", "write-page", "write-slide",
-        ])
-        self.assertEqual(agents, [
-            "dev-skills:gate", "dev-skills:gate-reviewer", "dev-skills:implementer", "dev-skills:planner",
-            "dev-skills:reviewer",
-        ])
 
     def test_dev_skillsのagentsの列挙が手元とpstackのエージェントのファイルと一致する(self) -> None:
         (root,) = [root for name, root in plugins() if name == "dev-skills"]

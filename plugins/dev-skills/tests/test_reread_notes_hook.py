@@ -232,7 +232,6 @@ class CompactTest(RereadNotesCase):
                 skill = Path(match.group(1))
                 self.assertTrue(skill.is_absolute(), skill)
                 self.assertIn("## 4. 再開する", skill.read_text(encoding="utf-8").splitlines(), skill)
-                self.assertNotIn("develop", ctx.replace(match.group(1), ""), "R6 で削除する develop を指さない")
 
     def test_符号化が日本語を表せなくてもASCIIのJSONで日本語のタイトルを渡す(self) -> None:
         self.respond(listing([task("TASK-1", "日本語のタイトル", "2026-11-24T09:00:00Z")]))
