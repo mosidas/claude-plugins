@@ -55,4 +55,3 @@ description: HTML で配布する説明資料(図・表・切り替えの UI を
 | `../draw-diagram/` | SKILL.md と references の全部(図の判断・工程・`.mmd`・SVG・`render.py`)。`references/svg.md` 8. は接頭辞の規則を参照する | `references/svg.md` 8. の雛形の HTML |
 
 - 資料の中に画面のモックを載せるときも、design-ui(`design-ui:design-ui`)がスキルの一覧にあれば読み、モックはその手順で作る。
-- 往復での指摘は、retro の「本人の指摘」に含めない。実装の後に受けた見た目の指摘は含める。
