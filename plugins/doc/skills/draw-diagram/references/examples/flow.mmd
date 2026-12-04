@@ -1,43 +1,43 @@
-%% build の工程の論理構造。主体 = subgraph(ユーザー / AI セッション / loop.py / コンテキストの外)、処理・情報 = ノード。
-%% 順序は辺と「停止条件?」の分岐で示す。どのスキルがいつ動くかは枠の題(build 3.・build 4.)とノード(develop)に書く。
-%% develop の中のサブエージェント(planner・implementer・reviewer・gate-reviewer)は develop のノードの補足に書き、
-%% 内部の往復は develop スキルの図に委ねる。SVG(flow.svg)への描画は本構造を正とする。
-flowchart LR
+%% PR をゲートで点検してからマージするまでの論理構造。主体 = subgraph(ユーザー / 統括のセッション / ゲート / merge_gate.py / コンテキストの外)、処理・情報 = ノード。
+%% 順序は辺と「記録と一致?」の分岐で示す。どのコンポーネントがいつ動くかは枠の題(ゲート・merge_gate.py)とノードの補足に書く。
+%% ゲートの中の 2 席(Claude と Codex CLI)はゲートのノードの補足に書き、点検の手順は含めない。
+%% 差し戻しの後の直し・ゲートの後に base を取り込んだ PR の照合・照合で確認を求める場合(PR を特定できないなど)は含めない。
+flowchart TB
   subgraph user["ユーザー"]
-    instruct["PRD を渡し、承認する"]
-    run["loop.py を起動する"]
-    answer["要判断に回答する"]
+    request["作業を依頼する"]
+    approve["マージを承認する"]
   end
 
-  subgraph decompose["AI セッション(分解): build スキル 3.、1 回"]
-    split["PRD をタスクに分け、backlog と進捗ファイルを書く"]
+  subgraph session["統括のセッション(/dev-skills:dive)"]
+    pr["実装して PR を作る"]
+    launch["ゲートを起動する"]
+    ask["マージの承認を求める"]
+    merge["gh pr merge を実行する"]
+    done["タスクを Done にする"]
+  end
+
+  subgraph gate["ゲート(サブエージェント dev-skills:gate): PR を作った後、マージの前"]
+    review["差分を点検して判定を返す"]
+  end
+
+  subgraph hook["merge_gate.py(hook): ゲートの報告の後、gh pr merge の前"]
+    record["判定を記録に書く"]
+    check{"記録と一致?"}
   end
 
   subgraph outside["コンテキストの外"]
-    state[(進捗ファイル・backlog)]
+    state[(ゲートの判定の記録)]
   end
 
-  subgraph loop["loop.py(スクリプト)"]
-    judge{"停止条件?"}
-    launch["新しいセッションを起動する"]
-  end
-
-  subgraph iterate["AI セッション(反復): build スキル 4.、タスクごとに新しいプロセス"]
-    pick["タスクを 1 つ取る"]
-    develop["develop スキルを回す"]
-    verify["受け入れ条件を検証して Done にする"]
-  end
-
-  instruct -->|"PRD"| split
-  instruct -->|"承認後"| run
-  split -->|"タスクと進捗ファイルを書く"| state
-  run -->|"起動"| judge
-  state -->|"セッションが終わるたびに読む"| judge
-  judge -->|"いいえ"| launch
-  judge -->|"はい: 止まる"| answer
-  launch -->|"claude -p"| pick
-  state -->|"タスクと回答を読む"| pick
-  pick -->|"1 タスク"| develop
-  develop -->|"PR と CI 通過"| verify
-  verify -->|"Done・記録・停止を書く"| state
-  answer -->|"回答を書いて再び起動"| run
+  request -->|"依頼"| pr
+  pr -->|"PR 本文のファイル"| launch
+  launch -->|"起動"| review
+  review -->|"報告"| record
+  record -->|"書く"| state
+  review -->|"マージ可の判定"| ask
+  ask -->|"承認の依頼"| approve
+  approve -->|"承認"| merge
+  merge -->|"gh pr merge のコマンド"| check
+  state -->|"読む"| check
+  check -->|"はい: 通す"| done
+  check -->|"いいえ: 止めてゲートで点検し直すよう求める"| launch
