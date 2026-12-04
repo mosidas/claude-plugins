@@ -22,6 +22,9 @@ STANDARDS = {
     "observe": ("OpenTelemetry semantic conventions 1.45.0",),
 }
 
+TRENDS = {"design-ui", "tooling"}
+TREND_HEADINGS = ["1. 主流を調べる手順", "2. 主流から外れるときの決まり"]
+
 
 def plugins() -> list[tuple[str, Path]]:
     """(プラグインの name, root) をマーケットプレイスの登録から集める。"""
@@ -81,7 +84,7 @@ class MarketplaceTest(unittest.TestCase):
         self.assertEqual(skills, [
             "a11y", "build", "design-ui", "develop", "domain", "draw-diagram", "explain", "http-api", "interview",
             "observe", "ponytail", "recover", "respond", "retro", "secure",
-            "specify", "standards", "track", "verify", "write-doc", "write-message", "write-page", "write-slide",
+            "specify", "standards", "tooling", "track", "verify", "write-doc", "write-message", "write-page", "write-slide",
         ])
         self.assertEqual(agents, [
             "dev-skills:gate", "dev-skills:gate-reviewer", "dev-skills:implementer", "dev-skills:planner",
@@ -132,11 +135,24 @@ class MarketplaceTest(unittest.TestCase):
                     self.assertIn(standard, text)
                 self.assertIn("## 3. 準拠と言うために確かめること", text.splitlines())
 
-    def test_標準の層が名指すスキルが標準のプラグインと一致する(self) -> None:
+    def test_流行のプラグインが同名のスキルを1つだけ持ちSKILL_mdの2節だけで構成される(self) -> None:
+        roots = dict(plugins())
+        for name in sorted(TRENDS):
+            with self.subTest(plugin=name):
+                self.assertIn(name, roots, "マーケットプレイスに登録されている")
+                skills = sorted(path.parent.name for path in roots[name].glob("skills/*/SKILL.md"))
+                self.assertEqual(skills, [name])
+                skill_dir = roots[name] / "skills" / name
+                self.assertEqual(sorted(path.name for path in skill_dir.iterdir()), ["SKILL.md"])
+                lines = (skill_dir / "SKILL.md").read_text(encoding="utf-8").splitlines()
+                headings = [line.removeprefix("## ") for line in lines if line.startswith("## ")]
+                self.assertEqual(headings, TREND_HEADINGS)
+
+    def test_標準と流行の層が名指すスキルが標準と流行のプラグインと一致する(self) -> None:
         roots = dict(plugins())
         layer = (roots["dev-skills"] / "skills" / "standards" / "SKILL.md").read_text(encoding="utf-8")
         named = {match.group(1) for match in re.finditer(r"`(\w[\w-]*):\1`", layer)}
-        self.assertEqual(named, set(STANDARDS))
+        self.assertEqual(named, set(STANDARDS) | TRENDS)
 
     def test_respondを注入するのはdocのプラグインだけ(self) -> None:
         names = {root: name for name, root in plugins()}

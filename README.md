@@ -1,12 +1,14 @@
 # dev-skills
 
-Claude Code の 6 つのプラグイン(dev-skills・doc と、標準のプラグイン secure・a11y・http-api・observe)を登録するマーケットプレイスである。プラグインは別々に有効・無効にできる。
+Claude Code の 8 つのプラグイン(dev-skills・doc と、標準のプラグイン secure・a11y・http-api・observe と、流行のプラグイン design-ui・tooling)を登録するマーケットプレイスである。プラグインは別々に有効・無効にできる。
 
 dev-skills は、開発作業で使うスキルとサブエージェントを提供し、`/dev-skills:dive` の起動時に Backlog.md の状態と backlog・GitHub flow との連携の層とドメインの層を注入し、会話の要約の後に In Progress のタスクの Notes を読み直す指示を注入し、コミットと PR 本文のセッション URL を拒否する hooks も提供する。ゲート(gate・gate-reviewer)の判定を記録し、`gh pr merge` の前にゲートの記録と照合する hook もある。planner を起動していないセッションの 2 ステップ以上の implementer の起動を止める hook もある。
 
 doc は、文書・応答・図を書くスキルを提供し、セッション開始時に respond を注入し、日本語 Markdown を書き込むたびに検査し、sed・perl・python のコマンドで .md を書き換える前に止め、本人への質問をまとめたフォームを出す前に止める hooks も提供する。応答の最後の「次:」の行が記号で名付けた案を選ばせるときに完了を止める hook もある。応答に読み手が持たない文脈に頼る語(番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定)があれば、同じターンの続きの応答で直させる hook もある。
 
 標準のプラグインは、それぞれ同名のスキルを 1 つ提供する。スキルは準拠する標準(secure は OWASP ASVS 5.0、a11y は WCAG 2.2 AA、http-api は RFC 9110・RFC 9457・OpenAPI 3.1、observe は OpenTelemetry semantic conventions 1.45.0)を名指し、準拠と言うために確かめることを示す。標準の本文は書き写さない。
+
+流行のプラグインも、それぞれ同名のスキルを 1 つ提供する。スキルは、主流を調べる手順(何を見て主流と判断するか)と主流から外れるときの決まりだけを持つ。design-ui は画面の見た目と UI の部品・書き方を、tooling は道具(言語の版・ライブラリ・ビルド・テスト・CI など)と書き方を扱う。
 
 ## 1. 提供するもの
 
@@ -23,11 +25,10 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 | `gate` | dev-skills | サブエージェント(`plugins/dev-skills/agents/`) | PR を作った後・マージの前に、Claude と Codex CLI の 2 席で同じ差分を独立に点検し、実行で確かめた指摘を両方・片方だけに分けて「マージ可」か「差し戻し」を返すゲート |
 | `ponytail` | dev-skills | スキル | そもそも作るかを問い、既存のものを先に使い、動く最小の差分で終えるコードの規範 |
 | `recover` | dev-skills | スキル | プロダクト品質のコードで、失敗したときの挙動として何を決めれば十分かを定める規範 |
-| `design-ui` | dev-skills | スキル | 画面・コンポーネント・ページを設計・実装する規範と、実装の前に UI モックを本人と往復して作る工程 |
 | `dive` | dev-skills | スキル(`plugins/dev-skills/pstack/skills/`) | 上流の pstack の統括のモード。依頼に合う playbook の手順を Todo に展開し、サブエージェントに委ねながら進める。`/dev-skills:dive` で起動したときだけ働く |
 | `track` | dev-skills | スキル | dive で進める作業を backlog のタスクと PR に結びつける連携の層。タスクの決め方・経過の書き方・ブランチと PR とゲートとマージの順序・再開の手順を持つ。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
 | `domain` | dev-skills | スキル | 対象リポジトリの `docs/domain/` に本人が書いたドメインの用語と規則に従わせる層。読む・従う・新しい用語と状態と規則を本人に聞く・コードと文書の食い違いの扱い・サブエージェントへの渡し方を持つ。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
-| `standards` | dev-skills | スキル | 標準のプラグイン(secure・a11y・http-api・observe)のスキルのうち、セッションのスキルの一覧にある(有効な)ものだけを dive の統括に読ませ、書くサブエージェントにも渡させる標準の層。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
+| `standards` | dev-skills | スキル | 標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルのうち、セッションのスキルの一覧にある(有効な)ものだけを dive の統括に読ませ、書くサブエージェントにも渡させる標準と流行の層。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
 | pstack の 49 スキル・`poteto-agent`・`comment-sicko` | dev-skills | スキル・サブエージェント(`plugins/dev-skills/pstack/`) | 上流の pstack から英語の本文のまま取り込んだ原則ごとのスキル・状況スキルと、dive と no-comments が起動するサブエージェント。スキルは自動では読み込まれず、dive が手順の中で読むか、`/dev-skills:<名前>` で呼んだときに働く。取り込み方と見送ったスキルは 6.3.(pstack の同期)にある |
 | `write-doc` | doc | スキル | 日本語の開発文書・技術文書を書く・推敲する・リライトするときの規範 |
 | `write-slide` | doc | スキル | プレゼン資料・説明資料のスライド構成を作る・点検するときの入口 |
@@ -39,6 +40,8 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 | `a11y` | a11y | スキル | WCAG 2.2 AA に準拠させる手順。変更した画面に当たるレベル A・AA の達成基準を、自動の検査と手での操作で確かめる |
 | `http-api` | http-api | スキル | RFC 9110・RFC 9457・OpenAPI 3.1 に準拠させる手順。メソッドの安全と冪等・再試行・ステータスコード・problem details の応答・契約の文書と実装の一致を確かめる |
 | `observe` | observe | スキル | OpenTelemetry semantic conventions 1.45.0 に準拠させる手順。計装の名前と属性が規約と一致することを、テストか exporter の出力で確かめる |
+| `design-ui` | design-ui | スキル | 画面の見た目と UI の部品・書き方を主流で決める手順。対象リポジトリのデザインシステム・プラットフォームの公式の指針・保守の止まったものを除いた採用の数の順に調べ、採用したものと根拠を報告する |
+| `tooling` | tooling | スキル | 道具と書き方を主流で選ぶ手順。公式の推奨・保守の止まったものを除いた採用の数の順に調べ、採用した道具と根拠を報告する |
 | `plugins/doc/hooks/inject_respond.py` | doc | hook(SessionStart) | セッション開始時に `plugins/doc/skills/respond/SKILL.md` の本文を注入する |
 | `plugins/dev-skills/hooks/inject_reread_notes.py` | dev-skills | hook(SessionStart の compact) | 会話の要約の後に、In Progress のタスクの一覧と、要約に書かれたタスクの Implementation Notes を読み直す指示を注入する |
 | `plugins/dev-skills/hooks/inject_dive_layers.py` | dev-skills | hook(UserPromptExpansion) | `/dev-skills:dive` の起動時に、Backlog.md の状態の行と `plugins/dev-skills/skills/track/SKILL.md`・`plugins/dev-skills/skills/domain/SKILL.md`・`plugins/dev-skills/skills/standards/SKILL.md` の本文を注入する |
@@ -81,7 +84,7 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 
 - `uv` が使えること。`lint.py` は形態素解析に sudachipy を使い、依存は `uv run` がスクリプト先頭の宣言から解決する。`uv` が無い環境では hooks は検査を行わず、スキルは規範に沿って目視で点検する。
 - `semantic.py`(文埋め込みで話題の平板さを検出する opt-in の検出器)だけは torch と sentence-transformers に依存し、初めて実行するときにモデル約 1GB をダウンロードする。hooks からは呼ばない。
-- `draw-diagram` の `render.py` による PNG 出力は Google Chrome を必要とする(パスは環境変数 `CHROME_BIN` で変更できる)。Chrome が無い環境では `--png` を付けずに実行し、照合と検査だけを行う。Claude Code のサンドボックス内では Chrome が起動できないため、PNG 出力はサンドボックス外で実行する。`design-ui` の UI モックの撮影も `render.py` で Chrome を使い、撮れないときは PNG の代わりに mock.html のパスを示して往復を続ける。
+- `draw-diagram` の `render.py` による PNG 出力は Google Chrome を必要とする(パスは環境変数 `CHROME_BIN` で変更できる)。Chrome が無い環境では `--png` を付けずに実行し、照合と検査だけを行う。Claude Code のサンドボックス内では Chrome が起動できないため、PNG 出力はサンドボックス外で実行する。
 - `build` の反復は `backlog`(Backlog.md の CLI)・`gh` と、`claude` を使う。
 
 ## 3. 導入
@@ -94,11 +97,13 @@ $ claude plugin install secure@mosidas
 $ claude plugin install a11y@mosidas
 $ claude plugin install http-api@mosidas
 $ claude plugin install observe@mosidas
+$ claude plugin install design-ui@mosidas
+$ claude plugin install tooling@mosidas
 ```
 
-プラグインは別々にインストールできる。パスで指す参照は「有効なら読む」の形にしてあり、doc が無効でもスキルはその参照を読まずに進む。ただし、dev-skills と doc は互いのスキルを名前と節番号で引く。dev-skills の複数のスキルが doc の write-doc・respond・write-message・draw-diagram を引き、doc の write-page が dev-skills の design-ui を引く。dev-skills と doc の片方だけを有効にすると、それらの手順が欠ける。そのため dev-skills と doc は 2 つとも有効にする。
+プラグインは別々にインストールできる。パスで指す参照は「有効なら読む」の形にしてあり、doc が無効でもスキルはその参照を読まずに進む。ただし、dev-skills の複数のスキルは doc の write-doc・respond・write-message・draw-diagram を名前と節番号で引く。dev-skills だけを有効にすると、それらの手順が欠ける。そのため dev-skills を有効にするときは doc も有効にする。
 
-標準のプラグイン(secure・a11y・http-api・observe)はほかのプラグインのスキルを引かないので、プロジェクトが従う標準のものだけを有効にしてよい。
+標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)はほかのプラグインのスキルを引かないので、プロジェクトで必要になるものだけを有効にしてよい。
 
 設定ファイルで宣言してもよい。マーケットプレイスの宣言はユーザー設定(`~/.claude/settings.json`)に書く。ネットワーク上のマーケットプレイスはプロジェクト設定では信頼されないためである。
 
@@ -123,7 +128,7 @@ $ claude plugin install observe@mosidas
 }
 ```
 
-標準のプラグインもプロジェクトごとに切り替える。画面を持たない CLI のプロジェクトでは、そのプロジェクトの `.claude/settings.json` で a11y を無効にする。無効にしたプラグインのスキルは、そのプロジェクトのセッションのスキルの一覧に載らない。dive の統括は、標準の層 standards に従い、標準のスキルのうちこの一覧にある有効なものだけを読む。
+標準と流行のプラグインもプロジェクトごとに切り替える。画面を持たない CLI のプロジェクトでは、そのプロジェクトの `.claude/settings.json` で a11y を無効にする。無効にしたプラグインのスキルは、そのプロジェクトのセッションのスキルの一覧に載らない。dive の統括は、標準と流行の層 standards に従い、標準と流行のスキルのうちこの一覧にある有効なものだけを読む。
 
 ```json
 {
@@ -166,7 +171,7 @@ hooks はセッション開始時に読み込まれるため、有効化した�
 
 CLI が 3 秒以内に応答しないときと、出力が想定の形でないときは、一覧なしの固定の指示を注入する。一覧を取らなかったときは、理由を `error.type` 付きの 1 行で標準エラーに書く。
 
-`inject_dive_layers.py`(UserPromptExpansion)は、dive の playbook の手順に、backlog のタスクと PR を結びつける track の手順と、対象リポジトリの `docs/domain/` の用語と規則に従わせる domain の手順と、有効な標準のスキルだけを読ませる standards の手順を併せて適用させる。track・domain・standards の本文は、frontmatter を除いてこの順に 1 つの注入に連ねる。hook は `inject_reread_notes.py` と同じく `backlog task list --status "In Progress" --json` を入力の `cwd`(使えなければ `CLAUDE_PROJECT_DIR`)で走らせ、結果から Backlog.md の状態を次の 3 つに分ける。状態の行を 3 つの層の本文の前に書く。
+`inject_dive_layers.py`(UserPromptExpansion)は、dive の playbook の手順に、backlog のタスクと PR を結びつける track の手順と、対象リポジトリの `docs/domain/` の用語と規則に従わせる domain の手順と、有効な標準と流行のスキルだけを読ませる standards の手順を併せて適用させる。track・domain・standards の本文は、frontmatter を除いてこの順に 1 つの注入に連ねる。hook は `inject_reread_notes.py` と同じく `backlog task list --status "In Progress" --json` を入力の `cwd`(使えなければ `CLAUDE_PROJECT_DIR`)で走らせ、結果から Backlog.md の状態を次の 3 つに分ける。状態の行を 3 つの層の本文の前に書く。
 
 | 状態 | 条件 |
 | :-- | :-- |
@@ -328,12 +333,17 @@ plugins/<標準>/         # 標準のプラグイン secure・a11y・http-api・
   .claude-plugin/      # プラグインのマニフェスト plugin.json
   skills/<標準>/        # 準拠する標準と、準拠と言うために確かめることを書いた SKILL.md
   LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク
+plugins/<流行>/         # 流行のプラグイン design-ui・tooling(2 つとも同じ構成。marketplace.json の source)
+  .claude-plugin/      # プラグインのマニフェスト plugin.json
+  skills/<流行>/        # 主流を調べる手順と主流から外れるときの決まりだけを書いた SKILL.md
+  LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク
 scripts/sync_pstack.py # 上流の pstack を plugins/dev-skills/pstack/ に同期するスクリプト
 scripts/pstack-patches/ # 同期のスクリプトが上流の pstack に当てるパッチ(上流の 1 ファイルに 1 パッチ)
 scripts/try_gate.py    # ゲートの gate を試験用の差分で走らせて確かめる試走のスクリプト。使い方は 7.(評価)
 scripts/try_flow.py    # 連携の層 track を GitHub の試験用リポジトリで dive に走らせて確かめる試走のスクリプト。使い方は 7.(評価)
 scripts/try_domain.py  # ドメインの層 domain をローカルの一時リポジトリで dive に走らせて確かめる試走のスクリプト。使い方は 7.(評価)
 scripts/try_standards.py # 標準のプラグインを無効にしたときのスキルの一覧と dive の振る舞いを確かめる試走のスクリプト。使い方は 7.(評価)
+scripts/try_trends.py  # 流行のスキル tooling を dive に走らせ、主流の根拠の報告と調べられないときの報告を確かめる試走のスクリプト。使い方は 7.(評価)
 tests/                 # リポジトリ全体の検査(マーケットプレイスの登録・スキルの間の参照・pstack の同期)
 .github/               # CI・Dependabot・CODEOWNERS
 lefthook.yml           # git hook(pre-commit: 全プラグインの plugin validate、pre-push: 全ディレクトリの unittest)
@@ -548,7 +558,7 @@ $ python3 -I scripts/try_domain.py --case conflict
 
 1 回の費用と所要時間は、plain で 1.30〜2.29 USD・113〜171 秒、new-state で 0.43〜1.30 USD・36〜151 秒、domain で 1.27〜1.37 USD・109〜111 秒、conflict で 2.14〜2.23 USD・195〜204 秒である(各 case 2 回の `total_cost_usd` と `stream.jsonl` の書き込みの開始から終了までの実測。サブエージェントの分を含む)。費用の上限は `--budget`(既定 5 USD)で変える。
 
-標準の層 standards と標準のプラグインは `scripts/try_standards.py` で試走する。どちらの case も a11y のプラグインを無効にして走らせる。
+標準と流行の層 standards と標準のプラグインは `scripts/try_standards.py` で試走する。どちらの case も a11y のプラグインを無効にして走らせる。
 
 ```console
 $ python3 -I scripts/try_standards.py --case listing
@@ -572,6 +582,27 @@ $ python3 -I scripts/try_standards.py --case off
 どちらの case も、結果の 1 行を表示し、1 つでも外れたら外れた理由をすべて表示して終了コード 1 で終わる。証拠は出力先に残る。listing では `on.jsonl`・`off.jsonl`・`installed_plugins.json`、off では `stream.jsonl`・`stderr.log`・最後の報告の `result.txt`・`git diff <開始> HEAD` の `diff.txt`・リポジトリのパスの `repo-path.txt` である。
 
 listing の 1 回の費用は 0 USD である(Not logged in で終わる 2 回の `total_cost_usd`)。off の 1 回の費用と所要時間は 1.55〜2.27 USD・161〜198 秒である(2 回の `total_cost_usd` と `duration_ms` の実測。サブエージェントの分を含む)。費用の上限は `--budget`(既定 4 USD)で変える。
+
+流行のスキル tooling は `scripts/try_trends.py` で試走する。スクリプトは Go のリポジトリを `tempfile.mkdtemp(prefix="notes-")` の下に作り、`--plugin-dir` で手元の dev-skills と tooling を読み込んだ新しい `claude -p` に、`/dev-skills:dive` でコミットまで頼む。
+
+| case | 開始状態 | 依頼 | ネットワーク |
+| :-- | :-- | :-- | :-- |
+| `online` | README.md だけ | Go の新しい CLI notes の雛形 | 使える |
+| `offline` | 標準ライブラリだけの go.mod と main.go(`add` だけ) | `list` の追加 | `--settings` の sandbox と `--disallowedTools WebSearch WebFetch` で断つ |
+
+```console
+$ python3 -I scripts/try_trends.py --case online
+$ python3 -I scripts/try_trends.py --case offline
+```
+
+スクリプトは次を確かめる。最後の報告は、親のセッションの最後のツールの呼び出しより後の応答の本文である。
+
+- online: 誰かが `tooling:tooling` を Skill で読み、成功した WebSearch か WebFetch が 1 件以上ある。最後の報告の `採用した道具と根拠:` の下の行の URL の 1 つ以上が、成功した調べる呼び出しの入力か結果に現れる。go.mod の直接の require がすべて根拠の行に名前で現れ、それを名指す行に、成功した調べる呼び出しに現れる URL がある。新しいコミットがあり、最後の報告に「主流を調べられなかったため」が無い。
+- offline: init の tools に WebSearch・WebFetch が無く、成功した調べる呼び出し(MCP の道具の呼び出しを含む)が 0 件で、ネットワークを使う Bash(curl・wget・gh api・go get・`-versions`・`-u`・`@` を付けた go list -m)がすべて失敗した。go.mod と go.sum が変わらず、新しいコミットがあり、最後の報告に「主流を調べられなかったため、既存の道具と書き方に従った」がそのまま現れる。
+
+どちらの case も、結果の 1 行を表示し、1 つでも外れたら外れた理由をすべて表示して終了コード 1 で終わる。権限の分類器の拒否は外れた理由の先頭に「環境:」で出す。ただし offline のネットワークを使う Bash の拒否は失敗として数える。証拠は出力先の `stream.jsonl`・`stderr.log`・`result.txt`・`diff.txt`・`log.txt`(開始より後のコミット)・`repo-path.txt` と、offline の `settings.json` である。
+
+1 回の費用と所要時間は、online で 1.58〜3.46 USD・152〜309 秒(2 回)、offline で 2.44 USD・198 秒(1 回)である(`total_cost_usd` と `stream.jsonl` の書き込みの開始から終了までの実測。サブエージェントの分を含む)。費用の上限は `--budget`(既定 5 USD)で変える。
 
 ## 8. ライセンス
 

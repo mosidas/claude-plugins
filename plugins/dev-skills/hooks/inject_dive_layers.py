@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""`/dev-skills:dive` の起動時に、Backlog.md の状態の行と、連携の層(track)・ドメインの層(domain)・標準の層(standards)の本文を注入する UserPromptExpansion hook。
+"""`/dev-skills:dive` の起動時に、Backlog.md の状態の行と、連携の層(track)・ドメインの層(domain)・標準と流行の層(standards)の本文を注入する UserPromptExpansion hook。
 
-dive の playbook は backlog のタスクと PR も、対象リポジトリのドメインの文書も、有効な標準のプラグインも扱わないため、起動のたびに
+dive の playbook は backlog のタスクと PR も、対象リポジトリのドメインの文書も、有効な標準と流行のプラグインも扱わないため、起動のたびに
 `skills/track/SKILL.md`・`skills/domain/SKILL.md`・`skills/standards/SKILL.md` の本文をこの順に併せて読ませる。
 Backlog.md が使えるかは hook が `backlog task list` を走らせて決め、本文の前に状態の行として書く。
 モデルに判定を任せると、未初期化のときに起票を省いたことを本人に伝えない経路が残るためである。
@@ -35,7 +35,7 @@ FRONTMATTER_RE = re.compile(r"^---[^\S\r\n]*\r?\n[\s\S]*?\r?\n---[^\S\r\n]*(?:\r
 SKILLS = Path(__file__).resolve().parent.parent / "skills"
 LAYERS = (TRACK, SKILLS / "domain" / "SKILL.md", SKILLS / "standards" / "SKILL.md")
 
-PREFACE = "dev-skills: /dev-skills:dive の作業に、次の 3 つの層(連携の層 track・ドメインの層 domain・標準の層 standards)を併せて適用する。\n"
+PREFACE = "dev-skills: /dev-skills:dive の作業に、次の 3 つの層(連携の層 track・ドメインの層 domain・標準と流行の層 standards)を併せて適用する。\n"
 READY = "Backlog.md: 使える(`backlog task list` が通った)。1. から行う。"
 MISSING = "Backlog.md: 初期化されていない(`backlog task list` が失敗した)。1. の 1 の「初期化されていない」に当たる。"
 UNKNOWN = "Backlog.md: hook では確かめられなかった。1. の 1 を自分で行う。"

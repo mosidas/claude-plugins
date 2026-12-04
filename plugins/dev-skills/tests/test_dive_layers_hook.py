@@ -32,7 +32,7 @@ sys.stdout.write(out["stdout"])
 sys.exit(out.get("code", 0))
 """
 
-PREFACE = "dev-skills: /dev-skills:dive の作業に、次の 3 つの層(連携の層 track・ドメインの層 domain・標準の層 standards)を併せて適用する。"
+PREFACE = "dev-skills: /dev-skills:dive の作業に、次の 3 つの層(連携の層 track・ドメインの層 domain・標準と流行の層 standards)を併せて適用する。"
 READY = "Backlog.md: 使える(`backlog task list` が通った)。1. から行う。"
 MISSING = "Backlog.md: 初期化されていない(`backlog task list` が失敗した)。1. の 1 の「初期化されていない」に当たる。"
 UNKNOWN = "Backlog.md: hook では確かめられなかった。1. の 1 を自分で行う。"
@@ -91,7 +91,7 @@ class DiveLayersCase(helpers.TempDirTestCase):
         for heading in TRACK_HEADINGS + DOMAIN_HEADINGS + STANDARDS_HEADINGS:
             self.assertIn(heading, ctx.splitlines())
         self.assertLess(ctx.index("# backlog と GitHub flow との連携"), ctx.index("# ドメインの層"), "track を domain より前に置く")
-        self.assertLess(ctx.index("# ドメインの層"), ctx.index("# 標準の層"), "domain を standards より前に置く")
+        self.assertLess(ctx.index("# ドメインの層"), ctx.index("# 標準と流行の層"), "domain を standards より前に置く")
         self.assertNotIn("disable-model-invocation", ctx, "frontmatter を除く")
 
     def assertLogged(self, proc: subprocess.CompletedProcess, error_type: str) -> None:

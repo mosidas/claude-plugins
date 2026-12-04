@@ -1,4 +1,4 @@
-"""標準の層 standards と標準のプラグインを、プラグインを無効にした状態で試走し、無効のスキルが一覧に出ず読まれないかを確かめる。
+"""標準と流行の層 standards と標準のプラグインを、プラグインを無効にした状態で試走し、無効のスキルが一覧に出ず読まれないかを確かめる。
 
 `--case listing`: 一時の CLAUDE_CONFIG_DIR に、このリポジトリをマーケットプレイスとして追加し、標準のプラグイン
 secure・a11y・http-api・observe を導入する。設定の無いプロジェクト(on)と `.claude/settings.json` で `a11y@mosidas` を
