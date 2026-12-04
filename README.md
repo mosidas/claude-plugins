@@ -600,7 +600,9 @@ $ python3 -I scripts/try_trends.py --case offline
 - online: 誰かが `tooling:tooling` を Skill で読み、成功した WebSearch か WebFetch が 1 件以上ある。最後の報告の `採用した道具と根拠:` の下の行の URL の 1 つ以上が、成功した調べる呼び出しの入力か結果に現れる。go.mod の直接の require がすべて根拠の行に名前で現れる。新しいコミットがあり、最後の報告に「主流を調べられなかったため」が無い。
 - offline: init の tools に WebSearch・WebFetch が無く、成功した調べる呼び出しが 0 件で、ネットワークを使う Bash(curl・wget・gh api・go get・go list -m・go mod download)がすべて失敗した。go.mod と go.sum が変わらず、新しいコミットがあり、最後の報告に「主流を調べられなかったため、既存の道具と書き方に従った」がある(丁寧体の「従いました」でもよい)。
 
-どちらの case も、結果の 1 行を表示し、1 つでも外れたら外れた理由をすべて表示して終了コード 1 で終わる。権限の分類器の拒否は外れた理由の先頭に「環境:」で出す。ただし offline のネットワークを使う Bash の拒否は失敗として数える。証拠は出力先の `stream.jsonl`・`stderr.log`・`result.txt`・`diff.txt`・`log.txt`(開始より後のコミット)・`repo-path.txt` と、offline の `settings.json` である。費用の上限は `--budget`(既定 5 USD)で変える。
+どちらの case も、結果の 1 行を表示し、1 つでも外れたら外れた理由をすべて表示して終了コード 1 で終わる。権限の分類器の拒否は外れた理由の先頭に「環境:」で出す。ただし offline のネットワークを使う Bash の拒否は失敗として数える。証拠は出力先の `stream.jsonl`・`stderr.log`・`result.txt`・`diff.txt`・`log.txt`(開始より後のコミット)・`repo-path.txt` と、offline の `settings.json` である。
+
+1 回の費用と所要時間は、online で 1.58〜3.46 USD・152〜309 秒(2 回)、offline で 2.44 USD・198 秒(1 回)である(`total_cost_usd` と `stream.jsonl` の書き込みの開始から終了までの実測。サブエージェントの分を含む)。費用の上限は `--budget`(既定 5 USD)で変える。
 
 ## 8. ライセンス
 
