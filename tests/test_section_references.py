@@ -305,6 +305,16 @@ class 検査関数(TempDirTestCase):
         problems = self.problems("`skills/alpha/references/parallel.md` 3. に従う。\n")
         self.assertAnyContains(problems, "plugins/dev-skills/skills/beta/SKILL.md:1: `skills/alpha/references/parallel.md` 3. の節が無い")
 
+    def test_エージェントのファイルの参照も検査する(self) -> None:
+        rel = "plugins/dev-skills/agents/zeta.md"
+        self.assertEqual(self.problems("alpha 6.(実装と点検のループ)に従う。\n", rel=rel), [])
+        self.assertAnyContains(self.problems("alpha 7. に従う。\n", rel=rel), "plugins/dev-skills/agents/zeta.md:1: alpha 7. の節が無い")
+
+    def test_ほかのプラグインのスキルの節も検査する(self) -> None:
+        self.write("plugins/doc/skills/eta/SKILL.md", "## 2. 文\n")
+        self.assertEqual(self.problems("eta 2.(文)に従う。\n"), [])
+        self.assertAnyContains(self.problems("eta 3. に従う。\n"), "plugins/dev-skills/skills/beta/SKILL.md:1: eta 3. の節が無い")
+
     def test_ファイルの形で助詞のを挟む参照も検査する(self) -> None:
         self.assertEqual(self.problems("`references/parallel.md` の 2. に従う。\n"), [])
         problems = self.problems("`references/parallel.md` の 9. に従う。\n")
