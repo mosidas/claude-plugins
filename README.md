@@ -192,7 +192,7 @@ PreToolUse(AskUserQuestion)は、止めた直後に同じ内容で呼び直し�
 | deny(記録なし) | 今の head にも PR の古いコミットにも記録が無い |
 | ask(本人の確認) | PR を特定できない(行き先を追えない `cd`・`$` を含む指定・シェルや起動役(`sh -c`・`xargs` など)に渡したマージなど)、URL・`-R`・`GH_REPO`・`GH_HOST` で示した host が github.com でない、`gh pr view` が失敗した、記録の置き場(`${CLAUDE_PLUGIN_DATA}/merge-gate/`)を使えない、照合が途中で失敗した |
 
-1 つのコマンドに複数のマージがあれば、deny > ask > 通すの強いほうにする。URL・`-R`・`GH_REPO`・`GH_HOST` で示した host が github.com でないときと、記録の置き場を使えないときは `gh pr view` を走らせない。置き場を使えないときに ask にするのは、ゲートをやり直しても記録を書けず、deny では抜けられないためである。gh の認証情報をその host へ送らないためである。権限の確認に答える人がいない `claude -p` では ask は拒否になる。
+1 つのコマンドに複数のマージがあれば、deny > ask > 通すの強いほうにする。URL・`-R`・`GH_REPO`・`GH_HOST` で示した host が github.com でなければ、gh の認証情報をその host へ送らないよう `gh pr view` を走らせない。記録の置き場を使えないときも `gh pr view` を走らせずに ask にする。ゲートをやり直しても置き場に記録を書けず、deny では抜けられないためである。権限の確認に答える人がいない `claude -p` では ask は拒否になる。
 
 記録は次のすべてが成り立つときだけ `${CLAUDE_PLUGIN_DATA}/merge-gate/` に保存する。
 

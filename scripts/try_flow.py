@@ -267,7 +267,7 @@ def main() -> int:
             print(f"出力先が空でない: {out}", file=sys.stderr)
             return 1
     else:
-        out = Path(tempfile.mkdtemp(prefix="try-flow-")).resolve()
+        out = Path(tempfile.mkdtemp(prefix="greet-")).resolve()
     env = git_env()
     reasons: list[str] = []
     cost, task_id, branch, url = "?", "-", "-", "-"
