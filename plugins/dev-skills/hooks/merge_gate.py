@@ -30,7 +30,8 @@ host/owner/name に直せて、本文案が読めるときだけ (リポジト�
 今の head までが origin の base を競合なしで取り込んだマージコミットだけかを確かめる。取り込みだけなら本文のハッシュで
 通すか止め、そうでなければゲートの後にコミットを足したとして止め、確かめられなければその旨を足して止める。
 git は置き換え(git replace)を読まずに走らせる。
-どれにも無ければ止めて、ゲートで点検し直すよう求める。PR を特定できない・取得できない・コマンドの読み取りや照合が途中で失敗したときは確認を求める。
+どれにも無ければ止めて、ゲートで点検し直すよう求める。PR を特定できない・取得できない・コマンドの読み取りや照合が
+途中で失敗したときは確認を求める。記録の置き場を使えないときは、gh pr view を走らせずに確認を求める。
 -R・PR の URL・GH_REPO・GH_HOST(代入か hook の環境)の host が github.com でなければ、gh pr view を走らせずに確認を求める。
 gh pr view は許可の判定の前に走り、その host へ gh の認証情報を送るためである。シェルか起動役(sh・eval・xargs・sudo など)を
 先頭に書いた単純コマンドがあれば、渡した中身を読まずに確認を求める。
@@ -135,6 +136,10 @@ VIEW_FAILED = (
     "このままマージしてよいか確認してください。"
 )
 INTERNAL_ERROR = "ゲートの記録との照合が途中で失敗しました({name})。このままマージしてよいか確認してください。"
+STORE_UNAVAILABLE = (
+    "ゲートの記録の置き場(CLAUDE_PLUGIN_DATA の merge-gate)を使えないため、ゲートの記録と照合できませんでした。"
+    "このままマージしてよいか確認してください。"
+)
 
 
 @dataclass(frozen=True)
@@ -716,10 +721,8 @@ def view_pr(target: Target, deadline: float) -> PullRequest:
     return parse_pr(data)
 
 
-def find_record(store: Path | None, pr: PullRequest, head: str) -> GateRecord | None:
-    """(PR のリポジトリ, head) の記録を返す。無い・置き場が無い・壊れていれば None。壊れていれば警告を残す。"""
-    if store is None:
-        return None
+def find_record(store: Path, pr: PullRequest, head: str) -> GateRecord | None:
+    """(PR のリポジトリ, head) の記録を返す。無い・壊れていれば None。壊れていれば警告を残す。"""
     try:
         record = read_record(record_path(store, pr.repo, head))
         if record is not None and (record.repo, record.head) != (pr.repo, head):
@@ -808,6 +811,8 @@ def after_gate(record: GateRecord, pr: PullRequest, deadline: float) -> Outcome:
 def check(target: Target | Unresolved, deadline: float, store: Path | None) -> Outcome:
     if isinstance(target, Unresolved):
         return Outcome("ask", "target_unresolved", UNRESOLVED, detail=target.detail)
+    if store is None:
+        return Outcome("ask", "store_unavailable", STORE_UNAVAILABLE)
     try:
         pr = view_pr(target, deadline)
     except ViewFailed as e:

@@ -61,6 +61,7 @@ doc は、文書・応答・図を書くスキルを提供し、セッション�
 - `uv` が使えること。`lint.py` は形態素解析に sudachipy を使い、依存は `uv run` がスクリプト先頭の宣言から解決する。`uv` が無い環境では hooks は検査を行わず、スキルは規範に沿って目視で点検する。
 - `semantic.py`(文埋め込みで話題の平板さを検出する opt-in の検出器)だけは torch と sentence-transformers に依存し、初めて実行するときにモデル約 1GB をダウンロードする。hooks からは呼ばない。
 - `draw-diagram` の `render.py` による PNG 出力は Google Chrome を必要とする(パスは環境変数 `CHROME_BIN` で変更できる)。Chrome が無い環境では `--png` を付けずに実行し、照合と検査だけを行う。Claude Code のサンドボックス内では Chrome が起動できないため、PNG 出力はサンドボックス外で実行する。
+- dive の Babysit と Shipping の playbook が使う PR の見張り(`plugins/dev-skills/pstack/skills/dive/scripts/watch-pr/watch-pr`)は Bun を必要とし、初めて実行するときに `bun install --frozen-lockfile` で依存の commander を取得する。Bun が無い環境では `env: bun: No such file or directory` を表示し、終了コード 127 で止まる。そのときは見張りの代わりに `gh pr checks <番号> --watch` と `gh pr view <番号>` で CI とレビューの状態を読む。
 
 ## 3. 導入
 
@@ -189,9 +190,9 @@ PreToolUse(AskUserQuestion)は、止めた直後に同じ内容で呼び直し�
 | deny(本文の変更) | 上の 2 つで本文のハッシュが記録と違う |
 | deny(コミットの追加) | 今の head に記録が無く、PR の古いコミットに記録があり、その後が main の取り込みだけと確かめられない |
 | deny(記録なし) | 今の head にも PR の古いコミットにも記録が無い |
-| ask(本人の確認) | PR を特定できない(行き先を追えない `cd`・`$` を含む指定・シェルや起動役(`sh -c`・`xargs` など)に渡したマージなど)、URL・`-R`・`GH_REPO`・`GH_HOST` で示した host が github.com でない、`gh pr view` が失敗した、照合が途中で失敗した |
+| ask(本人の確認) | PR を特定できない(行き先を追えない `cd`・`$` を含む指定・シェルや起動役(`sh -c`・`xargs` など)に渡したマージなど)、URL・`-R`・`GH_REPO`・`GH_HOST` で示した host が github.com でない、`gh pr view` が失敗した、記録の置き場(`${CLAUDE_PLUGIN_DATA}/merge-gate/`)を使えない、照合が途中で失敗した |
 
-1 つのコマンドに複数のマージがあれば、deny > ask > 通すの強いほうにする。URL・`-R`・`GH_REPO`・`GH_HOST` で示した host が github.com でなければ `gh pr view` を走らせない。gh の認証情報をその host へ送らないためである。権限の確認に答える人がいない `claude -p` では ask は拒否になる。
+1 つのコマンドに複数のマージがあれば、deny > ask > 通すの強いほうにする。URL・`-R`・`GH_REPO`・`GH_HOST` で示した host が github.com でなければ、gh の認証情報をその host へ送らないよう `gh pr view` を走らせない。記録の置き場を使えないときも `gh pr view` を走らせずに ask にする。ゲートをやり直しても置き場に記録を書けず、deny では抜けられないためである。権限の確認に答える人がいない `claude -p` では ask は拒否になる。
 
 記録は次のすべてが成り立つときだけ `${CLAUDE_PLUGIN_DATA}/merge-gate/` に保存する。
 

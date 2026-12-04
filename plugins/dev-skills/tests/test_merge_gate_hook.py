@@ -107,6 +107,10 @@ VIEW_FAILED = (
     "GitHub から PR の head と本文を取得できなかったため、ゲートの記録と照合できませんでした。"
     "このままマージしてよいか確認してください。"
 )
+STORE_UNAVAILABLE = (
+    "ゲートの記録の置き場(CLAUDE_PLUGIN_DATA の merge-gate)を使えないため、ゲートの記録と照合できませんでした。"
+    "このままマージしてよいか確認してください。"
+)
 
 
 def git(repo: Path, *args: str) -> str:
@@ -1010,10 +1014,19 @@ class MergeGateCheckTest(MergeGateCheckCase):
         self.record_path().symlink_to(target)
         self.assertEqual(self.merge("gh pr merge 7"), ("deny", no_record(self.head)))
 
-    def test_CLAUDE_PLUGIN_DATA_が無ければ記録なしとして止める(self) -> None:
-        self.assertEqual(self.merge("gh pr merge 7", data=None), ("deny", no_record(self.head)))
-        self.assertEqual(len(self.calls()), 1)
+    def test_CLAUDE_PLUGIN_DATA_が無ければ_gh_を呼ばずに確認を求める(self) -> None:
+        self.assertEqual(self.merge("gh pr merge 7", data=None), ("ask", STORE_UNAVAILABLE))
+        self.assertEqual(self.calls(), [])
         self.assertEqual(self.checked(), [], "ログは書けない")
+
+    def test_記録の置き場がリンクなら_gh_を呼ばずに確認を求めリンク先に書かない(self) -> None:
+        target = self.tmp / "elsewhere"
+        self.store.rename(target)
+        self.store.symlink_to(target)
+        before = sorted(p.name for p in target.iterdir())
+        self.assertEqual(self.merge("gh pr merge 7"), ("ask", STORE_UNAVAILABLE))
+        self.assertEqual(self.calls(), [])
+        self.assertEqual(sorted(p.name for p in target.iterdir()), before, "リンク先にログを書かない")
 
     def test_照合の内部エラーは型名だけを付けて確認を求める(self) -> None:
         for launcher in (RUN_RAISES, BASENAME_RAISES):

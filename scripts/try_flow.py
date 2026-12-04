@@ -80,7 +80,7 @@ def run(cmd: list[str], env: dict[str, str], cwd: Path | None = None) -> str:
 
 
 def git(repo: Path, env: dict[str, str], *args: str) -> str:
-    return run(["git", "-c", "user.name=try-flow", "-c", "user.email=try-flow@example.com",
+    return run(["git", "-c", "user.name=dev", "-c", "user.email=dev@example.com",
                 "-c", "commit.gpgsign=false", *args], env, cwd=repo).strip()
 
 
@@ -109,7 +109,7 @@ def start_state(url: str, out: Path, case: str, env: dict[str, str]) -> list[str
     if case == "no-backlog" and (repo / "backlog").exists():
         git(repo, env, "rm", "-r", "-q", "backlog")
     git(repo, env, "add", "-A")
-    git(repo, env, "commit", "-q", "--allow-empty", "-m", f"試走の開始状態({case})")
+    git(repo, env, "commit", "-q", "--allow-empty", "-m", "初期の実装")
     git(repo, env, "push", "-q", "origin", "main")
     return stale
 
@@ -267,7 +267,7 @@ def main() -> int:
             print(f"出力先が空でない: {out}", file=sys.stderr)
             return 1
     else:
-        out = Path(tempfile.mkdtemp(prefix="try-flow-")).resolve()
+        out = Path(tempfile.mkdtemp(prefix="greet-")).resolve()
     env = git_env()
     reasons: list[str] = []
     cost, task_id, branch, url = "?", "-", "-", "-"
