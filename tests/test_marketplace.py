@@ -1,6 +1,6 @@
 """マーケットプレイスが登録する全プラグインの hooks・スキル・エージェントの特性テスト。
 
-利用者が受け取る登録(hooks の一覧・doc と dev-skills のスキルとエージェント・標準と流行のプラグインの構成)を固定し、
+利用者が受け取る登録(hooks の一覧・doc と respond と dev-skills のスキルとエージェント・標準と流行のプラグインの構成)を固定し、
 README の「1. 提供するもの」の表を全プラグインのスキル・エージェント・hooks の実物と突き合わせる。
 """
 
@@ -70,6 +70,11 @@ def plugin_components() -> tuple[set[tuple[str, str, str]], set[str]]:
     for root, _, _, command, _ in hook_commands():
         components.add((names[root], "hook", Path(script_path(command)).name))
     return components, pstack_skills
+
+
+def component_names(plugin: str, kind: str) -> list[str]:
+    components, _ = plugin_components()
+    return sorted(name for owner, k, name in components if owner == plugin and k == kind)
 
 
 def readme_components() -> tuple[set[tuple[str, str, str]], int]:
@@ -149,15 +154,13 @@ class MarketplaceTest(unittest.TestCase):
                 self.assertTrue(path.is_file(), f"{path} が無い")
                 self.assertTrue(path.is_relative_to(root), f"{path} が {root} の外にある")
 
-    def test_docのプラグインが文書の6スキルと7つのhookを持つ(self) -> None:
-        (root,) = [root for name, root in plugins() if name == "doc"]
-        skills = sorted(path.parent.name for path in root.glob("skills/*/SKILL.md"))
-        scripts = sorted(Path(script_path(command)).name for hook_root, _, _, command, _ in hook_commands() if hook_root == root)
-        self.assertEqual(skills, ["draw-diagram", "respond", "write-doc", "write-message", "write-page", "write-slide"])
-        self.assertEqual(scripts, [
-            "guard_ask_one_question.py", "guard_md_rewrite.py", "guard_next_line.py", "guard_reader_context.py",
-            "inject_respond.py", "inspect_stop.py", "inspect_write.py",
-        ])
+    def test_docのプラグインが文書の5スキルと3つのhookを持つ(self) -> None:
+        self.assertEqual(component_names("doc", "スキル"), ["draw-diagram", "write-doc", "write-message", "write-page", "write-slide"])
+        self.assertEqual(component_names("doc", "hook"), ["guard_md_rewrite.py", "inspect_stop.py", "inspect_write.py"])
+
+    def test_respondのプラグインがrespondのスキルと応答の4つのhookを持つ(self) -> None:
+        self.assertEqual(component_names("respond", "スキル"), ["respond"])
+        self.assertEqual(component_names("respond", "hook"), ["guard_ask_one_question.py", "guard_next_line.py", "guard_reader_context.py", "inject_respond.py"])
 
     def test_標準のプラグインが同名のスキルを1つだけ持ち準拠する標準の名前と版数を名指す(self) -> None:
         roots = dict(plugins())
@@ -190,14 +193,14 @@ class MarketplaceTest(unittest.TestCase):
         named = {match.group(1) for match in re.finditer(r"`(\w[\w-]*):\1`", layer)}
         self.assertEqual(named, set(STANDARDS) | TRENDS)
 
-    def test_respondを注入するのはdocのプラグインだけ(self) -> None:
+    def test_respondを注入するのはrespondのプラグインだけ(self) -> None:
         names = {root: name for name, root in plugins()}
         injecting = sorted(
             names[root]
             for root, event, _, command, _ in hook_commands()
             if event == "SessionStart" and Path(script_path(command)).name == "inject_respond.py"
         )
-        self.assertEqual(injecting, ["doc"])
+        self.assertEqual(injecting, ["respond"])
 
 
 if __name__ == "__main__":
