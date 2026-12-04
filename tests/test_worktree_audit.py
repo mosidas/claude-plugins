@@ -3,7 +3,8 @@
 一時の bare リポジトリを origin にし、main に取り込み済みで変更の無い worktree を 1 つ作る。HOME を一時ディレクトリに
 向け、その worktree のパスを書いた Claude Code の会話の記録を置く。PATH には、スクリプトが使う道具だけを置いた
 ディレクトリを渡す。rg の実行ファイルが無い環境(Claude Code が rg をシェル関数だけで提供する環境)を再現するため、
-rg は置かない。gh も置かず、PR の一覧はネットワークを使わずに空になる。
+rg は置かない。gh も置かず、PR の一覧はネットワークを使わずに空になる。jq は無くても PR の列が空になるだけなので、
+あれば置く。
 """
 
 from __future__ import annotations
@@ -17,7 +18,8 @@ from pathlib import Path
 import helpers
 
 SCRIPT = helpers.REPO_ROOT / "plugins" / "dev-skills" / "pstack" / "skills" / "dive" / "scripts" / "worktree-audit.sh"
-TOOLS = ("git", "du", "awk", "sed", "stat", "date", "sort", "xargs", "grep", "mktemp", "rm", "head", "jq")
+TOOLS = ("git", "du", "awk", "sed", "stat", "date", "sort", "xargs", "grep", "mktemp", "rm", "head")
+OPTIONAL_TOOLS = ("jq",)
 GIT_ENV = {
     "GIT_AUTHOR_NAME": "dev", "GIT_AUTHOR_EMAIL": "dev@example.com",
     "GIT_COMMITTER_NAME": "dev", "GIT_COMMITTER_EMAIL": "dev@example.com",
@@ -33,8 +35,10 @@ class WorktreeAuditTest(helpers.TempDirTestCase):
         self.home.mkdir()
         self.bin = self.root / "bin"
         self.bin.mkdir()
-        for tool in TOOLS:
+        for tool in TOOLS + OPTIONAL_TOOLS:
             found = shutil.which(tool)
+            if found is None and tool in TOOLS:
+                self.fail(f"{tool} が PATH に無い")
             if found:
                 (self.bin / tool).symlink_to(found)
         self.env = {**helpers.git_isolated_env(), **GIT_ENV, "HOME": str(self.home), "PATH": str(self.bin)}
@@ -51,12 +55,14 @@ class WorktreeAuditTest(helpers.TempDirTestCase):
     def git(self, cwd: Path, *args: str) -> None:
         subprocess.run([shutil.which("git"), *args], cwd=cwd, env=self.env, check=True, capture_output=True)
 
-    def transcript(self) -> None:
-        """main の worktree で始めた会話が wt を操作した記録を置く。"""
+    def transcript(self, text: str | None = None) -> Path:
+        """main の worktree で始めた会話の記録を置く。既定は wt を操作した記録。"""
         slug = "".join(c if c.isalnum() else "-" for c in str(self.main))
         project = self.home / ".claude" / "projects" / slug
-        project.mkdir(parents=True)
-        (project / "session.jsonl").write_text(f'{{"cwd":"{self.wt}"}}\n', encoding="utf-8")
+        project.mkdir(parents=True, exist_ok=True)
+        path = project / "session.jsonl"
+        path.write_text(f'{{"cwd":"{self.wt}"}}\n' if text is None else text, encoding="utf-8")
+        return path
 
     def bucket(self) -> str:
         proc = subprocess.run(
@@ -72,7 +78,27 @@ class WorktreeAuditTest(helpers.TempDirTestCase):
         self.transcript()
         self.assertEqual(self.bucket(), "verify-recent-chat")
 
+    def test_rg_があれば_rg_で探して直近の会話が操作した_worktree_を確かめる組に入れる(self) -> None:
+        rg = shutil.which("rg")
+        if rg is None:
+            self.skipTest("rg の実行ファイルが無い")
+        (self.bin / "rg").symlink_to(rg)
+        self.transcript()
+        self.assertEqual(self.bucket(), "verify-recent-chat")
+
+    def test_会話の記録を読めなければ確かめる組に入れる(self) -> None:
+        if os.geteuid() == 0:
+            self.skipTest("root は読み取りの権限に依らず読める")
+        unreadable = self.transcript('{"cwd":"/elsewhere"}\n')
+        unreadable.chmod(0)
+        self.addCleanup(unreadable.chmod, 0o600)
+        self.assertEqual(self.bucket(), "verify-recent-chat")
+
     def test_会話の記録が無い取り込み済みの_worktree_は消してよい組に入れる(self) -> None:
+        self.assertEqual(self.bucket(), "safe")
+
+    def test_ほかの_worktree_だけを操作した記録なら消してよい組に入れる(self) -> None:
+        self.transcript(f'{{"cwd":"{self.wt}-r37"}}\n')
         self.assertEqual(self.bucket(), "safe")
 
 
