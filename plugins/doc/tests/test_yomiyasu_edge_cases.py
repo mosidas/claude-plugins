@@ -52,7 +52,7 @@ class YomiyasuEdgeCasesTest(unittest.TestCase):
     def test_yomiyasu_由来の語が境界値に発火しない(self) -> None:
         # 既存の語(「効く」など)は境界値に反応するため、yomiyasu 由来の語に絞る。
         yomiyasu_ngs = {
-            p["ng"] for p in lint.PHRASE_CATALOG["phrases"] if "yomiyasu" in p.get("note", "")
+            p["ng"] for p in lint.PHRASE_CATALOG["phrases"] if "yomiyasu" in p["source"]
         }
         self.assertTrue(yomiyasu_ngs)
         detail_to_dict_form = {

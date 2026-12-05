@@ -507,6 +507,54 @@ class MissingBlankLineTest(unittest.TestCase):
         self.assertEqual({f.line for f in findings if f.category == "missing_blank_line"}, {2, 5, 8, 9})
 
 
+class HeadingCommaTest(unittest.TestCase):
+    def lines(self, text: str) -> list[int]:
+        return [f.line for f in lint.detect_heading_comma(text)]
+
+    def test_見出しの読点を見出し1行に1件検出する(self) -> None:
+        text = "# 設計書、実装の手順、試験\n\n本文。\n\n## 設定、検査\n\n###### 小見出し、補足\n"
+        self.assertEqual(self.lines(text), [1, 5, 7])
+
+    def test_丸括弧の中の読点は検出する(self) -> None:
+        for text in ["## 設定(読み込み、書き出し)", "## 設定（読み込み、書き出し）"]:
+            with self.subTest(text=text):
+                self.assertEqual(self.lines(text), [1])
+
+    def test_検出は警告で原文の見出しと規則507の直し方を持つ(self) -> None:
+        (finding,) = lint.detect_heading_comma("## 設定、`検査` の手順 ##\n")
+        self.assertEqual(finding.category, "heading_comma")
+        self.assertEqual(finding.severity, "warn")
+        self.assertEqual(finding.excerpt, "設定、`検査` の手順")
+        self.assertIn("規則 507", finding.detail)
+        self.assertIn("読点を外して", finding.detail)
+
+    def test_読点の無い見出しと本文の読点は検出しない(self) -> None:
+        for text in ["## 設定と検査\n", "## 設定\n\n本文の文、続きの文。\n", "- 項目、続き\n", "> 引用、続き\n"]:
+            with self.subTest(text=text):
+                self.assertEqual(self.lines(text), [])
+
+    def test_コードとフロントマターとカギ括弧の中の読点は検出しない(self) -> None:
+        # 各文書の最後の見出しは同じ読点を囲みの外に持ち、検出の対になる。
+        for text, line in [
+            ("```\n# 設定、手順\n```\n# 設定、手順\n", 4),
+            ("---\n# 設定、手順\n---\n# 設定、手順\n", 4),
+            ("    # 設定、手順\n\n# 設定、手順\n", 3),
+            ("## `設定、手順` の例\n\n# 設定、手順\n", 3),
+            ("## 「設定、手順」と『読込、書出』の例\n\n# 設定、手順\n", 3),
+        ]:
+            with self.subTest(text=text):
+                self.assertEqual(self.lines(text), [line])
+
+    def test_setext_の見出しと太字だけの行は見ない(self) -> None:
+        for text in ["設定、手順\n---\n", "設定、手順\n===\n", "**設定、手順**\n"]:
+            with self.subTest(text=text):
+                self.assertEqual(self.lines(text), [])
+
+    def test_run_lint_の結果に含まれる(self) -> None:
+        findings = run_lint_without_sudachi("## 設定、検査\n\n本文の文である。\n")
+        self.assertEqual([f.line for f in findings if f.category == "heading_comma"], [1])
+
+
 if __name__ == "__main__":
     unittest.main()
 

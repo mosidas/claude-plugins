@@ -33,7 +33,7 @@ SEVERITY_ORDER = {"info": 0, "warn": 1, "critical": 2}
 # プラグインルート相対のパス。検査の実体とカタログはプラグインに同梱されており、
 # 利用側プロジェクトの内容には依存しない。
 LINT_REL = "skills/write/scripts/lint.py"
-# NG/OK カタログ(語ごとの言い換え例)。正本は write のスクリプトと同じ場所にある。
+# NG/OK カタログ(語ごとの言い換え例と例外)。正本は write のスクリプトと同じ場所にある。
 PHRASE_CATALOG_REL = "skills/write/scripts/forbidden_phrases.json"
 # 規則の一覧。指針(rewrite_guides.json)の「規則 <番号>」はこの一覧の番号を指す。
 # 読めなければ警告の番号をたどれないので、検査を諦める。
@@ -45,8 +45,10 @@ GENRES = {"essay", "tech", "business"}
 # テストと利用側での差し替え用。設定するとコマンド(shlex 分割)が
 # ["uv", "run", <lint.py>] の代わりに使われる。
 LINT_CMD_ENV = "WRITING_INSPECTION_LINT_CMD"
-OVERRIDE_REL = ".claude/write-doc-inspection.json"
-STATE_DIR_NAME = "claude-write-doc-inspection"
+# 利用側の上書き設定。新しい名前のファイルが無いときだけ旧名のファイルを読む。
+OVERRIDE_REL = ".claude/doc-inspection.json"
+LEGACY_OVERRIDE_REL = ".claude/write-doc-inspection.json"
+STATE_DIR_NAME = "claude-doc-inspection"
 # 状態ファイルの読みの上限。1 件 200 バイトのパスで約 5,000 件分あり、1 セッションで書く文書の数を十分に超える。
 STATE_LIMIT = 1024 * 1024
 
@@ -86,13 +88,19 @@ def plugin_root() -> Path:
 def load_config(hook_dir: Path, project_dir: Path | None) -> dict:
     """プラグイン同梱の設定に、利用側の上書き設定を浅いマージで重ねて返す。
 
-    上書き設定(`.claude/write-doc-inspection.json`)は利用側プロジェクトの資産であり、
-    プラグインの更新で消えない場所に置く。
+    上書き設定(`.claude/doc-inspection.json`)は利用側プロジェクトの資産であり、
+    プラグインの更新で消えない場所に置く。このファイルがあれば、中身が空でも JSON として
+    読めなくても、このファイルだけを読む。無ければ旧名の `.claude/write-doc-inspection.json` を読む。
+    2 つの値は混ぜない。
     """
     config = dict(DEFAULT_CONFIG)
     config.update(_load_json(hook_dir / "inspection.config.json"))
     if project_dir is not None:
-        config.update(_load_json(project_dir / OVERRIDE_REL))
+        override = project_dir / OVERRIDE_REL
+        # os.path.isfile は権限の不足などの OSError を False として返す(Path.is_file は版により送出する)。
+        if not os.path.isfile(override):
+            override = project_dir / LEGACY_OVERRIDE_REL
+        config.update(_load_json(override))
     return config
 
 
@@ -288,31 +296,38 @@ def load_guides(hook_dir: Path) -> dict:
 
 
 # 検出の detail から語を取り出すパターン(lint.py の「NG/OK カタログの語ヒット: 「…」」形式)。
+# 最初の「」は当たった形なので、活用形で当たった検出は「辞書形「…」」の語でカタログを引く。
 _DETAIL_PHRASE_RE = re.compile(r"「(.+?)」")
+_DETAIL_DICT_FORM_RE = re.compile(r"辞書形「(.+?)」")
 
 
-def load_phrase_okays() -> dict[str, list[str]]:
-    """NG/OK カタログから「語 → OK 言い換え例」の対応を読む(読めなければ空)。"""
+class PhraseHint(NamedTuple):
+    """NG/OK カタログの語ごとに警告の行へ添える OK 例と例外(note)。"""
+
+    okays: list[str]
+    note: str | None
+
+
+def load_phrase_hints() -> dict[str, PhraseHint]:
+    """NG/OK カタログから「語 → OK 例と例外」の対応を読む(読めなければ空)。"""
     catalog = _load_json(plugin_root() / PHRASE_CATALOG_REL)
-    okays: dict[str, list[str]] = {}
+    hints: dict[str, PhraseHint] = {}
     for entry in catalog.get("phrases", []):
-        if not isinstance(entry, dict):
+        if not isinstance(entry, dict) or not isinstance(entry.get("ng"), str):
             continue
-        ng, ok = entry.get("ng"), entry.get("ok")
-        if isinstance(ng, str) and isinstance(ok, list):
-            okays[ng] = [o for o in ok if isinstance(o, str)]
-    return okays
+        ok, note = entry.get("ok"), entry.get("note")
+        hints[entry["ng"]] = PhraseHint(
+            [o for o in ok if isinstance(o, str)] if isinstance(ok, list) else [],
+            note if isinstance(note, str) and note else None,
+        )
+    return hints
 
 
-def _phrase_okay(f: dict, phrase_okays: dict[str, list[str]]) -> str | None:
-    """検出に対応する語ごとの OK 例を返す(語を特定できなければ None)。"""
-    if not phrase_okays:
-        return None
-    m = _DETAIL_PHRASE_RE.search(str(f.get("detail", "")))
-    if m is None:
-        return None
-    okays = phrase_okays.get(m.group(1))
-    return " / ".join(okays) if okays else None
+def _phrase_hint(f: dict, phrase_hints: dict[str, PhraseHint]) -> PhraseHint | None:
+    """検出に対応する語の OK 例と例外を返す(語を特定できなければ None)。"""
+    detail = str(f.get("detail", ""))
+    m = _DETAIL_DICT_FORM_RE.search(detail) or _DETAIL_PHRASE_RE.search(detail)
+    return phrase_hints.get(m.group(1)) if m else None
 
 
 def sort_findings(findings: list[dict]) -> list[dict]:
@@ -325,13 +340,18 @@ def sort_findings(findings: list[dict]) -> list[dict]:
     )
 
 
-def _finding_line(f: dict, phrase_okays: dict[str, list[str]] | None = None) -> str:
+def _finding_line(f: dict, phrase_hints: dict[str, PhraseHint] | None = None) -> str:
+    """検出 1 件の行。カタログの語なら OK 例と例外を「→ OK: a / b。例外: …」の形で添える。"""
     severity = f.get("severity", "info")
     excerpt = str(f.get("excerpt", "")).strip()
     line = f"- L{f.get('line', '?')} [{severity}] {f.get('category', '?')}: {excerpt}"
-    okay = _phrase_okay(f, phrase_okays or {})
-    if okay:
-        line += f" → OK: {okay}"
+    hint = _phrase_hint(f, phrase_hints or {})
+    if hint is not None:
+        parts = [f"OK: {' / '.join(hint.okays)}"] if hint.okays else []
+        if hint.note:
+            parts.append(f"例外: {hint.note}")
+        if parts:
+            line += " → " + "。".join(parts)
     return line
 
 
@@ -355,7 +375,7 @@ def format_warning(
     config: dict,
     guides: dict,
     blocking: list[dict],
-    phrase_okays: dict[str, list[str]] | None = None,
+    phrase_hints: dict[str, PhraseHint] | None = None,
     notice: str | None = None,
 ) -> str:
     """PostToolUse でエージェントへ返す警告文。
@@ -382,7 +402,7 @@ def format_warning(
         "",
         "検出:",
     ]
-    lines += [_finding_line(f, phrase_okays) for f in shown]
+    lines += [_finding_line(f, phrase_hints) for f in shown]
     if len(ordered) > limit:
         lines.append(f"- ほか {len(ordered) - limit} 件(全件は lint.py の再実行で確認する)")
     categories = list(dict.fromkeys(f.get("category", "") for f in shown))
@@ -408,7 +428,7 @@ def format_stop_reason(
     remaining: dict[str, list[dict]],
     max_blocks: int,
     guides: dict,
-    phrase_okays: dict[str, list[str]] | None = None,
+    phrase_hints: dict[str, PhraseHint] | None = None,
 ) -> str:
     """Stop でエージェントへ返すブロック理由。ファイルごとの重大検出を列挙する。
 
@@ -424,7 +444,7 @@ def format_stop_reason(
     categories: list[str] = []
     for file, findings in remaining.items():
         lines.append(f"{file}:")
-        lines += [_finding_line(f, phrase_okays) for f in sort_findings(findings)]
+        lines += [_finding_line(f, phrase_hints) for f in sort_findings(findings)]
         for f in findings:
             cat = f.get("category", "")
             if cat not in categories:
@@ -445,7 +465,7 @@ def format_stop_reason(
 def state_path(project: Path | None, session_id: str) -> Path:
     """セッションごとの状態ファイル。プロジェクトとセッション ID の組で分ける。
 
-    置き場所は一時ディレクトリの中の利用者ごとのディレクトリ(`claude-write-doc-inspection-<uid>`)で、
+    置き場所は一時ディレクトリの中の利用者ごとのディレクトリ(`claude-doc-inspection-<uid>`)で、
     ディレクトリは 0o700、ファイルは 0o600 で作る。状態はシンボリックリンクをたどらずに読み書きする
     (共有の一時ディレクトリで、他人が置いたリンクの先を読んだり上書きしたりしない)。
     ディレクトリがリンクか他人の所有なら状態を使わない。読みは空の状態とみなし、書きは標準エラーへ

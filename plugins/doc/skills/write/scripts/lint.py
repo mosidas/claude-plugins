@@ -53,6 +53,7 @@ from textcore import (
     _LIST_ITEM_RE,
     _TABLE_DELIMITER_RE,
     _TABLE_ROW_RE,
+    _heading_level_and_text,
     get_tokenizer,
     iter_lines_with_no,
     iter_paragraphs_with_lines,
@@ -67,10 +68,11 @@ from textcore import (
 # カタログは同ディレクトリの forbidden_phrases.json(NG/OK 対)。不正確・
 # 文脈依存の動詞(imprecise)、話し言葉の和語の動詞(colloquial)、訳語が定着して
 # いる外来語の動詞(loanword)、質感・認知を装う名詞・形容語(pseudo_concrete)を
-# 収める。語ごとに type・severity・ok(言い換え例)を持ち、本スクリプトは ng と
-# severity を、検査 hook は ok を読む。語の追加はカタログへ行う。2026-10-01 に
-# yomiyasu の slop-catalog.md(MIT)から疑似具体語と比喩動詞を足した
-# (note に「yomiyasu」を含む)。
+# 収める。語ごとに type・severity・ok(言い換え例)と、あれば note(検出されても残してよい
+# 用法)を持ち、本スクリプトは ng と severity と note を、検査 hook は ok と note を読む。
+# 出どころ・経緯・照合の設計の理由は source に書き、どちらも出さない。語の追加はカタログへ
+# 行う。2026-10-01 に yomiyasu の slop-catalog.md(MIT)から疑似具体語と比喩動詞を足した
+# (source に「yomiyasu」を含む)。
 #
 # severity は、正当な用法があり文脈判断を要する語を info、空虚な動詞(掘り下げる・
 # 深掘りする・言語化する・を探求する)と、システム開発の文書で字義どおりの用法が
@@ -125,7 +127,7 @@ FORBIDDEN_PHRASES: list[str] = [p["ng"] for p in PHRASE_CATALOG["phrases"]]
 FORBIDDEN_PHRASES_WEAK_SIGNAL: set[str] = {
     p["ng"] for p in PHRASE_CATALOG["phrases"] if p.get("severity") == "info"
 }
-# 語ごとの補足(コーパス校正の判断・未校正の旨)。info の検出の detail に添える。
+# 語ごとの例外(検出されても残してよい用法)。severity に依らず検出の detail に添える。
 PHRASE_NOTES: dict[str, str] = {
     p["ng"]: p["note"] for p in PHRASE_CATALOG["phrases"] if p.get("note")
 }
@@ -685,17 +687,16 @@ def _phrase_finding(no: int, line: str, raw_line: str, idx: int, length: int, de
     start = max(0, idx - 10)
     end = idx + length + 10
     excerpt = raw_line[start:end] if len(raw_line) >= end else line[start:end]
-    is_weak_signal = dict_form in FORBIDDEN_PHRASES_WEAK_SIGNAL
     detail = f"NG/OK カタログの語ヒット: 「{detail_phrase}」"
     if detail_phrase != dict_form:
         detail += f"（辞書形「{dict_form}」の活用形）"
-    if is_weak_signal and dict_form in PHRASE_NOTES:
-        detail += f"（{PHRASE_NOTES[dict_form]}）"
+    if dict_form in PHRASE_NOTES:
+        detail += f"（例外: {PHRASE_NOTES[dict_form]}）"
     return Finding(
         line=no,
         category="forbidden_phrase",
         excerpt=excerpt.strip(),
-        severity="info" if is_weak_signal else "warn",
+        severity="info" if dict_form in FORBIDDEN_PHRASES_WEAK_SIGNAL else "warn",
         detail=detail,
     )
 
@@ -2057,6 +2058,39 @@ def detect_missing_blank_line(raw_text: str) -> list[Finding]:
     return findings
 
 
+# GFM の ATX の見出し(行頭の空白は 3 つまで)。textcore の _HEADING_RE は行頭の空白を
+# 何字でも許し、4 スペース・タブで始まるインデントコードの `# コメント` も拾う。
+_ATX_HEADING_RE = re.compile(r"^ {0,3}#{1,6}(\s|$)")
+
+
+def detect_heading_comma(raw_text: str) -> list[Finding]:
+    """`#` の見出し(H1〜H6)の読点「、」を検出する(規則 507)。見出し 1 行に 1 件。
+    コードブロック・フロントマター・インラインコードと「」『』の中の読点は数えない。
+    setext の見出しと太字だけの行は見ない。
+    """
+    raw = raw_text.split("\n")
+    kept = mask_markdown_structure(raw_text, keep_structure_text=True).split("\n")
+    findings: list[Finding] = []
+    for i, line in enumerate(kept):
+        if not _ATX_HEADING_RE.match(line):
+            continue
+        if "、" not in _QUOTED_RE.sub("", _heading_level_and_text(line)[1]):
+            continue
+        findings.append(
+            Finding(
+                line=i + 1,
+                category="heading_comma",
+                excerpt=_heading_level_and_text(raw[i])[1][:40],
+                severity="warn",
+                detail=(
+                    "見出しに読点がある(規則 507)。"
+                    "読点を外して語を「と」か中点でつなぐか、見出しを短くする"
+                ),
+            )
+        )
+    return findings
+
+
 # ---------------------------------------------------------------------------
 # メイン処理
 # ---------------------------------------------------------------------------
@@ -2116,6 +2150,7 @@ def run_lint(
     findings: list[Finding] = []
     findings += structural_findings
     findings += detect_missing_blank_line(raw_text)
+    findings += detect_heading_comma(raw_text)
     # --- 表層（正規表現）ベースの検出器 ---
     findings += detect_forbidden_phrases(lex_lines, raw_lines_by_no)
     findings += detect_translationese(lex_lines, raw_lines_by_no)
@@ -2196,15 +2231,12 @@ SEVERITY_LABEL = {"info": "情報", "warn": "警告", "critical": "重大"}
 # 見出しがこの数を超える文書は、1 つのエージェントが全観点を一度に見ると観点が漏れる
 # (references/rules.md の規則 913)。lint の出力の先頭で、観点別・章別の分担を促す。
 REVIEW_DELEGATION_HEADING_THRESHOLD = 10
-_GFM_HEADING_RE = re.compile(r"^ {0,3}#")
 
 
 def count_headings(raw_text: str) -> int:
     """コードブロック・フロントマターを除いた `#` の見出しと太字だけの行を数える。"""
     masked = mask_markdown_structure(raw_text, keep_structure_text=True)
-    # _HEADING_RE は行頭の空白を許すため、4 スペース・タブで始まるインデントコードの
-    # `# コメント` も拾う。GFM の見出しは行頭の空白 3 つまでなので、それより深い行は除く。
-    return sum(1 for line in masked.split("\n") if (_HEADING_RE.match(line) and _GFM_HEADING_RE.match(line))
+    return sum(1 for line in masked.split("\n") if _ATX_HEADING_RE.match(line)
                or BOLD_ONLY_LINE_RE.match(line.rstrip()))
 
 

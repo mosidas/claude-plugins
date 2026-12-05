@@ -167,6 +167,22 @@ class ConfigTest(LibTestCase):
         self.assertEqual(config["min_japanese_chars"], 10)
         self.assertEqual(config["stop_max_blocks"], 1)
 
+    def test_新しい名前の上書き設定が無ければ旧名の上書き設定を読む(self) -> None:
+        self.write(".claude/write-doc-inspection.json", json.dumps({"stop_max_blocks": 1}))
+        self.assertEqual(lib.load_config(self.tmp / "no-hooks", self.tmp)["stop_max_blocks"], 1)
+
+    def test_新しい名前の上書き設定があれば中身に依らずそれだけを読み旧名の値を混ぜない(self) -> None:
+        self.write(
+            ".claude/write-doc-inspection.json",
+            json.dumps({"stop_max_blocks": 1, "min_japanese_chars": 99}),
+        )
+        for content, stop_max_blocks in [('{"stop_max_blocks": 5}', 5), ("{}", 3), ("{broken", 3)]:
+            with self.subTest(content=content):
+                self.write(".claude/doc-inspection.json", content)
+                config = lib.load_config(self.tmp / "no-hooks", self.tmp)
+                self.assertEqual(config["stop_max_blocks"], stop_max_blocks)
+                self.assertEqual(config["min_japanese_chars"], 30, "旧名だけにあるキーも読まない")
+
     def test_設定が壊れていても既定で動く(self) -> None:
         hook_dir = self.tmp / "hooks"
         hook_dir.mkdir()
@@ -188,6 +204,11 @@ class ConfigTest(LibTestCase):
         config = lib.load_config(HOOKS, None)
         categories = [rule["category"] for rule in config["blocking"]]
         self.assertNotIn("missing_blank_line", categories)
+
+    def test_見出しの読点は完了をブロックしない(self) -> None:
+        findings = [f.to_dict() for f in lint.detect_heading_comma("## 設定、検査\n")]
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(lib.blocking_findings(findings, lib.load_config(HOOKS, None)), [])
 
 
 class LintCommandTest(LibTestCase):
@@ -300,7 +321,15 @@ class FormatWarningTest(LibTestCase):
         self.assertEqual(missing, [], f"指針が無いカテゴリ: {missing}")
 
 
-class PhraseOkayTest(LibTestCase):
+# 実物のカタログの warn の語と、検出の行に添える例外(note)。
+WARN_EXCEPTIONS = [
+    ("設定ファイルが壊れる。", "例外: 機器・物理の故障を述べる用法は目視で残す判断をしてよい"),
+    ("プロセスが沈黙する。", "例外: 議事録など人の沈黙を述べる用法は目視で残す判断をしてよい"),
+    ("例外を呼び出し元へ逃がす。", "例外: 熱を逃がすなど物理の用法は目視で残す判断をしてよい"),
+]
+
+
+class PhraseHintTest(LibTestCase):
     FINDING = {
         "line": 1,
         "category": "forbidden_phrase",
@@ -309,30 +338,48 @@ class PhraseOkayTest(LibTestCase):
         "detail": "NG/OK カタログの語ヒット: 「重要なのは」",
     }
 
-    def plugin_root(self) -> Path:
-        return mock.patch.dict(os.environ, {lib.PLUGIN_ROOT_ENV: str(self.tmp)})
+    def plugin_root(self, root: Path | None = None):
+        return mock.patch.dict(os.environ, {lib.PLUGIN_ROOT_ENV: str(root or self.tmp)})
 
-    def test_カタログから語ごとの_OK_例を読む(self) -> None:
+    def real_hints(self) -> dict:
+        with self.plugin_root(helpers.PLUGIN_ROOT):
+            return lib.load_phrase_hints()
+
+    def test_カタログから語ごとの_OK_例と例外を読み出どころは読まない(self) -> None:
         catalog = self.tmp / Path(lib.PHRASE_CATALOG_REL)
         catalog.parent.mkdir(parents=True)
         catalog.write_text(
-            json.dumps({"phrases": [{"ng": "重要なのは", "ok": ["a", "b"]}]}),
+            json.dumps(
+                {
+                    "phrases": [
+                        {"ng": "重要なのは", "ok": ["a", "b"], "note": "例外の文", "source": "出どころ"},
+                        {"ng": "別の語", "ok": ["c"], "source": "出どころ"},
+                    ]
+                }
+            ),
             encoding="utf-8",
         )
         with self.plugin_root():
-            self.assertEqual(lib.load_phrase_okays(), {"重要なのは": ["a", "b"]})
+            self.assertEqual(
+                lib.load_phrase_hints(),
+                {"重要なのは": lib.PhraseHint(["a", "b"], "例外の文"), "別の語": lib.PhraseHint(["c"], None)},
+            )
 
     def test_カタログが無ければ空を返す(self) -> None:
         with self.plugin_root():
-            self.assertEqual(lib.load_phrase_okays(), {})
+            self.assertEqual(lib.load_phrase_hints(), {})
 
-    def test_検出行に_OK_例を添える(self) -> None:
-        line = lib._finding_line(self.FINDING, {"重要なのは": ["a", "b"]})
-        self.assertIn("→ OK: a / b", line)
+    def test_検出行に_OK_例と例外を添える(self) -> None:
+        for hint, tail in (
+            (lib.PhraseHint(["a", "b"], None), "- L1 [warn] forbidden_phrase: 重要なのは → OK: a / b"),
+            (lib.PhraseHint(["a", "b"], "例外の文"), "- L1 [warn] forbidden_phrase: 重要なのは → OK: a / b。例外: 例外の文"),
+            (lib.PhraseHint([], "例外の文"), "- L1 [warn] forbidden_phrase: 重要なのは → 例外: 例外の文"),
+        ):
+            with self.subTest(hint=hint):
+                self.assertEqual(lib._finding_line(self.FINDING, {"重要なのは": hint}), tail)
 
     def test_pattern_の語の検出に実物のカタログの_OK_例を添える(self) -> None:
-        with mock.patch.dict(os.environ, {lib.PLUGIN_ROOT_ENV: str(helpers.PLUGIN_ROOT)}):
-            okays = lib.load_phrase_okays()
+        hints = self.real_hints()
         for sentence, okay in (
             ("今回の版では不具合を直した。", "→ OK: バージョン("),
             ("一覧の頭を見る。", "→ OK: 先頭・冒頭"),
@@ -340,11 +387,47 @@ class PhraseOkayTest(LibTestCase):
         ):
             with self.subTest(sentence=sentence):
                 (finding,) = lint.detect_forbidden_phrases([(1, sentence)])
-                self.assertIn(okay, lib._finding_line(finding.to_dict(), okays))
+                self.assertIn(okay, lib._finding_line(finding.to_dict(), hints))
+
+    def test_活用形で当たった検出に辞書形の_OK_例を添える(self) -> None:
+        (finding,) = lint.detect_forbidden_phrases([(1, "仕様を掘り下げた。")])
+        line = lib._finding_line(finding.to_dict(), self.real_hints())
+        self.assertIn("→ OK: 作業の宣言を消して、分析した結果を書く", line)
+
+    def test_warn_の語の検出の行と警告と差し戻しの文に実物のカタログの例外を添える(self) -> None:
+        hints = self.real_hints()
+        guides = lib.load_guides(HOOKS)
+        for sentence, exception in WARN_EXCEPTIONS:
+            with self.subTest(sentence=sentence):
+                (finding,) = lint.detect_forbidden_phrases([(1, sentence)])
+                findings = [finding.to_dict()]
+                line = lib._finding_line(findings[0], hints)
+                warning = lib.format_warning(Path("doc.md"), findings, self.config(), guides, findings, hints)
+                reason = lib.format_stop_reason({"doc.md": findings}, 3, guides, hints)
+                for text in (line, warning, reason):
+                    self.assertIn(f"。{exception}", text)
+
+    def test_出どころと経緯は検出の行と警告と差し戻しの文に出さない(self) -> None:
+        hints = self.real_hints()
+        sources = {p["ng"]: p["source"] for p in lint.PHRASE_CATALOG["phrases"]}
+        for sentence, _ in WARN_EXCEPTIONS:
+            with self.subTest(sentence=sentence):
+                (finding,) = lint.detect_forbidden_phrases([(1, sentence)])
+                findings = [finding.to_dict()]
+                texts = (
+                    lib._finding_line(findings[0], hints),
+                    lib.format_warning(Path("doc.md"), findings, self.config(), {}, findings, hints),
+                    lib.format_stop_reason({"doc.md": findings}, 3, {}, hints),
+                )
+                pieces = sources[re.search(r"「(.+?)」", finding.detail).group(1)].split("。")
+                for text in texts:
+                    for piece in pieces:
+                        self.assertNotIn(piece, text)
 
     def test_語を特定できない検出には添えない(self) -> None:
         finding = dict(self.FINDING, detail="集計検出")
-        self.assertNotIn("→ OK:", lib._finding_line(finding, {"重要なのは": ["a"]}))
+        line = lib._finding_line(finding, {"重要なのは": lib.PhraseHint(["a"], "例外の文")})
+        self.assertNotIn("→", line)
 
 
 class StateTest(LibTestCase):
@@ -362,6 +445,11 @@ class StateTest(LibTestCase):
         self.assertNotEqual(
             lib.state_path(self.tmp / "a", "s1"), lib.state_path(self.tmp / "b", "s1")
         )
+
+    def test_状態のディレクトリは一時ディレクトリの中の利用者ごとの_claude_doc_inspection(self) -> None:
+        with mock.patch.object(lib.tempfile, "gettempdir", return_value=str(self.tmp)):
+            state_dir = lib.state_path(self.tmp, "s1").parent
+        self.assertEqual(state_dir, self.tmp / f"claude-doc-inspection-{os.getuid()}")
 
     def test_他人の所有の状態のディレクトリには書かない(self) -> None:
         path = self.write("doc.md", JAPANESE_TEXT)
@@ -497,7 +585,7 @@ class HookProcessTestCase(helpers.TempDirTestCase):
         return path
 
     def override(self, **config) -> None:
-        """利用側の上書き設定(`.claude/write-doc-inspection.json`)を書く。"""
+        """利用側の上書き設定(`.claude/doc-inspection.json`)を書く。"""
         path = self.project / lib.OVERRIDE_REL
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(config), encoding="utf-8")
