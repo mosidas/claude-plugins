@@ -60,7 +60,8 @@ class 規則の一覧(unittest.TestCase):
             self.fail("規則の一覧に無い番号の参照:\n" + "\n".join(problems))
 
     def test_hookの警告に添える指針がすべて規則の番号を引く(self) -> None:
-        guides = json.loads((helpers.PLUGIN_ROOT / "hooks" / "rewrite_guides.json").read_text(encoding="utf-8"))
+        guides = lib.load_guides(helpers.PLUGIN_ROOT / "hooks")
+        self.assertTrue(guides, "rewrite_guides.json を読めない")
         uncited = sorted(
             category
             for category, guide in guides.items()
