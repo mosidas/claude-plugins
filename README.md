@@ -22,7 +22,7 @@ respond は、会話の応答の形を定めるスキル respond を提供し、
 | `domain` | dev-skills | スキル | 対象リポジトリの `docs/domain/` に本人が書いたドメインの用語と規則に従わせる層。読む・従う・新しい用語と状態と規則を本人に聞く・コードと文書の食い違いの扱い・サブエージェントへの渡し方を持つ。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
 | `standards` | dev-skills | スキル | 標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルのうち、セッションのスキルの一覧にある(有効な)ものだけを dive の統括に読ませ、書くサブエージェントにも渡させる標準と流行の層。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
 | pstack の 49 スキル・`poteto-agent`・`comment-sicko` | dev-skills | スキル・サブエージェント(`plugins/dev-skills/pstack/`) | 上流の pstack から英語の本文のまま取り込んだ原則ごとのスキル・状況スキルと、dive と no-comments が起動するサブエージェント。スキルは自動では読み込まれず、dive が手順の中で読むか、`/dev-skills:<名前>` で呼んだときに働く。取り込み方と見送ったスキルは 6.3.(pstack の同期)にある |
-| `write-doc` | doc | スキル | 日本語の開発文書・技術文書を書く・推敲する・リライトするときの規範 |
+| `write` | doc | スキル | 日本語の開発文書・技術文書を書く・推敲する・リライトするときの規範 |
 | `write-slide` | doc | スキル | プレゼン資料・説明資料のスライド構成を作る・点検するときの入口 |
 | `write-message` | doc | スキル | 他者へ送る短い日本語メッセージを敬語で書く・直すときの規範 |
 | `respond` | respond | スキル | 会話の応答を、読み手が行動できる形に組み立てる規範 |
@@ -45,7 +45,7 @@ respond は、会話の応答の形を定めるスキル respond を提供し、
 | `plugins/respond/hooks/guard_reader_context.py` | respond | hook(Stop) | 応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定を検出し、同じターンの続きの応答で直した文だけを書かせる |
 | `plugins/dev-skills/hooks/merge_gate.py` | dev-skills | hook(PreToolUse・PostToolUse・SubagentStop) | ゲート(gate)の判定を記録し、`gh pr merge` の前に PR の head と本文を記録と照合する |
 
-スキルは Claude Code が用途を判断して自動で読み込む。`/<プラグイン名>:<スキル名>`(`/dev-skills:dive`・`/doc:write-doc`)で明示的に呼んでもよい。サブエージェントは `dev-skills:gate` のように plugin 名つきで起動する。respond は SessionStart hook が常時適用する。hooks に呼び出しの操作はない。プラグインを有効にしたセッションでは、次のときに自動で発火する。
+スキルは Claude Code が用途を判断して自動で読み込む。`/<プラグイン名>:<スキル名>`(`/dev-skills:dive`・`/doc:write`)で明示的に呼んでもよい。サブエージェントは `dev-skills:gate` のように plugin 名つきで起動する。respond は SessionStart hook が常時適用する。hooks に呼び出しの操作はない。プラグインを有効にしたセッションでは、次のときに自動で発火する。
 
 - セッション開始
 - 会話の要約の後
@@ -331,9 +331,9 @@ $ sh -c 'for d in . plugins/*/; do claude plugin validate "$d" --strict || exit 
 
 スキルの `SKILL.md` と `references/` のファイルを書くときは、次の規則に従う。
 
-- 雛形は、コピーするとそのまま下書きになる形で提供する。節ごとの書き方の説明は各節の見出しの直下に HTML コメントで書き、使う人は、すべての節を書き終えてからコメントを削除する。write-doc の lint は HTML コメントを検査しないため、説明の文面は検出の対象にならない。例は `plugins/doc/skills/write-doc/references/templates/readme.md` である。
+- 雛形は、コピーするとそのまま下書きになる形で提供する。節ごとの書き方の説明は各節の見出しの直下に HTML コメントで書き、使う人は、すべての節を書き終えてからコメントを削除する。write の lint は HTML コメントを検査しないため、説明の文面は検出の対象にならない。例は `plugins/doc/skills/write/references/templates/readme.md` である。
 - 別のスキルの `SKILL.md` の節か `README.md` の節を番号で指すときは、その節をファイルの中で最初に指す箇所に、「respond 3.2(読み手に求める行動を末尾に分けて書く)」のように節の見出しを並記する。節を追加・削除すると、番号は別の節を指す。見出しを並記しておくと、番号と見出しの食い違いを `tests/test_section_references.py` が検出する。読み手も、指す先を開かずにどの節を指すかが分かる。`references/` のファイルの節を指すときと、同じスキルの中の節を指すときは、並記しなくてよい。
-- 上流の資料(yomiyasu など)にある条件付きの規則(文脈で言い換え先が変わる比喩動詞など)を write-doc へ取り込むときは、語ごとに、システム開発の文書で字義どおりの正当な用法があるかを確かめる。条件付きの規則は lint が検出しないため、正当な用法が無い語は `plugins/doc/skills/write-doc/scripts/forbidden_phrases.json` に禁止語として登録し、lint で検出する。開発文書でも正当な用法と言い換えるべき用法の両方がある語(引き返す・契約・正本など)だけを、`plugins/doc/skills/write-doc/references/sentence.md` に条件付きの規則として書く。上流の lint が前後の語・同じ文の語の条件で字義どおりの用法を外している語は、その条件を写した正規表現でカタログに登録する(書き方はカタログの `_comment`)。
+- 上流の資料(yomiyasu など)にある条件付きの規則(文脈で言い換え先が変わる比喩動詞など)を write へ取り込むときは、語ごとに、システム開発の文書で字義どおりの正当な用法があるかを確かめる。条件付きの規則は lint が検出しないため、正当な用法が無い語は `plugins/doc/skills/write/scripts/forbidden_phrases.json` に禁止語として登録し、lint で検出する。開発文書でも正当な用法と言い換えるべき用法の両方がある語(引き返す・契約・正本など)だけを、`plugins/doc/skills/write-doc/references/sentence.md` に条件付きの規則として書く。上流の lint が前後の語・同じ文の語の条件で字義どおりの用法を外している語は、その条件を写した正規表現でカタログに登録する(書き方はカタログの `_comment`)。
 - 上流の資料の出典は `CREDITS.md` の表に 1 行で書く。書く項目は表の列(出典・ライセンス・著作権者・版とコミット・反映先のスキル)である。スキルの `SKILL.md` と `references/` には書かない。CLI がスキルを読み込むたびに出典の文面もコンテキストに入るためである。`CREDITS.md` は帰属表示と上流の差分の起点である。文面の転載の扱いと取り込んだ範囲の追い方は `CREDITS.md` の前書きに書いた。
 - 規則を具体的な手段の禁止や指示の列挙だけで書かない。列挙に無い場面でも判定を導ける考え(何を守るためか・判定の問い)を書く。手段は考えの例として書く。lint で検出する禁止語の登録はこの規則から除く。規則が無くてもエージェントが同じに振る舞う文は書かない。そうした文を見つけたら削る。
 
@@ -427,7 +427,7 @@ $ python3 scripts/sync_pstack.py <40 桁のコミット> --upstream <上流の c
 | ケース | プラグイン | 測るもの |
 | :-- | :-- | :-- |
 | `respond-next-action` | respond | 短い作業依頼に、前置きと締めの定型句を付けず、答え(実行するコマンド)から始め、敬体で書くか(respond) |
-| `write-doc-report` | doc | 調査レポートの依頼で write-doc が発火し、読み手の仮定を明示し、書き手の人称を使わないか |
+| `write-doc-report` | doc | 調査レポートの依頼で write が発火し、読み手の仮定を明示し、書き手の人称を使わないか |
 | `one-liner-control` | doc | 1 文で済む質問に、スキルを呼ばず短く正しく答えるか(対照ケース) |
 
 リポジトリのルートで次のコマンドを実行する。1 ケースだけ回すときは `--case <name>` を付ける。Claude Code のサンドボックス内からは実行できないため、通常の端末で実行する。`--max-cost-usd 5` は、3 ケースを 1 つのプラグインで回した実績($3.01)に基づく値である。

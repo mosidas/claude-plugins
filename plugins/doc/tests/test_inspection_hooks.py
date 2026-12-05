@@ -25,7 +25,7 @@ import helpers
 HOOKS = helpers.PLUGIN_ROOT / "hooks"
 
 sys.path.insert(0, str(HOOKS))
-sys.path.insert(0, str(helpers.PLUGIN_ROOT / "skills" / "write-doc" / "scripts"))
+sys.path.insert(0, str(helpers.PLUGIN_ROOT / "skills" / "write" / "scripts"))
 
 import inspect_lib as lib  # noqa: E402
 import lint  # noqa: E402
@@ -58,7 +58,7 @@ print(json.dumps(output))
 # 本物の lint の main() を検出器だけ差し替えて動かすスタブ(見出しの数え方と分担の通知は本物)。
 REAL_MAIN_LINT = f'''
 import sys
-sys.path.insert(0, {str(helpers.PLUGIN_ROOT / "skills" / "write-doc" / "scripts")!r})
+sys.path.insert(0, {str(helpers.PLUGIN_ROOT / "skills" / "write" / "scripts")!r})
 import lint
 lint.run_lint = lambda text, genre=None, experimental=False: ([], {{"total_findings": 0, "by_category": {{}}}})
 sys.exit(lint.main())

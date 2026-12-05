@@ -154,7 +154,7 @@ class MarketplaceTest(unittest.TestCase):
                 self.assertTrue(path.is_relative_to(root), f"{path} が {root} の外にある")
 
     def test_docのプラグインが文書の5スキルと3つのhookを持つ(self) -> None:
-        self.assertEqual(component_names("doc", "スキル"), ["draw-diagram", "write-doc", "write-message", "write-page", "write-slide"])
+        self.assertEqual(component_names("doc", "スキル"), ["draw-diagram", "write", "write-message", "write-page", "write-slide"])
         self.assertEqual(component_names("doc", "hook"), ["guard_md_rewrite.py", "inspect_stop.py", "inspect_write.py"])
 
     def test_respondのプラグインがrespondのスキルと応答の3つのhookを持つ(self) -> None:

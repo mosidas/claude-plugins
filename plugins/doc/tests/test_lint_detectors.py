@@ -1,4 +1,4 @@
-"""write-doc の lint.py の検出器と前処理(textcore)の単体テスト。
+"""write の lint.py の検出器と前処理(textcore)の単体テスト。
 
 検出と非検出を対で確かめる。Python 3 標準ライブラリのみを使用する
 (lint.py の import は sudachipy を要求しない)。
@@ -14,7 +14,7 @@ from unittest import mock
 
 import helpers
 
-SCRIPTS = helpers.PLUGIN_ROOT / "skills" / "write-doc" / "scripts"
+SCRIPTS = helpers.PLUGIN_ROOT / "skills" / "write" / "scripts"
 
 sys.path.insert(0, str(SCRIPTS))
 

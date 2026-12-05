@@ -71,7 +71,7 @@ def main() -> None:
     max_blocks = int(config.get("stop_max_blocks", 3))
     if state["stop_blocks"] >= max_blocks:
         lib.warn(
-            f"write-doc 検査: 重大カテゴリの検出が残るがブロック上限({max_blocks} 回)に"
+            f"doc 検査: 重大カテゴリの検出が残るがブロック上限({max_blocks} 回)に"
             "達したため完了を許可する"
         )
         return

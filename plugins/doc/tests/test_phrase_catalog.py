@@ -1,4 +1,4 @@
-"""write-doc の動詞・名詞のカタログ(forbidden_phrases.json)の整合テスト。
+"""write の動詞・名詞のカタログ(forbidden_phrases.json)の整合テスト。
 
 カタログはデータであり、破損・重複・包含(同一行での二重検出の原因)を機械検査で塞ぐ。
 lint.py がカタログから検出語と severity を正しく導出することも確かめる。
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import helpers
 
-SCRIPTS = helpers.PLUGIN_ROOT / "skills" / "write-doc" / "scripts"
+SCRIPTS = helpers.PLUGIN_ROOT / "skills" / "write" / "scripts"
 CATALOG_PATH = SCRIPTS / "forbidden_phrases.json"
 
 sys.path.insert(0, str(SCRIPTS))

@@ -1,6 +1,6 @@
 """スキルの規範ファイルへの参照が実在することの単体テスト。
 
-write-doc の references を移動・分割したときに、他のスキル・hooks・README に古いパスや
+write の references を移動・分割したときに、他のスキル・hooks・README に古いパスや
 存在しないファイル名が残らないことを確かめる。
 Python 3 標準ライブラリのみを使用する。
 """
@@ -14,10 +14,10 @@ from pathlib import Path
 
 from helpers import REPO_ROOT, TempDirTestCase
 
-(WRITE_DOC,) = REPO_ROOT.glob("plugins/*/skills/write-doc")
-WRITE_DOC_REFERENCES = WRITE_DOC / "references"
+(WRITE,) = REPO_ROOT.glob("plugins/*/skills/write")
+WRITE_REFERENCES = WRITE / "references"
 
-REFERENCE_PATH = re.compile(r"write-doc/references/([\w/.-]+?\.md)")
+REFERENCE_PATH = re.compile(r"write/references/([\w/.-]+?\.md)")
 # スキル名もディレクトリも付かない SKILL.md・README.md は、どのスキルのものか決まらない。
 UNQUALIFIED_NAMES = {"SKILL.md", "README.md"}
 IGNORED_NAMES = {
@@ -61,14 +61,14 @@ def _rel(path: Path) -> str:
 
 
 def relative_reference_problems(root: Path) -> list[str]:
-    """write-doc の全ファイルと、ほかのスキルの SKILL.md・references/ にある相対参照のうち、実在しないものを挙げる。
+    """write の全ファイルと、ほかのスキルの SKILL.md・references/ にある相対参照のうち、実在しないものを挙げる。
 
     `../` で始まる参照は、参照元と同じプラグインの基準でだけ解決する。プラグインは別々に有効・無効にできるため、
     ほかのプラグインのスキルへのパスは利用者の環境で解決できない。
     """
     root = root.resolve()
-    (write_doc,) = root.glob("plugins/*/skills/write-doc")
-    write_doc_references = write_doc / "references"
+    (write,) = root.glob("plugins/*/skills/write")
+    write_references = write / "references"
     skills_dirs = sorted(root.glob("plugins/*/skills"))
     skill_dirs = sorted(p for p in root.glob("plugins/*/skills/*") if p.is_dir())
     skill_bases = tuple(base for skill in skill_dirs for base in (skill, skill / "references"))
@@ -79,20 +79,20 @@ def relative_reference_problems(root: Path) -> list[str]:
         rf"(?:(?:{'|'.join(map(re.escape, sorted({p.name for p in skill_dirs})))})/)?"
         r"(?:references/)?(?:format/|types/)?(?:[a-z][\w-]*|SKILL|README)\.md"
     )
-    targets = sorted(write_doc.rglob("*"))
+    targets = sorted(write.rglob("*"))
     for skill in skill_dirs:
-        if skill != write_doc:
+        if skill != write:
             targets += [skill / "SKILL.md", *sorted((skill / "references").rglob("*.md"))]
     missing = []
     for path in targets:
         if path.suffix not in {".md", ".py", ".json"} or "__pycache__" in path.parts:
             continue
-        # write-doc の scripts/ は references/ をスキルの直下から引く。他スキルは write-doc や
+        # write の scripts/ は references/ をスキルの直下から引く。他スキルは write や
         # 別のスキルの references/ を表の見出しで前置きして引くため、全スキルを基準にする。
-        if write_doc in path.parents:
-            bases = (path.parent, write_doc_references, write_doc, *skills_dirs)
+        if write in path.parents:
+            bases = (path.parent, write_references, write, *skills_dirs)
         else:
-            bases = (path.parent, write_doc_references, *skill_bases, *skills_dirs)
+            bases = (path.parent, write_references, *skill_bases, *skills_dirs)
         plugin = root.joinpath(*path.relative_to(root).parts[:2])
         for ref in relative_reference.findall(_read(path)):
             name = ref.rsplit("/", 1)[-1]
@@ -108,15 +108,15 @@ def relative_reference_problems(root: Path) -> list[str]:
 
 
 class SkillReferencesTest(unittest.TestCase):
-    def test_write_docのreferencesへのパスが実在する(self) -> None:
+    def test_writeのreferencesへのパスが実在する(self) -> None:
         missing = [
             f"{_rel(path)}: {ref}"
             for path in _repo_files()
             for ref in REFERENCE_PATH.findall(_read(path))
-            if not (WRITE_DOC_REFERENCES / ref).is_file()
+            if not (WRITE_REFERENCES / ref).is_file()
         ]
         if missing:
-            self.fail("存在しない write-doc の references への参照:\n" + "\n".join(missing))
+            self.fail("存在しない write の references への参照:\n" + "\n".join(missing))
 
     def test_相対参照が実在する(self) -> None:
         problems = relative_reference_problems(REPO_ROOT)
@@ -124,13 +124,13 @@ class SkillReferencesTest(unittest.TestCase):
             self.fail("存在しない相対参照:\n" + "\n".join(problems))
 
     def test_write_slideのSKILL_mdが60行以下(self) -> None:
-        # 規則の正本は write-doc に置き、write-slide は読む表と形式固有の工程だけを持つ。
+        # 規則の正本は write に置き、write-slide は読む表と形式固有の工程だけを持つ。
         (path,) = REPO_ROOT.glob("plugins/*/skills/write-slide/SKILL.md")
         lines = len(_read(path).splitlines())
         self.assertLessEqual(lines, 60, f"{_rel(path)} が {lines} 行ある")
 
     def test_write_pageのSKILL_mdが60行以下(self) -> None:
-        # 規則の正本は write-doc に置き、write-page は読む表と HTML 固有の工程だけを持つ。
+        # 規則の正本は write に置き、write-page は読む表と HTML 固有の工程だけを持つ。
         (path,) = REPO_ROOT.glob("plugins/*/skills/write-page/SKILL.md")
         lines = len(_read(path).splitlines())
         self.assertLessEqual(lines, 60, f"{_rel(path)} が {lines} 行ある")
