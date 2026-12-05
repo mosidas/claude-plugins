@@ -97,7 +97,8 @@ def load_config(hook_dir: Path, project_dir: Path | None) -> dict:
     config.update(_load_json(hook_dir / "inspection.config.json"))
     if project_dir is not None:
         override = project_dir / OVERRIDE_REL
-        if not override.is_file():
+        # os.path.isfile は権限の不足などの OSError を False として返す(Path.is_file は版により送出する)。
+        if not os.path.isfile(override):
             override = project_dir / LEGACY_OVERRIDE_REL
         config.update(_load_json(override))
     return config
