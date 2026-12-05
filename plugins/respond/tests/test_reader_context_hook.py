@@ -184,6 +184,7 @@ class GuardReaderContextTest(unittest.TestCase):
             ("運用に支障がありません。", "運用に支障がありません"),
             ("速度の差が出ない。", "速度の差が出ない"),
             ("結果に影響ない。", "結果に影響ない"),
+            ("移行の後も問題ありませんでした。次に README を読みましょう。", "移行の後も問題ありませんでした"),
         ):
             with self.subTest(message=message):
                 self.assertDetected(message, NEGATION, word)
