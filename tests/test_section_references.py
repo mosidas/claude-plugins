@@ -324,11 +324,11 @@ class 検査関数(TempDirTestCase):
         self.assertAnyContains(problems, "plugins/dev-skills/skills/beta/SKILL.md:1: `references/parallel.md` 9. の節が無い")
 
     def test_範囲の形は末尾の節も検査する(self) -> None:
-        self.write("plugins/dev-skills/skills/write/references/sentence.md", "## 1. 語\n## 2. 文\n## 3. 動詞\n")
-        ref = "`../write/references/sentence.md`"
+        self.write("plugins/dev-skills/skills/write/references/process.md", "## 1. 語\n## 2. 文\n## 3. 動詞\n")
+        ref = "`../write/references/process.md`"
         self.assertEqual(self.problems(f"{ref} 1.〜3. に従う。\n"), [])
         problems = self.problems(f"{ref} 1.〜4. に従う。\n")
-        self.assertAnyContains(problems, "plugins/dev-skills/skills/beta/SKILL.md:1: `../write/references/sentence.md` 4. の節が無い")
+        self.assertAnyContains(problems, "plugins/dev-skills/skills/beta/SKILL.md:1: `../write/references/process.md` 4. の節が無い")
 
     def test_同じスキルの中の参照は無い節でも落ちない(self) -> None:
         text = "alpha 5. と `references/parallel.md` 9. に従う。\n"

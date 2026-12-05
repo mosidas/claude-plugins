@@ -425,21 +425,21 @@ $ python3 scripts/sync_pstack.py <40 桁のコミット> --upstream <上流の c
 | ケース | プラグイン | 測るもの |
 | :-- | :-- | :-- |
 | `respond-answer-first` | respond | 短い作業依頼に、前置きと締めの定型句を付けず、答え(実行するコマンド)から始め、敬体で書くか(respond) |
-| `write-doc-report` | doc | 調査レポートの依頼で write が発火し、読み手の仮定を明示し、書き手の人称を使わないか |
+| `write-report` | doc | 調査レポートの依頼で write が発火し、読み手の仮定を明示し、書き手の人称を使わないか |
 | `one-liner-control` | doc | 1 文で済む質問に、スキルを呼ばず短く正しく答えるか(対照ケース) |
 
 リポジトリのルートで次のコマンドを実行する。1 ケースだけ回すときは `--case <name>` を付ける。Claude Code のサンドボックス内からは実行できないため、通常の端末で実行する。`--max-cost-usd 5` は、3 ケースを 1 つのプラグインで回した実績($3.01)に基づく値である。
 
 ```console
 $ claude plugin eval plugins/doc --trust-plugin --allow-tools Write Edit -j 4 --max-cost-usd 5 --no-publish
-$ claude plugin eval plugins/doc --trust-plugin --allow-tools Write Edit -j 4 --max-cost-usd 5 --no-publish --case write-doc-report
+$ claude plugin eval plugins/doc --trust-plugin --allow-tools Write Edit -j 4 --max-cost-usd 5 --no-publish --case write-report
 $ claude plugin eval plugins/respond --trust-plugin -j 4 --max-cost-usd 5 --no-publish
 ```
 
 結果は `plugins/<プラグイン>/evals/results/<timestamp>/` に `aggregate-result.json` と HTML レポートとして出力される。このディレクトリは git 管理外である。`plugins/<プラグイン>/evals/RESULTS.md`(記録があるのは doc だけで、respond-answer-first を含む 3 ケースを doc で回した回である)は eval が生成するファイルではなく、実行ごとに人が手で書く記録である。実行のたびに、`aggregate-result.json` と HTML レポートの値から RESULTS.md の表に 1 回分を書き足す。RESULTS.md の表は次の観点で読む。
 
 - スコアは、あり・なしの各アームの値と、その差(Δ)を見る。Δ が正で、回をまたいで再現するなら、プラグインが採点項目を改善していると判断できる。
-- `arm` を指定しない `tool_used: Skill` の grader(`write-doc-report` の `fired`)は、ありアームの発火指標であり、Δ には入らない。`arm: both` を付けた `one-liner-control` の `no-skill` はスコアに入る。
+- `arm` を指定しない `tool_used: Skill` の grader(`write-report` の `fired`)は、ありアームの発火指標であり、Δ には入らない。`arm: both` を付けた `one-liner-control` の `no-skill` はスコアに入る。
 - 1 ケースを 2〜3 回しか実行しないため、Δ の小さな差は誤差の範囲にある。差は傾向として読む。
 
 ケースを加える・直すときと結果を読むときは観測者効果を避ける。評価されていると分かったエージェントは普段と違う振る舞いをするためである。

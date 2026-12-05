@@ -72,7 +72,7 @@ def relative_reference_problems(root: Path) -> list[str]:
     skills_dirs = sorted(root.glob("plugins/*/skills"))
     skill_dirs = sorted(p for p in root.glob("plugins/*/skills/*") if p.is_dir())
     skill_bases = tuple(base for skill in skill_dirs for base in (skill, skill / "references"))
-    # 自スキル内の参照(`sentence.md`・`../readers.md`)と、他スキルの SKILL.md・references への参照
+    # 自スキル内の参照(`rules.md`・`../readers.md`)と、他スキルの SKILL.md・references への参照
     # (`../write/playbooks/slide.md`・`../references/diagram/svg.md`)を拾う。
     relative_reference = re.compile(
         r"(?<![A-Za-z0-9_./-])(?:\.\./)*"
