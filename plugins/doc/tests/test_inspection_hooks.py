@@ -167,6 +167,22 @@ class ConfigTest(LibTestCase):
         self.assertEqual(config["min_japanese_chars"], 10)
         self.assertEqual(config["stop_max_blocks"], 1)
 
+    def test_新しい名前の上書き設定が無ければ旧名の上書き設定を読む(self) -> None:
+        self.write(".claude/write-doc-inspection.json", json.dumps({"stop_max_blocks": 1}))
+        self.assertEqual(lib.load_config(self.tmp / "no-hooks", self.tmp)["stop_max_blocks"], 1)
+
+    def test_新しい名前の上書き設定があれば中身に依らずそれだけを読み旧名の値を混ぜない(self) -> None:
+        self.write(
+            ".claude/write-doc-inspection.json",
+            json.dumps({"stop_max_blocks": 1, "min_japanese_chars": 99}),
+        )
+        for content, stop_max_blocks in [('{"stop_max_blocks": 5}', 5), ("{}", 3), ("{broken", 3)]:
+            with self.subTest(content=content):
+                self.write(".claude/doc-inspection.json", content)
+                config = lib.load_config(self.tmp / "no-hooks", self.tmp)
+                self.assertEqual(config["stop_max_blocks"], stop_max_blocks)
+                self.assertEqual(config["min_japanese_chars"], 30, "旧名だけにあるキーも読まない")
+
     def test_設定が壊れていても既定で動く(self) -> None:
         hook_dir = self.tmp / "hooks"
         hook_dir.mkdir()
@@ -363,6 +379,11 @@ class StateTest(LibTestCase):
             lib.state_path(self.tmp / "a", "s1"), lib.state_path(self.tmp / "b", "s1")
         )
 
+    def test_状態のディレクトリは一時ディレクトリの中の利用者ごとの_claude_doc_inspection(self) -> None:
+        with mock.patch.object(lib.tempfile, "gettempdir", return_value=str(self.tmp)):
+            state_dir = lib.state_path(self.tmp, "s1").parent
+        self.assertEqual(state_dir, self.tmp / f"claude-doc-inspection-{os.getuid()}")
+
     def test_他人の所有の状態のディレクトリには書かない(self) -> None:
         path = self.write("doc.md", JAPANESE_TEXT)
         other_uid = os.getuid() + 1
@@ -497,7 +518,7 @@ class HookProcessTestCase(helpers.TempDirTestCase):
         return path
 
     def override(self, **config) -> None:
-        """利用側の上書き設定(`.claude/write-doc-inspection.json`)を書く。"""
+        """利用側の上書き設定(`.claude/doc-inspection.json`)を書く。"""
         path = self.project / lib.OVERRIDE_REL
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(config), encoding="utf-8")

@@ -245,7 +245,7 @@ hook は検査の設定(`inspection.config.json`)を読まず、`uv` も使わ�
 
 重大カテゴリとは、Stop が完了をブロックする検出カテゴリの宣言で、既定は `forbidden_phrase`(severity warn 以上。動詞カタログのうち空虚な動詞 4 語と、比喩語 5 語(`壊れる`・`静かに`・`黙って`・`沈黙`・`逃がす`))と `antithesis_repetition`(critical のみ)である。ブロックは既定 3 回で打ち切るため、解消できない検出があっても完了できない状態は続かない。
 
-設定の正本は `plugins/doc/hooks/inspection.config.json` である。利用側の変更は `.claude/write-doc-inspection.json` に同じキーで書く。浅い上書きなので、プラグインを更新しても残る。キーの一覧は `plugins/doc/skills/write/references/checks.md` 2. にある。
+設定の正本は `plugins/doc/hooks/inspection.config.json` である。利用側の変更は `.claude/doc-inspection.json` に同じキーで書く。浅い上書きなので、プラグインを更新しても残る。旧名の `.claude/write-doc-inspection.json` は、`.claude/doc-inspection.json` が無いときだけ読む。キーの一覧は `plugins/doc/skills/write/references/checks.md` 2. にある。
 
 次のいずれかに当たると、検査と注入の hooks と `guard_next_line.py`・`guard_reader_context.py` は書き込みと完了を止めずに素通しする。
 

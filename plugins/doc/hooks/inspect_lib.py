@@ -45,8 +45,10 @@ GENRES = {"essay", "tech", "business"}
 # テストと利用側での差し替え用。設定するとコマンド(shlex 分割)が
 # ["uv", "run", <lint.py>] の代わりに使われる。
 LINT_CMD_ENV = "WRITING_INSPECTION_LINT_CMD"
-OVERRIDE_REL = ".claude/write-doc-inspection.json"
-STATE_DIR_NAME = "claude-write-doc-inspection"
+# 利用側の上書き設定。新しい名前のファイルが無いときだけ旧名のファイルを読む。
+OVERRIDE_REL = ".claude/doc-inspection.json"
+LEGACY_OVERRIDE_REL = ".claude/write-doc-inspection.json"
+STATE_DIR_NAME = "claude-doc-inspection"
 # 状態ファイルの読みの上限。1 件 200 バイトのパスで約 5,000 件分あり、1 セッションで書く文書の数を十分に超える。
 STATE_LIMIT = 1024 * 1024
 
@@ -86,13 +88,18 @@ def plugin_root() -> Path:
 def load_config(hook_dir: Path, project_dir: Path | None) -> dict:
     """プラグイン同梱の設定に、利用側の上書き設定を浅いマージで重ねて返す。
 
-    上書き設定(`.claude/write-doc-inspection.json`)は利用側プロジェクトの資産であり、
-    プラグインの更新で消えない場所に置く。
+    上書き設定(`.claude/doc-inspection.json`)は利用側プロジェクトの資産であり、
+    プラグインの更新で消えない場所に置く。このファイルがあれば、中身が空でも JSON として
+    読めなくても、このファイルだけを読む。無ければ旧名の `.claude/write-doc-inspection.json` を読む。
+    2 つの値は混ぜない。
     """
     config = dict(DEFAULT_CONFIG)
     config.update(_load_json(hook_dir / "inspection.config.json"))
     if project_dir is not None:
-        config.update(_load_json(project_dir / OVERRIDE_REL))
+        override = project_dir / OVERRIDE_REL
+        if not override.is_file():
+            override = project_dir / LEGACY_OVERRIDE_REL
+        config.update(_load_json(override))
     return config
 
 
@@ -445,7 +452,7 @@ def format_stop_reason(
 def state_path(project: Path | None, session_id: str) -> Path:
     """セッションごとの状態ファイル。プロジェクトとセッション ID の組で分ける。
 
-    置き場所は一時ディレクトリの中の利用者ごとのディレクトリ(`claude-write-doc-inspection-<uid>`)で、
+    置き場所は一時ディレクトリの中の利用者ごとのディレクトリ(`claude-doc-inspection-<uid>`)で、
     ディレクトリは 0o700、ファイルは 0o600 で作る。状態はシンボリックリンクをたどらずに読み書きする
     (共有の一時ディレクトリで、他人が置いたリンクの先を読んだり上書きしたりしない)。
     ディレクトリがリンクか他人の所有なら状態を使わない。読みは空の状態とみなし、書きは標準エラーへ

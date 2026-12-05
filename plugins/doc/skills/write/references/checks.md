@@ -71,7 +71,7 @@ PostToolUse と Stop が発火するのは、次の条件をすべて満たす�
 - `exclude` に一致しない。
 - 文書種別の `inspect` が `true` である。
 
-設定の正本はプラグインの `hooks/inspection.config.json` である。利用側プロジェクトの恒久的な変更は `.claude/write-doc-inspection.json` に同じキーで書く。このファイルの値はキーごとに同梱の設定を置き換え(浅い上書き)、プラグインを更新しても残る。
+設定の正本はプラグインの `hooks/inspection.config.json` である。利用側プロジェクトの恒久的な変更は `.claude/doc-inspection.json` に同じキーで書く。このファイルの値はキーごとに同梱の設定を置き換え(浅い上書き)、プラグインを更新しても残る。
 
 | キー | 意味 |
 | :-- | :-- |
