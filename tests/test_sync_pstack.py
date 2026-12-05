@@ -248,6 +248,38 @@ class SyncPstackTest(helpers.TempDirTestCase):
             "a `opus xhigh`\nb `sonnet high`\nc `opus high`\nd `sonnet medium`\n",
         )
 
+    def test_files_naming_unslop_open_with_the_english_only_paragraph_outside_dive_and_unslop(self) -> None:
+        note = (
+            "Every **unslop** step in this file covers English prose only. A Japanese reply follows the `respond:respond` skill, "
+            "and Japanese docs, PR descriptions, and commit messages follow the `doc` plugin's skills."
+        )
+        dive_playbook = "1. Apply `unslop` to the reply.\n"
+        unslop = "---\nname: unslop\n---\n\nThe unslop rules.\n"
+        unslopped = "Unslopped prose stays.\n"
+        sha = self.make_upstream(
+            {
+                "pstack/skills/teach/SKILL.md": "---\nname: teach\n---\n\n# Teach\n\nWrite through the **unslop** skill.\n",
+                "pstack/skills/blast/SKILL.md": "Write it through `unslop`.\n",
+                "pstack/skills/poteto-mode/playbooks/x.md": dive_playbook,
+                "pstack/skills/unslop/SKILL.md": unslop,
+                "pstack/skills/other/SKILL.md": unslopped,
+            }
+        )
+
+        self.assertSucceeded(self.sync(sha))
+
+        def read(*parts: str) -> str:
+            return self.target.joinpath("skills", *parts).read_text(encoding="utf-8")
+
+        self.assertEqual(
+            read("teach", "SKILL.md"), f"---\nname: teach\n---\n\n# Teach\n\n{note}\n\nWrite through the **unslop** skill.\n"
+        )
+        self.assertEqual(read("blast", "SKILL.md"), f"{note}\n\nWrite it through `unslop`.\n")
+        self.assertEqual(read("dive", "playbooks", "x.md"), dive_playbook)
+        self.assertEqual(read("dive", "SKILL.md"), DIVE_SKILL)
+        self.assertEqual(read("unslop", "SKILL.md"), unslop)
+        self.assertEqual(read("other", "SKILL.md"), unslopped)
+
     def test_skipped_skills_are_not_written(self) -> None:
         sha = self.make_upstream(
             {
