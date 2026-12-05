@@ -113,7 +113,6 @@ class MarketplaceTest(unittest.TestCase):
             ("PreToolUse", "Bash", "guard_session_url.py", 10),
             ("PreToolUse", "Bash", "guard_md_rewrite.py", 10),
             ("PreToolUse", "Bash", "merge_gate.py", 40),
-            ("PreToolUse", "AskUserQuestion", "guard_ask_one_question.py", 10),
             ("PostToolUse", "Write|Edit|MultiEdit|NotebookEdit", "inspect_write.py", 150),
             ("PostToolUse", "SubagentHandback", "merge_gate.py", 20),
             ("Stop", "", "inspect_stop.py", 150),
@@ -158,9 +157,9 @@ class MarketplaceTest(unittest.TestCase):
         self.assertEqual(component_names("doc", "スキル"), ["draw-diagram", "write-doc", "write-message", "write-page", "write-slide"])
         self.assertEqual(component_names("doc", "hook"), ["guard_md_rewrite.py", "inspect_stop.py", "inspect_write.py"])
 
-    def test_respondのプラグインがrespondのスキルと応答の4つのhookを持つ(self) -> None:
+    def test_respondのプラグインがrespondのスキルと応答の3つのhookを持つ(self) -> None:
         self.assertEqual(component_names("respond", "スキル"), ["respond"])
-        self.assertEqual(component_names("respond", "hook"), ["guard_ask_one_question.py", "guard_next_line.py", "guard_reader_context.py", "inject_respond.py"])
+        self.assertEqual(component_names("respond", "hook"), ["guard_next_line.py", "guard_reader_context.py", "inject_respond.py"])
 
     def test_標準のプラグインが同名のスキルを1つだけ持ち準拠する標準の名前と版数を名指す(self) -> None:
         roots = dict(plugins())
