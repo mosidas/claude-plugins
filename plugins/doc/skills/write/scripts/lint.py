@@ -1109,8 +1109,8 @@ def detect_nominal_ending_and_paragraph_conjunctions(
                 excerpt=f"体言止め0件（全{total_sentences}文、約{total_chars}字）",
                 severity="info",
                 detail=(
-                    "この文書には体言止めが1つもない(参考情報。essay ジャンルの較正: 人間60% vs AI 0%)。"
-                    "開発ドキュメントでは規則 503(体言止めを避ける)が優先するので、機械的に増やさない"
+                    "この文書の地の文には体言止めが1つもない(参考情報。essay ジャンルの較正: 人間60% vs AI 0%)。"
+                    "開発ドキュメントでは規則 503(地の文では体言止めを避ける)が優先するので、機械的に増やさない"
                 ),
             )
         )

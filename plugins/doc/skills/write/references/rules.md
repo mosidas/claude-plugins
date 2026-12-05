@@ -229,7 +229,7 @@
 
 501. 英数字は半角を使用する。
 502. 文体(常体か敬体か)は、文書の種類の playbook に従う(入口の SKILL.md の 4.)。playbook の無い種類は brief で確定し(`process.md` 2.)、決まらなければ常体にする。1 つの文書の中で常体と敬体を混ぜない。読み手に答えを求める問いは、常体の文書でも敬体で書く(`readers.md` 3.)。
-503. 体言止めを避ける。
+503. 地の文では体言止めを避ける。箇条書きの語尾は規則 608 に従う。
 504. 表記は次の基準に従う。
      - 外来語(カタカナ)の表記は[外来語表記ガイドライン](https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/kokugo_kadai/iinkai_45/pdf/93390601_09.pdf)に従う。
      - 漢字・送り仮名は[公用文における漢字使用等について](https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/sanko/koyobun/pdf/kunrei.pdf)に従う。
