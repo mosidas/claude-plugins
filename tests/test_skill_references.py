@@ -73,11 +73,11 @@ def relative_reference_problems(root: Path) -> list[str]:
     skill_dirs = sorted(p for p in root.glob("plugins/*/skills/*") if p.is_dir())
     skill_bases = tuple(base for skill in skill_dirs for base in (skill, skill / "references"))
     # 自スキル内の参照(`sentence.md`・`../readers.md`)と、他スキルの SKILL.md・references への参照
-    # (`../draw-diagram/references/svg.md`・`../../../draw-diagram/references/svg.md`)を拾う。
+    # (`../write/playbooks/slide.md`・`../references/diagram/svg.md`)を拾う。
     relative_reference = re.compile(
         r"(?<![A-Za-z0-9_./-])(?:\.\./)*"
         rf"(?:(?:{'|'.join(map(re.escape, sorted({p.name for p in skill_dirs})))})/)?"
-        r"(?:references/)?(?:format/|types/)?(?:[a-z][\w-]*|SKILL|README)\.md"
+        r"(?:playbooks/|references/)?(?:format/|message/|diagram/|templates/)?(?:[a-z][\w-]*|SKILL|README)\.md"
     )
     targets = sorted(write.rglob("*"))
     for skill in skill_dirs:
@@ -122,18 +122,6 @@ class SkillReferencesTest(unittest.TestCase):
         problems = relative_reference_problems(REPO_ROOT)
         if problems:
             self.fail("存在しない相対参照:\n" + "\n".join(problems))
-
-    def test_write_slideのSKILL_mdが60行以下(self) -> None:
-        # 規則の正本は write に置き、write-slide は読む表と形式固有の工程だけを持つ。
-        (path,) = REPO_ROOT.glob("plugins/*/skills/write-slide/SKILL.md")
-        lines = len(_read(path).splitlines())
-        self.assertLessEqual(lines, 60, f"{_rel(path)} が {lines} 行ある")
-
-    def test_write_pageのSKILL_mdが60行以下(self) -> None:
-        # 規則の正本は write に置き、write-page は読む表と HTML 固有の工程だけを持つ。
-        (path,) = REPO_ROOT.glob("plugins/*/skills/write-page/SKILL.md")
-        lines = len(_read(path).splitlines())
-        self.assertLessEqual(lines, 60, f"{_rel(path)} が {lines} 行ある")
 
 
 class 写し(TempDirTestCase):
