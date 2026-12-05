@@ -1,7 +1,7 @@
 """上流の pstack(cursor/plugins の `pstack/`)の指定のコミットを `plugins/dev-skills/pstack/` に同期する。
 
 `KEEP` の項目から `SKIP` を除いて取り出し、`scripts/pstack-patches/` のパッチを当て、モデルの置き換えと dive への付け替えをし、
-Cursor 固有の語が残っていないことを確かめてから、書き出し先を丸ごと入れ替える。
+unslop を名指すファイルの先頭に英語の散文に限る段落を挿入し、Cursor 固有の語が残っていないことを確かめてから、書き出し先を丸ごと入れ替える。
 どこかで失敗したら書き出し先に触れずに 1 で終わる。
 
 使い方: python3 scripts/sync_pstack.py <40 桁のコミット> [--upstream <URL か clone のパス>]
@@ -65,6 +65,12 @@ RESIDUE = (
 )
 DIVE_COMMAND = re.compile(r"(?<![\w./-])/poteto-mode(?![\w/-])")
 DIVE_NAME = re.compile(r"(?<![\w-])poteto-mode(?![\w-])")
+UNSLOP = re.compile(r"(?<![\w-])unslop(?![\w-])")
+UNSLOP_EXEMPT = ("skills/dive/", "skills/unslop/")
+ENGLISH_ONLY = (
+    "Every **unslop** step in this file covers English prose only. A Japanese reply follows the `respond:respond` skill, "
+    "and Japanese docs, PR descriptions, and commit messages follow the `doc` plugin's skills."
+)
 
 
 def git(env: dict[str, str], *args: str) -> bytes:
@@ -105,6 +111,22 @@ def adapt(root: Path) -> None:
         text = DIVE_NAME.sub("dive", DIVE_COMMAND.sub("/dev-skills:dive", text))
         if text != original:
             path.write_bytes(text.encode("utf-8"))
+
+
+def limit_unslop(root: Path) -> None:
+    """unslop を名指すファイルの本文の先頭(frontmatter と H1 の後)に、ENGLISH_ONLY を 1 段落として入れる。"""
+    for path in root.rglob("*.md"):
+        rel = path.relative_to(root).as_posix()
+        text = path.read_bytes().decode("utf-8")
+        if rel.startswith(UNSLOP_EXEMPT) or not UNSLOP.search(text):
+            continue
+        lines = text.split("\n")
+        at = next((i + 1 for i in range(1, len(lines)) if lines[i] == "---"), 0) if lines[0] == "---" else 0
+        first = next((i for i in range(at, len(lines)) if lines[i].strip()), at)
+        if first < len(lines) and lines[first].startswith("# "):
+            at = first + 1
+        block = ([""] if at else []) + [ENGLISH_ONLY] + ([""] if at < len(lines) and lines[at] else [])
+        path.write_bytes("\n".join(lines[:at] + block + lines[at:]).encode("utf-8"))
 
 
 def residue(root: Path) -> list[str]:
@@ -158,6 +180,7 @@ def main(argv: list[str]) -> int:
             return 1
 
         adapt(root)
+        limit_unslop(root)
         found = residue(root)
         for hit in found:
             print(f"Cursor 固有の語が残っている: {hit}", file=sys.stderr)

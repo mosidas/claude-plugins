@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Recall
 
+Every **unslop** step in this file covers English prose only. A Japanese reply follows the `respond:respond` skill, and Japanese docs, PR descriptions, and commit messages follow the `doc` plugin's skills.
+
 **Before you start or resume work, you rebuild the user's recent working context and hand back a tight capsule of where things stand now and what to do next.**
 
 Keep it tight and on-topic. Read only what the in-scope threads need, then stop.

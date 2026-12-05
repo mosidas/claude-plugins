@@ -351,7 +351,8 @@ $ python3 scripts/sync_pstack.py <40 桁のコミット> --upstream <上流の c
 1. 上流の `pstack/` から `skills/`・`agents/`・`LICENSE` を取り出す。`SKIP` に挙げたスキルは取り出さない。上流の `automations/`・`docs/`・`assets/`・`README.md`・`plugin.json`・`.cursor-plugin/` は写さない。
 2. `scripts/pstack-patches/` のパッチを名前の順に当てる。
 3. `MODEL_MAP` に従い、Cursor のモデルの slug を Claude Code のモデルと effort(`opus xhigh` など)に置き換える。`skills/poteto-mode/` を `skills/dive/` に移し、文書の中の `/poteto-mode` を `/dev-skills:dive` に、`poteto-mode` を `dive` に替える。
-4. `skills/`・`agents/` に Cursor 固有の語(`generalPurpose`・`.cursor`・`cursor-team-kit` など)と置き換えていないモデルの slug が残っていないことを確かめ、書き出し先を入れ替える。
+4. `unslop` を名指すファイルの本文の先頭(frontmatter と H1 の後)に、unslop の手順を英語の散文に限り、日本語は `respond:respond` と doc のスキルに従うという段落(`ENGLISH_ONLY`)を挿入する。dive を経ずに起動したスキル(teach・recall など)にも、言語の限定が届くようにするためである。`skills/dive/` の下は `SKILL.md` の振り分けの行が言語を分けているので除き、unslop 自身も除く。
+5. `skills/`・`agents/` に Cursor 固有の語(`generalPurpose`・`.cursor`・`cursor-team-kit` など)と置き換えていないモデルの slug が残っていないことを確かめ、書き出し先を入れ替える。
 
 変えたいことごとの置き場所は次のとおりである。
 
@@ -360,6 +361,7 @@ $ python3 scripts/sync_pstack.py <40 桁のコミット> --upstream <上流の c
 | 取り込まないスキル | `scripts/sync_pstack.py` の `SKIP` |
 | モデルの置き換え | `scripts/sync_pstack.py` の `MODEL_MAP` |
 | poteto-mode から dive への付け替え | `scripts/sync_pstack.py` の `adapt()` |
+| unslop を名指すファイルに挿入する段落と、挿入しないファイル | `scripts/sync_pstack.py` の `ENGLISH_ONLY`・`UNSLOP_EXEMPT` |
 | 残っていれば同期を止める Cursor 固有の語 | `scripts/sync_pstack.py` の `TERMS`・`RESIDUE` |
 | 本文の書き換え(サブエージェントの型と道具の名前、Gemini の席と arena の審査役から Codex CLI への付け替え、cursor-team-kit の `/deslop`・`control-ui`・`control-cli` から Claude Code の組み込みの `simplify`・`run` への付け替えなど) | `scripts/pstack-patches/` のパッチ |
 
