@@ -364,7 +364,7 @@ def format_warning(
     if notice is not None:
         lines += ["", f"分担: {notice}"]
     if not findings:
-        return "\n".join(lines)
+        return "\n".join([*lines, "", rules_hint()])
     if notice is not None:
         lines.append("")
     ordered = sort_findings(findings)

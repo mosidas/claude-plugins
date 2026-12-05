@@ -276,6 +276,7 @@ class FormatWarningTest(LibTestCase):
         )
         self.assertIn("分担: 通知の文", reason)
         self.assertNotIn("丸ごと書き直す", reason)
+        self.assertIn(lib.rules_hint(), reason, "通知が引く規則の番号の一覧の場所を添える")
 
     def test_同梱の指針が全カテゴリを持つ(self) -> None:
         """lint.py の検出カテゴリすべてに書き直しの指針が対応づく。"""

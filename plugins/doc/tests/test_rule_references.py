@@ -8,6 +8,7 @@ Python 3 標準ライブラリのみを使用する。
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import unittest
@@ -58,10 +59,14 @@ class 規則の一覧(unittest.TestCase):
         if problems:
             self.fail("規則の一覧に無い番号の参照:\n" + "\n".join(problems))
 
-    def test_hookの警告に添える指針が規則の番号を引く(self) -> None:
-        guides = (helpers.PLUGIN_ROOT / "hooks" / "rewrite_guides.json").read_text(encoding="utf-8")
-        self.assertGreaterEqual(len(CITATION.findall(guides)), 20)
-        self.assertNotRegex(guides, r"(sentence|paragraph|inspection)\.md")
+    def test_hookの警告に添える指針がすべて規則の番号を引く(self) -> None:
+        guides = json.loads((helpers.PLUGIN_ROOT / "hooks" / "rewrite_guides.json").read_text(encoding="utf-8"))
+        uncited = sorted(
+            category
+            for category, guide in guides.items()
+            if not category.startswith("_") and not CITATION.search(json.dumps(guide, ensure_ascii=False))
+        )
+        self.assertEqual(uncited, [], "規則の番号を引かない指針")
 
 
 class 検査hookの定数(unittest.TestCase):
