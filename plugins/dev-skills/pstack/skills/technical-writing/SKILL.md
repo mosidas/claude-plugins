@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Technical writing
 
+Every **unslop** step in this file covers English prose only. A Japanese reply follows the `respond:respond` skill, and Japanese docs, PR descriptions, and commit messages follow the `doc` plugin's skills.
+
 Write so a tired engineer understands on the first read.
 
 - Cut every word that does no work.

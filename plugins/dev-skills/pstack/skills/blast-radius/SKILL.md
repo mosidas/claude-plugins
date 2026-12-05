@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Blast radius
 
+Every **unslop** step in this file covers English prose only. A Japanese reply follows the `respond:respond` skill, and Japanese docs, PR descriptions, and commit messages follow the `doc` plugin's skills.
+
 Find what a change breaks somewhere else, before it ships. Use for "blast radius of X", "what could this break", or reviewing a small diff you don't trust yet.
 
 Companion to `how` and `why`. `how` tells you what the code does. `why` tells you why it's shaped that way. Blast radius tells you what it breaks somewhere else.

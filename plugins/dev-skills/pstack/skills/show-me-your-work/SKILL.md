@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Show me your work
 
+Every **unslop** step in this file covers English prose only. A Japanese reply follows the `respond:respond` skill, and Japanese docs, PR descriptions, and commit messages follow the `doc` plugin's skills.
+
 Keep one canonical log.
 
 ## The format
