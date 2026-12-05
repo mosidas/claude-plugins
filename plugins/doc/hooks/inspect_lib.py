@@ -194,10 +194,13 @@ def lint_command() -> list[str] | None:
     return ["uv", "run", str(lint_py)]
 
 
-def rules_path() -> Path | None:
-    """規則の一覧のパス。ファイルが無ければ None。"""
-    path = plugin_root() / RULES_REL
-    return path if path.is_file() else None
+def rules_path() -> Path:
+    return plugin_root() / RULES_REL
+
+
+def rules_hint() -> str:
+    """警告の末尾に添える、規則の一覧の場所の案内。"""
+    return f"規則は {rules_path()} にある(指針の括弧の「規則 <番号>」はこの一覧の番号)。"
 
 
 class LintResult(NamedTuple):
@@ -215,7 +218,7 @@ def run_lint(path: Path, genre: str | None, config: dict) -> LintResult | None:
     規則の一覧が読めないときも、警告の番号をたどれないので検査を諦める。
     """
     cmd = lint_command()
-    if cmd is None or rules_path() is None:
+    if cmd is None or not rules_path().is_file():
         return None
     args = list(cmd) + [str(path), "--json"]
     if genre in GENRES:
@@ -386,7 +389,7 @@ def format_warning(
         "",
         "機械検出は表層しか見ない。書き直しの際は該当段落を読み直し、検出に出ない不自然さ"
         "(文脈のねじれ・冗長・常体と敬体の混在・意味の薄い強調)も自分で判定して直すこと。"
-        f"規則は {rules_path() or RULES_REL} にある(指針の括弧の「規則 <番号>」はこの一覧の番号)。",
+        + rules_hint(),
     ]
     if blocking:
         lines.append(
@@ -418,7 +421,7 @@ def format_stop_reason(
     if guide_lines:
         lines += ["", "書き直しの指針(カテゴリ別):"]
         lines += guide_lines
-    lines += ["", f"規則は {rules_path() or RULES_REL} にある(指針の括弧の「規則 <番号>」はこの一覧の番号)。"]
+    lines += ["", rules_hint()]
     return "\n".join(lines)
 
 
