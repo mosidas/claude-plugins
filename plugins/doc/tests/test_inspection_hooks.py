@@ -220,7 +220,7 @@ class FormatWarningTest(LibTestCase):
         self.assertIn("forbidden_phrase", reason)
         self.assertIn("L3", reason)
         self.assertIn("例:", reason)  # rewrite_guides.json の言い換え例
-        self.assertIn("完了がブロックされる", reason)
+        self.assertIn("完了を差し戻す", reason)
 
     def test_文書自身の範囲を述べる文の指針は判断できなければ残すと指示する(self) -> None:
         findings = [

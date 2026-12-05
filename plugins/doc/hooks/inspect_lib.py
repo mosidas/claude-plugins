@@ -393,7 +393,8 @@ def format_warning(
     ]
     if blocking:
         lines.append(
-            f"このうち {len(blocking)} 件は重大カテゴリであり、解消するまでセッションの完了がブロックされる。"
+            f"このうち {len(blocking)} 件は重大カテゴリであり、残っていると完了時の検査が完了を差し戻す"
+            f"(最大 {int(config.get('stop_max_blocks', 3))} 回)。"
         )
     return "\n".join(lines)
 

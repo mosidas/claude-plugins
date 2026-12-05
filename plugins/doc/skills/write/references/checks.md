@@ -4,7 +4,7 @@
 
 ## 1. 検査スクリプト
 
-スクリプトはプラグインの `skills/write/scripts/` にある。コマンド例の `<スキルのディレクトリ>` は、Claude Code がスキルを読み込むときに示す本スキルの絶対パスに置き換える。シェルの cwd はプロジェクト側のままである。
+スクリプトはプラグインの `skills/write/scripts/` にある。コマンド例の `<スキルのディレクトリ>` は、入口の write のディレクトリ(本ファイルのディレクトリの 1 つ上)の絶対パスに置き換える。write-slide・write-page・write-message・draw-diagram から入ったときも、CLI が示すそのスキルのパスは使わない。シェルの cwd はプロジェクト側のままである。
 
 ```sh
 uv run <スキルのディレクトリ>/scripts/lint.py <file.md> [--json]

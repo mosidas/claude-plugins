@@ -1109,10 +1109,8 @@ def detect_nominal_ending_and_paragraph_conjunctions(
                 excerpt=f"体言止め0件（全{total_sentences}文、約{total_chars}字）",
                 severity="info",
                 detail=(
-                    "この文書には体言止めが1つもない。ある程度の長さの文書で"
-                    "この修辞技法が皆無なのはAI文章に特徴的（コーパス実測: "
-                    "essayジャンルで人間60% vs AI 0%が体言止めを使用）。"
-                    "人間的な修辞の欠如の疑い"
+                    "この文書には体言止めが1つもない(参考情報。essay ジャンルの較正: 人間60% vs AI 0%)。"
+                    "開発ドキュメントでは規則 503(体言止めを避ける)が優先するので、機械的に増やさない"
                 ),
             )
         )
@@ -2306,7 +2304,7 @@ def print_paragraph_sheet(raw_text: str) -> None:
     """
     units = split_units(raw_text)
     print(f"=== 段落ごとの確認(全 {len(units)} 段落。既存の文書を直すときは必須。references/rules.md の規則 909) ===")
-    print("1段落ずつ、動詞と名詞をすべて見て、references/rules.md の規則 116「読み手が何のことか取れない言い回し」の型に当たるものを")
+    print("1段落ずつ、動詞と名詞をすべて見て、references/rules.md の規則 909 の型(規則 906 の 6 種・規則 220・221 の目的語の読み違え・規則 214 の主題の掛かり先・規則 116 の読み手が何のことか取れない言い回し)に当たるものを")
     print("「番号: 言い回し → 指しているもの(元の文書やコードにある事実・名前)」の形で書き出す。")
     print("当たらない段落は「番号: なし」と書く。最後の段落まで書き出してから直す。途中で省かない。")
     print()
