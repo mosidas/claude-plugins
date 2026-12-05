@@ -7,12 +7,14 @@
 | 出典 | ライセンス | 著作権者 | 版とコミット | 反映先 |
 | :-- | :-- | :-- | :-- | :-- |
 | [cursor/plugins](https://github.com/cursor/plugins) の pstack | MIT | Copyright (c) 2026 Lauren Tan | コミット 997ffc7(2026-10-12 時点)・0.15.36(コミット 1ba91fc、2026-10-28)・0.15.46(コミット 0b46ec3、2026-11-19)・0.15.50(コミット eb55343、2026-11-30。`plugins/dev-skills/pstack` はこの版) | respond・agents・write・draw-diagram・README・`plugins/dev-skills/pstack`(英語の本文のまま取り込み、`scripts/pstack-patches/` のパッチで Claude Code に合わせた。ライセンスの全文は `plugins/dev-skills/pstack/LICENSE`) |
-| [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | Copyright (c) 2026 Matt Pocock | コミット 49dd158(2026-10-12 時点)・コミット abeeaf9(v1.3.2 の後、2026-11-19)・コミット bc50b96(2026-12-04。write の差分の起点)・コミット b6bfc4e(2026-12-04) | write・respond(b6bfc4e の `skills/productivity/grilling/SKILL.md`。文面は転載していない) |
+| [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | Copyright (c) 2026 Matt Pocock | コミット 49dd158(2026-10-12 時点)・コミット abeeaf9(v1.3.2 の後、2026-11-19)・コミット bc50b96(2026-12-04。write の差分の起点)・コミット b6bfc4e(2026-12-04) | write(bc50b96 の `skills/engineering/domain-modeling/ADR-FORMAT.md` を `playbooks/adr.md` に。文面は転載していない)・respond(b6bfc4e の `skills/productivity/grilling/SKILL.md`。文面は転載していない) |
 | [coji/natural-japanese](https://github.com/coji/natural-japanese) | MIT | Copyright (c) 2026 coji | v1.5.0(9a78a42)・v1.6.0(03bc944)・v1.6.2(a88b8e9)・v2.0.0 の後(840bd40) | write・write-slide・write-message・respond(840bd40 の `skills/critical-thinking/SKILL.md`。文面は転載していない) |
 | [openai/codex](https://github.com/openai/codex) | Apache-2.0 | Copyright 2025 OpenAI | コミット 5d16c89(2026-12-04) | respond(Plan モードの指示 `codex-rs/collaboration-mode-templates/templates/plan.md`。文面は転載していない) |
 | [obra/superpowers](https://github.com/obra/superpowers) | MIT | Copyright (c) 2025 Jesse Vincent | コミット 22f0b46(2026-11-03) | respond(`skills/brainstorming/SKILL.md`。文面は転載していない) |
 | [tw93/Waza](https://github.com/tw93/Waza) | MIT | Copyright (c) 2026 Tw93 | コミット a1272e4(2026-12-04) | respond(`skills/think/SKILL.md`。文面は転載していない) |
-| [nanaism/yomiyasu](https://github.com/nanaism/yomiyasu) | MIT | Copyright (c) 2026 nanaism | v1.1.1(373356e)・v2.0.1(84e1f5b)・v2.3.0(15244a1)・v3.2.3(c49d5f1)・v3.4.1(3979c75) | write・write-message |
+| [nanaism/yomiyasu](https://github.com/nanaism/yomiyasu) | MIT | Copyright (c) 2026 nanaism | v1.1.1(373356e)・v2.0.1(84e1f5b)・v2.3.0(15244a1)・v3.2.3(c49d5f1)・v3.4.1(3979c75) | write(3979c75 の `references/doc-types/pr.md` を `playbooks/pr-body.md` と規則 329 に。体言止めの箇条の例文を写した)・write-message |
+| [iwasa-kosui/tanteki](https://github.com/iwasa-kosui/tanteki) | MIT | Copyright (c) 2026 Kosui Iwasa | コミット e9c4ae7(2026-10-05) | write(`references/types/design.md` を規則 330・331 と `playbooks/adr.md`・`playbooks/design-doc.md` に。キューの上限の例は言い換えた) |
+| [adr/madr](https://github.com/adr/madr) | MIT または CC0-1.0 | — | コミット 0aeec91(2026-12-04) | write(`template/adr-template-minimal.md` の節の並びを `playbooks/adr.md` に。文面は転載していない) |
 | [mizchi/explainer](https://github.com/mizchi/explainer) | MIT | — | 版の記載なし | write |
 | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) | Apache-2.0 | — | 版の記載なし | write(explainer を経由) |
 | [carnot-tech/consulting-pptx-skill](https://github.com/carnot-tech/consulting-pptx-skill) | MIT | — | コミット bc9a587・b8f7dc4・1d62cd1 | write・write-slide・draw-diagram |
@@ -44,6 +46,8 @@
 | [OSS Issue投稿ガイド(Zenn)](https://zenn.dev/immedio/articles/15c1b953696841) | 明示なし | — | 版の記載なし | write-message(文面は取り込まず URL だけを示す) |
 | [OSS に Issue 報告する際の作法(DevelopersIO)](https://dev.classmethod.jp/articles/issue-report-to-oss/) | 明示なし | — | 版の記載なし | write-message(文面は取り込まず URL だけを示す) |
 | [How to write code review comments(Google Engineering Practices)](https://google.github.io/eng-practices/review/reviewer/comments.html) | CC BY 3.0 | — | 版の記載なし | write-message(悪い例を日本語に訳して Before の例文にした) |
+| [Writing good CL descriptions(Google Engineering Practices)](https://google.github.io/eng-practices/review/developer/cl-descriptions.html) | CC BY 3.0 | — | [google/eng-practices](https://github.com/google/eng-practices) のコミット 3bb3ec2(2024-09-19) | write(`playbooks/pr-body.md`。悪い説明の例を日本語に訳して使った) |
+| [Design Docs at Google](https://www.industrialempathy.com/posts/design-docs-at-google/)(Malte Ubl) | 明示なし | — | 2020-07-06 の記事 | write(`playbooks/design-doc.md`。文面は転載していない) |
 | [Conventional Comments](https://conventionalcomments.org/) | CC BY 3.0 | — | 版の記載なし | write-message |
 | [レビューコメントで頻繁に使うプレフィックス(DevelopersIO)](https://dev.classmethod.jp/articles/prefixes-for-frequently-used-review-comments/) | 明示なし | — | 版の記載なし | write-message(文面は取り込まず URL だけを示す) |
 | [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) | CC BY-SA 4.0 | — | 版の記載なし | write-message(文面を訳さずに規則として取り込んだ) |
