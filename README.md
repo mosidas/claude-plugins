@@ -23,7 +23,7 @@ respond は、会話の応答の形を定めるスキル respond を提供し、
 | `standards` | dev-skills | スキル | 標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルのうち、セッションのスキルの一覧にある(有効な)ものだけを dive の統括に読ませ、書くサブエージェントにも渡させる標準と流行の層。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
 | pstack の 49 スキル・`poteto-agent`・`comment-sicko` | dev-skills | スキル・サブエージェント(`plugins/dev-skills/pstack/`) | 上流の pstack から英語の本文のまま取り込んだ原則ごとのスキル・状況スキルと、dive と no-comments が起動するサブエージェント。スキルは自動では読み込まれず、dive が手順の中で読むか、`/dev-skills:<名前>` で呼んだときに働く。取り込み方と見送ったスキルは 6.3.(pstack の同期)にある |
 | `write` | doc | スキル | 日本語の文書の依頼を受ける入口。場面ごとに読む資料・文書の原則の索引・種類ごとの手順の名前を持ち、規則は固定の番号を振った一覧(`references/rules.md`)で引く |
-| `principle-decide-the-reader`・`principle-one-type-per-document`・`principle-agree-on-the-outline`・`principle-lead-with-the-conclusion`・`principle-stay-within-the-evidence`・`principle-one-place-per-fact`・`principle-preserve-meaning-when-revising`・`principle-review-with-fresh-eyes` | doc | スキル | 文書の原則の葉。説明文では起動せず(`disable-model-invocation: true`)、`write` の原則の索引からパスで読む |
+| `principle-decide-the-reader`・`principle-one-type-per-document`・`principle-agree-on-the-outline`・`principle-lead-with-the-conclusion`・`principle-stay-within-the-evidence`・`principle-one-place-per-fact`・`principle-preserve-meaning-when-revising`・`principle-review-with-fresh-eyes`・`principle-test-with-the-reader` | doc | スキル | 文書の原則の葉。説明文では起動せず(`disable-model-invocation: true`)、`write` の原則の索引からパスで読む |
 | `write-slide` | doc | スキル | プレゼン資料・説明資料のスライド構成を作る・点検するときの入口 |
 | `write-message` | doc | スキル | 他者へ送る短い日本語メッセージを敬語で書く・直すときの規範 |
 | `respond` | respond | スキル | 会話の応答を、読み手が行動できる形に組み立てる規範 |
