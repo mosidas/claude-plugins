@@ -1,5 +1,5 @@
 diff --git a/skills/poteto-mode/SKILL.md b/skills/poteto-mode/SKILL.md
-index 82a1941..f665e7d 100644
+index 82a1941..112889f 100644
 --- a/skills/poteto-mode/SKILL.md
 +++ b/skills/poteto-mode/SKILL.md
 @@ -8,7 +8,7 @@ color: yellow
@@ -22,7 +22,7 @@ index 82a1941..f665e7d 100644
 -- Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
 -- Before commit → `/deslop` from the `cursor-team-kit` plugin. Before review → **no-comments**.
 -- Shipping UI / IDE / CLI → `control-ui` or `control-cli` from `cursor-team-kit`.
-+- English prose, your reply included → **unslop**. English docs, PR descriptions, commit messages → **technical-writing**. A Japanese reply → the `respond:respond` skill, which its plugin's SessionStart hook injects. Japanese docs, PR descriptions, commit messages → the `doc:write` skill through the Skill tool. Every other **unslop** or **technical-writing** step in these skills covers English prose only.
++- English prose, your reply included → **unslop**. English docs, PR descriptions, commit messages → **technical-writing**. A Japanese reply → the `respond:respond` skill, which its plugin's SessionStart hook injects. Japanese docs → the `doc:write` skill through the Skill tool. Japanese PR descriptions and commit messages → read `skills/write/playbooks/pr-body.md` in the doc plugin's folder directly, the newest version when several exist, without loading `doc:write`. Every other **unslop** or **technical-writing** step in these skills covers English prose only.
 +- Before commit → the built-in `simplify` skill through the Skill tool. Before review → **no-comments**.
 +- Shipping UI / IDE / CLI → the built-in `run` skill through the Skill tool.
  - A number you measured → **benchmark-checklist**.
