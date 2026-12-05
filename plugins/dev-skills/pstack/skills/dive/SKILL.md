@@ -20,7 +20,7 @@ The remaining triggers live only here:
 - Starting any agent, whether an Agent subagent or a Project worker → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `poteto-agent`.
 - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
-- Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
+- English prose, your reply included → **unslop**. English docs, PR descriptions, commit messages → **technical-writing**. A Japanese reply → the `respond:respond` skill, which its plugin's SessionStart hook injects. Japanese docs, PR descriptions, commit messages → the `doc:write` skill through the Skill tool. Every other **unslop** or **technical-writing** step in these skills covers English prose only.
 - Before commit → the built-in `simplify` skill through the Skill tool. Before review → **no-comments**.
 - Shipping UI / IDE / CLI → the built-in `run` skill through the Skill tool.
 - A number you measured → **benchmark-checklist**.
