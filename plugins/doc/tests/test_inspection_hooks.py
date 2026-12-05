@@ -216,11 +216,20 @@ class FormatWarningTest(LibTestCase):
         ]
         guides = lib.load_guides(HOOKS)
         reason = lib.format_warning(Path("doc.md"), findings, self.config(), guides, findings)
-        self.assertIn("丸ごと書き直す", reason)
+        self.assertIn("直さない理由を台帳に残す", reason, "理由を記録すれば検出を残せる")
         self.assertIn("forbidden_phrase", reason)
         self.assertIn("L3", reason)
         self.assertIn("例:", reason)  # rewrite_guides.json の言い換え例
-        self.assertIn("完了がブロックされる", reason)
+        self.assertIn("完了を差し戻す(最大 3 回)", reason, "既定の stop_max_blocks = 3")
+
+    def test_警告に示す差し戻しの上限は設定の_stop_max_blocks_に従う(self) -> None:
+        findings = [
+            {"line": 3, "category": "forbidden_phrase", "severity": "warn", "excerpt": "重要なのは"}
+        ]
+        reason = lib.format_warning(
+            Path("doc.md"), findings, self.config(stop_max_blocks=5), {}, findings
+        )
+        self.assertIn("完了を差し戻す(最大 5 回)", reason)
 
     def test_文書自身の範囲を述べる文の指針は判断できなければ残すと指示する(self) -> None:
         findings = [
@@ -275,7 +284,8 @@ class FormatWarningTest(LibTestCase):
             Path("doc.md"), [], self.config(), {}, [], notice="通知の文"
         )
         self.assertIn("分担: 通知の文", reason)
-        self.assertNotIn("丸ごと書き直す", reason)
+        self.assertNotIn("直さない理由を台帳に残す", reason)
+        self.assertIn(lib.rules_hint(), reason, "通知が引く規則の番号の一覧の場所を添える")
 
     def test_同梱の指針が全カテゴリを持つ(self) -> None:
         """lint.py の検出カテゴリすべてに書き直しの指針が対応づく。"""
@@ -486,6 +496,12 @@ class HookProcessTestCase(helpers.TempDirTestCase):
         path.write_text(JAPANESE_TEXT + body, encoding="utf-8")
         return path
 
+    def override(self, **config) -> None:
+        """利用側の上書き設定(`.claude/write-doc-inspection.json`)を書く。"""
+        path = self.project / lib.OVERRIDE_REL
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(config), encoding="utf-8")
+
     def decision(self, proc: subprocess.CompletedProcess) -> dict:
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertTrue(proc.stdout.strip(), "JSON 出力が無い")
@@ -557,8 +573,11 @@ class InspectWriteTest(HookProcessTestCase):
         decision = self.decision(proc)
         self.assertEqual(decision["decision"], "block")
         self.assertIn("forbidden_phrase", decision["reason"])
-        self.assertIn("丸ごと書き直す", decision["reason"])
+        self.assertIn("直さない理由を台帳に残す", decision["reason"], "理由を記録すれば検出を残せる")
+        self.assertIn("完了を差し戻す(最大 3 回)", decision["reason"], "既定の stop_max_blocks = 3")
         self.assertIn("→ OK: 前置きを消して主張をそのまま書く", decision["reason"])
+        self.override(stop_max_blocks=2)
+        self.assertIn("完了を差し戻す(最大 2 回)", self.write_reason(path), "利用側の設定の上限を示す")
 
     def test_lintの標準エラーがUTF8でなくても警告を返す(self) -> None:
         path = self.write_doc("doc.md", "NGWORD BADSTDERR")
@@ -627,7 +646,7 @@ class InspectWriteTest(HookProcessTestCase):
         decision = self.decision(self.run_hook(INSPECT_WRITE, self.write_payload(path)))
         self.assertIn("別のエージェント", decision["reason"])
         self.assertIn("規則 913・920", decision["reason"])
-        self.assertNotIn("丸ごと書き直す", decision["reason"])
+        self.assertNotIn("直さない理由を台帳に残す", decision["reason"])
 
     def test_太字だけの見出しが10を超える文書でも分担の通知を返す(self) -> None:
         self.use_real_main_lint()
@@ -788,6 +807,18 @@ class InspectStopTest(HookProcessTestCase):
         proc = self.run_hook(INSPECT_STOP, self.stop_payload())
         self.assertEqual(proc.stdout, "")
         self.assertEqual(list(self.state_dir.rglob("*.json")), [])
+
+    def test_差し戻しの文は理由を記録すれば残せることと上限を示し示した回数だけ差し戻す(self) -> None:
+        self.override(stop_max_blocks=2)
+        path = self.write_doc("doc.md", "NGWORD")
+        self.assertIn("完了を差し戻す(最大 2 回)", self.write_reason(path))
+        for _ in range(2):
+            reason = self.decision(self.run_hook(INSPECT_STOP, self.stop_payload()))["reason"]
+            self.assertIn("理由を台帳に「残す(理由)」で記録する", reason)
+            self.assertIn("この差し戻しは最大 2 回まで繰り返される", reason)
+        proc = self.run_hook(INSPECT_STOP, self.stop_payload())
+        self.assertEqual(proc.stdout, "", "示した回数だけ差し戻した後は完了を許可する")
+        self.assertIn("上限(2 回)", proc.stderr)
 
     def test_ブロック回数の上限を超えたら完了を許可する(self) -> None:
         self.record("doc.md", "NGWORD")

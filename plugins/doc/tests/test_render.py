@@ -1,4 +1,4 @@
-"""draw-diagram の render.py(.mmd と SVG の対応照合)に対する単体テスト。
+"""図の playbook が使う render.py(.mmd と SVG の対応照合)に対する単体テスト。
 
 parse_mmd・parse_svg・compare は直接 import して呼び、exit code とエラー
 メッセージが絡む検査はサブプロセスで確かめる(render.py は sys.exit を呼ぶため)。
@@ -17,7 +17,7 @@ import unittest.mock
 
 import helpers
 
-SCRIPTS = helpers.PLUGIN_ROOT / "skills" / "draw-diagram" / "scripts"
+SCRIPTS = helpers.PLUGIN_ROOT / "skills" / "write" / "scripts"
 SCRIPT = SCRIPTS / "render.py"
 
 sys.path.insert(0, str(SCRIPTS))
@@ -378,12 +378,12 @@ class CliTest(helpers.TempDirTestCase):
         self.assertAnyContains([proc.stderr], "A->B")
 
     def test_収録例のcache_readはexit_0になる(self) -> None:
-        examples = helpers.PLUGIN_ROOT / "skills" / "draw-diagram" / "references" / "examples"
+        examples = helpers.PLUGIN_ROOT / "skills" / "write" / "references" / "diagram" / "examples"
         proc = helpers.run_script(SCRIPT, examples / "cache-read.mmd", examples / "cache-read.svg")
         self.assertEqual(proc.returncode, 0, proc.stderr)
 
     def test_収録例のflowはexit_0になる(self) -> None:
-        examples = helpers.PLUGIN_ROOT / "skills" / "draw-diagram" / "references" / "examples"
+        examples = helpers.PLUGIN_ROOT / "skills" / "write" / "references" / "diagram" / "examples"
         proc = helpers.run_script(SCRIPT, examples / "flow.mmd", examples / "flow.svg")
         self.assertEqual(proc.returncode, 0, proc.stderr)
 

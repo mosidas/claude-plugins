@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 - 同じ規則が複数の節に現れたら、一般形を述べる節を 1 つ用意し、個別の節からその記述を削る(規則 710)。
 - 章全体に当てはまる原則は、原則を述べる節に書く(規則 709)。
-- 1 つの事実は、その役割を持つ節に 1 回だけ書き、ほかの節からは見出しへのリンクで指す(`../write/references/types/repo-readme.md` 3.)。
-- frontmatter に書いた日時・場所・出席者と同じ内容の節を本文に作らない(`../write/references/types/minutes.md` 2.)。
+- 1 つの事実は、その役割を持つ節に 1 回だけ書き、ほかの節からは見出しへのリンクで指す(`../write/playbooks/readme.md` 3.)。
+- frontmatter に書いた日時・場所・出席者と同じ内容の節を本文に作らない(`../write/playbooks/minutes.md` 2.)。
 
 確かめ方: 数字・固有名詞・規則の文を文書の中で検索し、同じ内容が 2 か所に無い。

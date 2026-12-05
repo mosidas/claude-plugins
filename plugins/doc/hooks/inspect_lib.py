@@ -96,6 +96,11 @@ def load_config(hook_dir: Path, project_dir: Path | None) -> dict:
     return config
 
 
+def stop_max_blocks(config: dict) -> int:
+    """Stop が完了を差し戻す回数の上限。Stop の判定と、警告・差し戻しの文に示す回数がこの値を使う。"""
+    return int(config.get("stop_max_blocks", DEFAULT_CONFIG["stop_max_blocks"]))
+
+
 def project_dir(payload: dict) -> Path | None:
     """hook の実行対象プロジェクトのルート。環境変数を第一、入力の cwd を第二とする。"""
     env = os.environ.get("CLAUDE_PROJECT_DIR")
@@ -355,8 +360,8 @@ def format_warning(
 ) -> str:
     """PostToolUse でエージェントへ返す警告文。
 
-    検出箇所を含む文をカテゴリ別の指針に従って直すよう求め(語の置換では済ませない。指針が残すとする文は残す)、
-    カテゴリごとの指針を同梱する。
+    検出箇所を含む文をカテゴリ別の指針に従って直すか、直さない理由を台帳に残すよう求め
+    (語の置換では済ませない。指針が残すとする文は残す)、カテゴリごとの指針を同梱する。
     機械検出に出ない不自然さの判定(LLM 判定)もここで指示する。
     notice(lint.py の分担の通知)があれば先頭の行の次に置く。検出が無ければ通知だけを返す。
     """
@@ -364,15 +369,15 @@ def format_warning(
     if notice is not None:
         lines += ["", f"分担: {notice}"]
     if not findings:
-        return "\n".join(lines)
+        return "\n".join([*lines, "", rules_hint()])
     if notice is not None:
         lines.append("")
     ordered = sort_findings(findings)
     limit = int(config.get("max_findings_in_warning", 10))
     shown = ordered[:limit]
     lines += [
-        "検出箇所を含む文は、カテゴリ別の指針に従って直す。語や文の検出は、文を丸ごと書き直すか削る。"
-        "指摘された語だけを類語に置き換えて済ませない(文の構造ごと組み替える)。"
+        "検出箇所を含む文は、カテゴリ別の指針に従って直すか、直さない理由を台帳に残す(規則 901・916)。"
+        "指摘された語だけを類語に置き換えて済ませず、OK 例が中身(誰が・何が・いくつ)を求めるときは文ごと組み替える。"
         "指針が残すとする文は残す。",
         "",
         "検出:",
@@ -393,20 +398,27 @@ def format_warning(
     ]
     if blocking:
         lines.append(
-            f"このうち {len(blocking)} 件は重大カテゴリであり、解消するまでセッションの完了がブロックされる。"
+            f"このうち {len(blocking)} 件は重大カテゴリであり、残っていると完了時の検査が完了を差し戻す"
+            f"(最大 {stop_max_blocks(config)} 回)。"
         )
     return "\n".join(lines)
 
 
 def format_stop_reason(
     remaining: dict[str, list[dict]],
+    max_blocks: int,
     guides: dict,
     phrase_okays: dict[str, list[str]] | None = None,
 ) -> str:
-    """Stop でエージェントへ返すブロック理由。ファイルごとの重大検出を列挙する。"""
+    """Stop でエージェントへ返すブロック理由。ファイルごとの重大検出を列挙する。
+
+    max_blocks は Stop が判定に使った上限(stop_max_blocks)で、文に示す回数と判定の回数を同じ値にする。
+    """
     lines = [
-        "doc 検査: 重大カテゴリの検出が残っているため完了できない。"
-        "以下の各箇所について、検出箇所を含む文を丸ごと書き直してから完了すること。",
+        "doc 検査: 重大カテゴリの検出が残っている。各箇所をカテゴリ別の指針に従って直す。"
+        "字義どおりの用法など直さない箇所は、理由を台帳に「残す(理由)」で記録する(規則 916)。"
+        f"この検査は台帳を読まないため、検出が残るあいだ、この差し戻しは最大 {max_blocks} 回まで繰り返される。"
+        "記録した箇所は、差し戻されても書き直さない。",
         "",
     ]
     categories: list[str] = []

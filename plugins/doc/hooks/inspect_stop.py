@@ -4,7 +4,8 @@
 このセッションで検査対象になったファイル(`inspect_write.py` が状態ファイルへ記録)を
 lint.py で再検査し、重大カテゴリの宣言(`inspection.config.json` の `blocking`)に該当する
 検出が残っていれば `{"decision": "block", "reason": ...}` で完了を差し戻す。エージェントは
-理由に従って書き直してから再び完了を試み、そのたびに本 hook が再検査する。
+理由に従って直すか、直さない理由を台帳に記録してから再び完了を試み、そのたびに本 hook が
+再検査する。本 hook は台帳を読まないため、記録して残した検出も上限まで差し戻す。
 
 無限ブロックの回避:
   ブロックの回数を状態ファイルへ記録し、`stop_max_blocks`(既定 3)を超えたら検出が
@@ -68,7 +69,7 @@ def main() -> None:
             pass
         return
 
-    max_blocks = int(config.get("stop_max_blocks", 3))
+    max_blocks = lib.stop_max_blocks(config)
     if state["stop_blocks"] >= max_blocks:
         lib.warn(
             f"doc 検査: 重大カテゴリの検出が残るがブロック上限({max_blocks} 回)に"
@@ -78,7 +79,7 @@ def main() -> None:
     state["stop_blocks"] += 1
     lib.save_state(state_file, state)
     reason = lib.format_stop_reason(
-        remaining, lib.load_guides(HOOK_DIR), lib.load_phrase_okays()
+        remaining, max_blocks, lib.load_guides(HOOK_DIR), lib.load_phrase_okays()
     )
     lib.emit({"decision": "block", "reason": reason})
 

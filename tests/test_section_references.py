@@ -16,6 +16,8 @@ from helpers import REPO_ROOT, TempDirTestCase
 
 FENCE = re.compile(r"^[ \t]*```.*?^[ \t]*```[^\n]*$", re.M | re.S)
 HEADING = re.compile(r"^#{2,6}\s+(\d+(?:\.\d+)*)\.?\s+(.+?)\s*$", re.M)
+# playbook(`playbooks/<種類>.md`)は節の見出しを持たず、番号付きの手順の番号で引く。
+STEP = re.compile(r"^(\d+)\.\s+(.+?)\s*$", re.M)
 SECTION = r"\d+\.(?:\d+\.?)*"
 ITEM = re.compile(rf"({SECTION})(?:\(((?:[^()]|\([^()]*\))*)\))?")
 FILE_REF = re.compile(rf"`((?:[\w.-]+/)*[\w.-]+\.md)` (?:の )?(?={SECTION})")
@@ -59,7 +61,8 @@ def section_reference_problems(root: Path) -> list[str]:
 
     def heading_of(path: Path, section: str) -> str | None:
         if path not in headings:
-            headings[path] = dict(HEADING.findall(_text(path)))
+            pattern = STEP if path.parent.name == "playbooks" else HEADING
+            headings[path] = dict(pattern.findall(_text(path)))
         return headings[path].get(section.rstrip("."))
 
     files = sorted({*root.glob("plugins/*/skills/**/*.md"), *root.glob("plugins/*/agents/*.md")})

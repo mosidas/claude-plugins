@@ -22,13 +22,10 @@ respond は、会話の応答の形を定めるスキル respond を提供し、
 | `domain` | dev-skills | スキル | 対象リポジトリの `docs/domain/` に本人が書いたドメインの用語と規則に従わせる層。読む・従う・新しい用語と状態と規則を本人に聞く・コードと文書の食い違いの扱い・サブエージェントへの渡し方を持つ。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
 | `standards` | dev-skills | スキル | 標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルのうち、セッションのスキルの一覧にある(有効な)ものだけを dive の統括に読ませ、書くサブエージェントにも渡させる標準と流行の層。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
 | pstack の 49 スキル・`poteto-agent`・`comment-sicko` | dev-skills | スキル・サブエージェント(`plugins/dev-skills/pstack/`) | 上流の pstack から英語の本文のまま取り込んだ原則ごとのスキル・状況スキルと、dive と no-comments が起動するサブエージェント。スキルは自動では読み込まれず、dive が手順の中で読むか、`/dev-skills:<名前>` で呼んだときに働く。取り込み方と見送ったスキルは 6.3.(pstack の同期)にある |
-| `write` | doc | スキル | 日本語の文書の依頼を受ける入口。場面ごとに読む資料・文書の原則の索引・種類ごとの手順の名前を持ち、規則は固定の番号を振った一覧(`references/rules.md`)で引く |
-| `principle-decide-the-reader`・`principle-one-type-per-document`・`principle-agree-on-the-outline`・`principle-lead-with-the-conclusion`・`principle-stay-within-the-evidence`・`principle-one-place-per-fact`・`principle-preserve-meaning-when-revising`・`principle-review-with-fresh-eyes` | doc | スキル | 文書の原則の葉。説明文では起動せず(`disable-model-invocation: true`)、`write` の原則の索引からパスで読む |
-| `write-slide` | doc | スキル | プレゼン資料・説明資料のスライド構成を作る・点検するときの入口 |
-| `write-message` | doc | スキル | 他者へ送る短い日本語メッセージを敬語で書く・直すときの規範 |
+| `write` | doc | スキル | 日本語の文書の依頼を受ける入口。場面ごとに読む資料・文書の原則の索引・種類の決め方と種類ごとの playbook(`playbooks/`。11 種類)を持ち、規則は固定の番号を振った一覧(`references/rules.md`)で引く |
+| `principle-decide-the-reader`・`principle-one-type-per-document`・`principle-agree-on-the-outline`・`principle-lead-with-the-conclusion`・`principle-stay-within-the-evidence`・`principle-one-place-per-fact`・`principle-preserve-meaning-when-revising`・`principle-review-with-fresh-eyes`・`principle-test-with-the-reader` | doc | スキル | 文書の原則の葉。説明文では起動せず(`disable-model-invocation: true`)、`write` の原則の索引からパスで読む |
+| `write-slide`・`write-message`・`write-page`・`draw-diagram` | doc | スキル | スライド・他者へ送る短いメッセージ・HTML で配布する 1 ページの説明資料・説明のための図の依頼で起動し、`write` の該当する playbook へ送る薄いスキル。本文は説明文と送り先だけを持つ |
 | `respond` | respond | スキル | 会話の応答を、読み手が行動できる形に組み立てる規範 |
-| `draw-diagram` | doc | スキル | 説明のための図を、`.mmd` で構造を固めてから SVG に描く作図の規範 |
-| `write-page` | doc | スキル | HTML で配布する 1 ページの説明資料を作る・直すときの入口 |
 | `secure` | secure | スキル | OWASP ASVS 5.0 に準拠させる手順。変更が触れる章の要件を ID で挙げ、満たすことを確かめる |
 | `a11y` | a11y | スキル | WCAG 2.2 AA に準拠させる手順。変更した画面に当たるレベル A・AA の達成基準を、自動の検査と手での操作で確かめる |
 | `http-api` | http-api | スキル | RFC 9110・RFC 9457・OpenAPI 3.1 に準拠させる手順。メソッドの安全と冪等・再試行・ステータスコード・problem details の応答・契約の文書と実装の一致を確かめる |
@@ -61,7 +58,7 @@ respond は、会話の応答の形を定めるスキル respond を提供し、
 
 - `uv` が使えること。`lint.py` は形態素解析に sudachipy を使い、依存は `uv run` がスクリプト先頭の宣言から解決する。`uv` が無い環境では hooks は検査を行わず、スキルは規範に沿って目視で点検する。
 - `semantic.py`(文埋め込みで話題の平板さを検出する opt-in の検出器)だけは torch と sentence-transformers に依存し、初めて実行するときにモデル約 1GB をダウンロードする。hooks からは呼ばない。
-- `draw-diagram` の `render.py` による PNG 出力は Google Chrome を必要とする(パスは環境変数 `CHROME_BIN` で変更できる)。Chrome が無い環境では `--png` を付けずに実行し、照合と検査だけを行う。Claude Code のサンドボックス内では Chrome が起動できないため、PNG 出力はサンドボックス外で実行する。
+- 図の playbook が使う `plugins/doc/skills/write/scripts/render.py` による PNG 出力は Google Chrome を必要とする(パスは環境変数 `CHROME_BIN` で変更できる)。Chrome が無い環境では `--png` を付けずに実行し、照合と検査だけを行う。Claude Code のサンドボックス内では Chrome が起動できないため、PNG 出力はサンドボックス外で実行する。
 - dive の Babysit と Shipping の playbook が使う PR の見張り(`plugins/dev-skills/pstack/skills/dive/scripts/watch-pr/watch-pr`)は Bun を必要とし、初めて実行するときに `bun install --frozen-lockfile` で依存の commander を取得する。Bun が無い環境では `env: bun: No such file or directory` を表示し、終了コード 127 で止まる。そのときは見張りの代わりに `gh pr checks <番号> --watch` と `gh pr view <番号>` で CI とレビューの状態を読む。
 
 ## 3. 導入
@@ -244,7 +241,7 @@ hook は検査の設定(`inspection.config.json`)を読まず、`uv` も使わ�
 - コミット SHA は対象にしない。
 - 環境変数を渡さない `claude -p` では、当たった応答の後の続きの応答が結果になる。`-p` は最後の応答だけを結果として出すためである。
 
-`inspect_write.py`(PostToolUse)と `inspect_stop.py`(Stop)は日本語文書の検査を行う。発火するのは、拡張子が `.md` / `.markdown` で、日本語文字が 30 文字以上あり、除外パターンに一致しないファイルへの書き込みに限る。警告には、検出の一覧、検出箇所を含む文をカテゴリ別の指針に従って直す指示(指針が残すとする文は残す)、語ごとの言い換え例、カテゴリ別の指針と、見出しが 10 を超える文書では分担の通知が入る。通知は同じファイルに対して状態ファイルが削除されるまで初回だけ出す。Stop は重大カテゴリの検出が残っていない完了のときに状態ファイルを削除するので、通常は 1 回の応答につき初回だけになる。検出が残ったままブロックの上限に達すると、重大カテゴリの検出がすべて解消された完了(状態ファイルの削除)まで再び出ない。状態ファイルは、一時ディレクトリの中の利用者ごとのディレクトリ(所有者だけが読み書きできる)に置き、シンボリックリンクをたどらずに読み書きする。ディレクトリがリンクか他人の所有のとき、状態を保存できないとき、`os.getuid` の無い環境(Windows)では、状態を使わない。このとき書き込み時の警告は返し、分担の通知は書き込みのたびに出す。完了時の再検査は行わない。標準入力の JSON は、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らず UTF-8 として読む。
+`inspect_write.py`(PostToolUse)と `inspect_stop.py`(Stop)は日本語文書の検査を行う。発火するのは、拡張子が `.md` / `.markdown` で、日本語文字が 30 文字以上あり、除外パターンに一致しないファイルへの書き込みに限る。警告には、検出の一覧、検出箇所を含む文をカテゴリ別の指針に従って直すか、直さない理由を台帳に残す指示(指針が残すとする文は残す)、語ごとの言い換え例、カテゴリ別の指針と、見出しが 10 を超える文書では分担の通知が入る。通知は同じファイルに対して状態ファイルが削除されるまで初回だけ出す。Stop は重大カテゴリの検出が残っていない完了のときに状態ファイルを削除するので、通常は 1 回の応答につき初回だけになる。検出が残ったままブロックの上限に達すると、重大カテゴリの検出がすべて解消された完了(状態ファイルの削除)まで再び出ない。状態ファイルは、一時ディレクトリの中の利用者ごとのディレクトリ(所有者だけが読み書きできる)に置き、シンボリックリンクをたどらずに読み書きする。ディレクトリがリンクか他人の所有のとき、状態を保存できないとき、`os.getuid` の無い環境(Windows)では、状態を使わない。このとき書き込み時の警告は返し、分担の通知は書き込みのたびに出す。完了時の再検査は行わない。標準入力の JSON は、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らず UTF-8 として読む。
 
 重大カテゴリとは、Stop が完了をブロックする検出カテゴリの宣言で、既定は `forbidden_phrase`(severity warn 以上。動詞カタログのうち空虚な動詞 4 語と、比喩語 5 語(`壊れる`・`静かに`・`黙って`・`沈黙`・`逃がす`))と `antithesis_repetition`(critical のみ)である。ブロックは既定 3 回で打ち切るため、解消できない検出があっても完了できない状態は続かない。
 
