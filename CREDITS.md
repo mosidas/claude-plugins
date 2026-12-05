@@ -13,7 +13,7 @@
 | [obra/superpowers](https://github.com/obra/superpowers) | MIT | Copyright (c) 2025 Jesse Vincent | コミット 22f0b46(2026-11-03) | respond(`skills/brainstorming/SKILL.md`。文面は転載していない) |
 | [tw93/Waza](https://github.com/tw93/Waza) | MIT | Copyright (c) 2026 Tw93 | コミット a1272e4(2026-12-04) | respond(`skills/think/SKILL.md`。文面は転載していない) |
 | [nanaism/yomiyasu](https://github.com/nanaism/yomiyasu) | MIT | Copyright (c) 2026 nanaism | v1.1.1(373356e)・v2.0.1(84e1f5b)・v2.3.0(15244a1)・v3.2.3(c49d5f1)・v3.4.1(3979c75) | write(3979c75 の `references/doc-types/pr.md` を `playbooks/pr-body.md` と規則 329 に。体言止めの箇条の例文を写した)・write-message |
-| [iwasa-kosui/tanteki](https://github.com/iwasa-kosui/tanteki) | MIT | Copyright (c) 2026 Kosui Iwasa | コミット e9c4ae7(2026-10-05) | write(`references/types/design.md` を規則 330・331 と `playbooks/adr.md`・`playbooks/design-doc.md` に。キューの上限の例は言い換えた) |
+| [iwasa-kosui/tanteki](https://github.com/iwasa-kosui/tanteki) | MIT | Copyright (c) 2026 Kosui Iwasa | コミット e9c4ae7(2026-10-05) | write(e9c4ae7 の `references/types/design.md` を規則 330・331 と `playbooks/adr.md`・`playbooks/design-doc.md` に。キューの上限の例は言い換えた) |
 | [adr/madr](https://github.com/adr/madr) | MIT または CC0-1.0 | — | コミット 0aeec91(2026-12-04) | write(`template/adr-template-minimal.md` の節の並びを `playbooks/adr.md` に。文面は転載していない) |
 | [mizchi/explainer](https://github.com/mizchi/explainer) | MIT | — | 版の記載なし | write |
 | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) | Apache-2.0 | — | 版の記載なし | write(explainer を経由) |
