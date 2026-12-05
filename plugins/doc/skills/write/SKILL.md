@@ -1,6 +1,6 @@
 ---
 name: write
-description: 日本語の開発ドキュメント・技術文書(README、仕様書・規約、手順書・マニュアル、調査・分析・評価レポート、議事録、リサーチメモ・企画書、スライド構成、技術書の章・記事・解説文)の作成規範の入口。これらの文書を書く・推敲・リライトするとき、文書の brief・骨組みの合意をするとき、アウトラインの設計や構成の点検・再編をするとき、「AIっぽい」「機械翻訳っぽい」「不自然」といった指摘への修正、「読みにくい」「一文が長い」「何が言いたいか分からない」といった読みやすさの改善に使う。場面ごとに読む資料・文書の原則の索引・種類ごとの手順の名前を持つ。
+description: 日本語の開発ドキュメント・技術文書(README、仕様書・規約、手順書・マニュアル、調査・分析・評価レポート、議事録、リサーチメモ・企画書、スライド構成、技術書の章・記事・解説文)の作成規範の入口。これらの文書を書く・推敲・リライトするとき、文書の brief・骨組みの合意をするとき、アウトラインの設計や構成の点検・再編をするとき、「AIっぽい」「機械翻訳っぽい」「不自然」といった指摘への修正、「読みにくい」「一文が長い」「何が言いたいか分からない」といった読みやすさの改善に使う。場面ごとに読む資料・文書の原則の索引・種類の決め方と種類ごとの playbook を持つ。
 ---
 
 # 日本語の文書を書く
@@ -10,8 +10,8 @@ description: 日本語の開発ドキュメント・技術文書(README、仕様
 ## 1. 守ること
 
 - 返答では、判断を左右した原則を名指し、その原則で変えた選択を書く。名指すのは、このセッションで葉の SKILL.md を読んだ原則だけである。
-- 規則は `references/rules.md` の番号で引く(「規則 702」)。番号は固定の ID である。
-- 新しく文書を書くときは、次の順に進める。本文から書き始めると、同じ欠陥がすべての節に複製され、依頼者は節の数だけ同じ指摘を繰り返す。
+- 規則は `references/rules.md` の番号で引く(「規則 702」)。番号は固定の ID である。種類に固有の規則は playbook の手順の番号で引く(「`playbooks/procedure.md` 3.」)。
+- 新しく文書を書くときは、4. で種類を 1 つ決め、その playbook を開き、手順を todo に写して順に進める。playbook の手順は次の順に並ぶ。表に無い種類も同じ順に進める。本文から書き始めると、同じ欠陥がすべての節に複製され、依頼者は節の数だけ同じ指摘を繰り返す。
   1. brief を既定値で埋めて依頼者に見せる(`references/process.md` 2.)。
   2. 骨組みを依頼者と合意し、疑問の一覧を同じ往復で出す(`references/process.md` 3.・4.)。同じ型の節を 5 つ以上書く文書では、代表の 1 節を先に仕上げて依頼者に見せ、確認を取ってから残りの節を書く。
   3. 本文を書いて検査する(`references/process.md` 5. と `references/checks.md`)。
@@ -24,40 +24,53 @@ description: 日本語の開発ドキュメント・技術文書(README、仕様
 | 場面 | 読むもの |
 | :-- | :-- |
 | 書き始める前に、読み手と brief を決める | `references/readers.md`、`references/process.md` 1.・2. |
-| brief で種類を決めた | `references/types/README.md` の表で種類のファイルを引く。README の雛形は `references/templates/readme.md` |
+| 種類を決める | 4. の手順と表。決めた種類の playbook |
 | 骨組みを作る | `references/process.md` 3.・4.、規則 701〜722 |
 | 本文を書く・直す | `references/rules.md` の規則 101〜813、`references/process.md` 5. |
 | Markdown・HTML・スライドの形式を決める | `references/format/markdown.md`・`references/format/html.md`・`references/format/slide.md` |
 | 書いた後に点検する | `references/checks.md`、規則 901〜916 |
 | 推敲役に渡す・修正案を仕分ける | 規則 917〜931、`references/process.md` 6. |
+| 読み手で試す | 規則 932〜934 |
 | 指摘を受けた後 | `references/process.md` 7. |
 
 ## 3. 原則
 
 原則を当てるときは、葉の SKILL.md を読む。葉は `../principle-<名前>/SKILL.md` にあり、説明文では起動しない。各項目は、いつ当てるかを書く。
 
-- **読み手を先に決める**(`principle-decide-the-reader`): 書き始める前と、依頼の読み手が分からないとき。
-- **1 文書 1 種類**(`principle-one-type-per-document`): 種類を決めるときと、別の種類の内容を同じ文書に加えようとするとき。
-- **骨組みを先に合意する**(`principle-agree-on-the-outline`): 本文を書く前、表の中身を埋める前、同じ型を展開する前。
-- **結論から書く**(`principle-lead-with-the-conclusion`): 冒頭と各節の書き出しを書くとき。
-- **根拠の範囲で書く**(`principle-stay-within-the-evidence`): 事実・数字・固有名詞を書くときと、リライトで原文に無い情報を加えようとするとき。
-- **1 つの事実に 1 つの置き場**(`principle-one-place-per-fact`): 同じ内容を 2 か所に書きそうなとき。
-- **意味を保って直す**(`principle-preserve-meaning-when-revising`): 推敲・リライトで文を書き換えるとき。
-- **書き手と別の目で読む**(`principle-review-with-fresh-eyes`): 他者向けの文書を依頼者に見せる前と、指摘を反映した後。
-- **読み手で試す**(`principle-test-with-the-reader`): 他者向けの文書の推敲を反映した後、依頼者に見せる前。
+- 読み手を先に決める(`principle-decide-the-reader`): 書き始める前と、依頼の読み手が分からないとき。
+- 1 文書 1 種類(`principle-one-type-per-document`): 種類を決めるときと、別の種類の内容を同じ文書に加えようとするとき。
+- 骨組みを先に合意する(`principle-agree-on-the-outline`): 本文を書く前、表の中身を埋める前、同じ型を展開する前。
+- 結論から書く(`principle-lead-with-the-conclusion`): 冒頭と各節の書き出しを書くとき。
+- 根拠の範囲で書く(`principle-stay-within-the-evidence`): 事実・数字・固有名詞を書くときと、リライトで原文に無い情報を加えようとするとき。
+- 1 つの事実に 1 つの置き場(`principle-one-place-per-fact`): 同じ内容を 2 か所に書きそうなとき。
+- 意味を保って直す(`principle-preserve-meaning-when-revising`): 推敲・リライトで文を書き換えるとき。
+- 書き手と別の目で読む(`principle-review-with-fresh-eyes`): 他者向けの文書を依頼者に見せる前と、指摘を反映した後。
+- 読み手で試す(`principle-test-with-the-reader`): 他者向けの文書の推敲を反映した後、依頼者に見せる前。
 
-## 4. playbook の名前
+## 4. 種類と playbook
 
-文書の種類ごとの手順(playbook)は次の名前で引く。いまは種類のファイルと形式ごとのスキルが中身を持つ。
+種類ごとの手順(playbook)は次の表で引く。文書の種類の playbook では、手順 1. が brief と読み手と文体、2. が節の並び、3. が足す規則、4. が外してよい規則、5. が検査で見る点に当たる。
 
-- 手順書: `references/types/procedure.md`
-- 仕様書と規約: `references/types/spec.md`
-- 議事録: `references/types/minutes.md`
-- 調査レポート: `references/types/report.md`
-- 技術記事: `references/types/article.md`
-- 企画書と PRD: `references/types/proposal.md`
-- README: `references/types/repo-readme.md`
-- スライド: `../write-slide/SKILL.md`
-- 短いメッセージ: `../write-message/SKILL.md`
-- HTML の説明資料: `../write-page/SKILL.md`
-- 図: `../draw-diagram/SKILL.md`
+| 種類 | playbook | 扱う文書 | 主な読み手 | Diátaxis の型 |
+| :-- | :-- | :-- | :-- | :-- |
+| 手順書 | `playbooks/procedure.md` | 手順書・マニュアル | 手順を再現する人 | ハウツー |
+| 仕様書と規約 | `playbooks/spec.md` | 仕様書・規約・運用の規則 | 実装者・運用者・レビュー役 | リファレンス |
+| 議事録 | `playbooks/minutes.md` | 議事録 | 出席者と欠席者 | 型の外(記録) |
+| 調査レポート | `playbooks/report.md` | 調査・分析・評価レポート、リサーチメモ | 判断する人 | 型の外(判断の材料) |
+| 技術記事 | `playbooks/article.md` | 技術記事・技術書の章・解説文 | 題材を知らない他者 | チュートリアルか解説の一方 |
+| 企画書と PRD | `playbooks/proposal.md` | 企画書・PRD(製品要求仕様書) | 承認する人 | 型の外(承認の材料) |
+| README | `playbooks/readme.md` | リポジトリの README | リポジトリを初めて開いた利用者と開発者 | 型の外(概要) |
+
+Diátaxis は技術文書を 4 つの型に分ける枠組みで、2 つの軸で型を決める。1 つ目の軸は、読み手が内容を行動に使うか理解に使うかである。2 つ目の軸は、読み手が学習のために読むか作業のために読むかである。行動と学習はチュートリアル、行動と作業はハウツー、理解と作業はリファレンス、理解と学習は解説に当たる。議事録・調査レポート・企画書と PRD は記録と判断のための文書で、README はリポジトリの概要と最初の手順を書いてほかの文書へリンクする文書である。いずれも 4 つの型の外にある。
+
+種類は次の順に 1 つに決める。
+
+1. 依頼が配布の形式か文書の部品を名指すときは、次の playbook を使う。中の文章は、その playbook が読む規則に従う。
+   - スライド・プレゼン資料・発表資料・読み返す用の説明資料のスライド・Marp: `playbooks/slide.md`
+   - HTML で配布する 1 ページの説明資料: `playbooks/page.md`
+   - 他者へ送る短いメッセージ(issue・PR のコメント、レビューコメント、業務チャット、短いメール): `playbooks/message.md`
+   - 図・フローチャート・シーケンス図・状態遷移図・アーキテクチャ図・ポンチ絵: `playbooks/diagram.md`。文書の中に載せる図は、文書の playbook を進めながら、図の部分だけをこの playbook で作る。
+2. 依頼が文書の名前を書いているときは、表の「扱う文書」でその名前を引く。
+3. 名前で決まらないときは、読み手が文書を開いて最初にすることで決める。操作を再現するなら手順書、項目を引いて守るなら仕様書と規約、会議で決まったことを確かめるなら議事録、事実を材料に判断するなら調査レポート、案を承認するなら企画書と PRD、題材を学ぶなら技術記事、リポジトリを使い始めるなら README である。
+4. 2 つ以上の種類に当たるときは、読み手の主な用件に合う 1 つにし、ほかの種類の内容は別の文書か付録に分ける(`principle-one-type-per-document`)。
+5. それでも 1 つに決まらないときは、依頼者に聞く。問いには、推す種類とその理由と、種類ごとに変わる節の並び(候補の playbook の 2.)を書く。非対話の実行のように聞けないときは、推す種類で進め、決めた種類と理由を返答の冒頭に書く(`references/readers.md` 1. の推測の示し方と同じ)。表に無い種類は、形式と見出し構成を brief で合意する(`references/process.md` 2.)。
