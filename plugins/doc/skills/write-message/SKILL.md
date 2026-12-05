@@ -26,7 +26,7 @@ description: 他者へ送る短い日本語メッセージ(issue・PR のコメ�
 
 write の規範のうち、次を適用する。
 
-- `../write/references/rules.md` の規則 101〜512
+- `../write/references/rules.md` の規則 101〜316 と規則 401〜512
   - 語の選び方
   - 文の組み立て
   - 動詞と語彙

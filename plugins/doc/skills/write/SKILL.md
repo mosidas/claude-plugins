@@ -44,9 +44,9 @@ description: 日本語の開発ドキュメント・技術文書(README、仕様
 - **意味を保って直す**(`principle-preserve-meaning-when-revising`): 推敲・リライトで文を書き換えるとき。
 - **書き手と別の目で読む**(`principle-review-with-fresh-eyes`): 他者向けの文書を依頼者に見せる前と、指摘を反映した後。
 
-## 4. 種類ごとの手順
+## 4. playbook の名前
 
-種類ごとの手順は次の名前で引く。いまは種類のファイルと形式ごとのスキルが中身を持つ。
+文書の種類ごとの手順(playbook)は次の名前で引く。いまは種類のファイルと形式ごとのスキルが中身を持つ。
 
 - 手順書: `references/types/procedure.md`
 - 仕様書と規約: `references/types/spec.md`
