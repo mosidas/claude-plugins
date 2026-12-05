@@ -68,10 +68,11 @@ from textcore import (
 # カタログは同ディレクトリの forbidden_phrases.json(NG/OK 対)。不正確・
 # 文脈依存の動詞(imprecise)、話し言葉の和語の動詞(colloquial)、訳語が定着して
 # いる外来語の動詞(loanword)、質感・認知を装う名詞・形容語(pseudo_concrete)を
-# 収める。語ごとに type・severity・ok(言い換え例)を持ち、本スクリプトは ng と
-# severity を、検査 hook は ok を読む。語の追加はカタログへ行う。2026-10-01 に
-# yomiyasu の slop-catalog.md(MIT)から疑似具体語と比喩動詞を足した
-# (note に「yomiyasu」を含む)。
+# 収める。語ごとに type・severity・ok(言い換え例)と、あれば note(検出されても残してよい
+# 用法)を持ち、本スクリプトは ng と severity と note を、検査 hook は ok と note を読む。
+# 出どころ・経緯・照合の設計の理由は source に書き、どちらも出さない。語の追加はカタログへ
+# 行う。2026-10-01 に yomiyasu の slop-catalog.md(MIT)から疑似具体語と比喩動詞を足した
+# (source に「yomiyasu」を含む)。
 #
 # severity は、正当な用法があり文脈判断を要する語を info、空虚な動詞(掘り下げる・
 # 深掘りする・言語化する・を探求する)と、システム開発の文書で字義どおりの用法が
@@ -126,7 +127,7 @@ FORBIDDEN_PHRASES: list[str] = [p["ng"] for p in PHRASE_CATALOG["phrases"]]
 FORBIDDEN_PHRASES_WEAK_SIGNAL: set[str] = {
     p["ng"] for p in PHRASE_CATALOG["phrases"] if p.get("severity") == "info"
 }
-# 語ごとの補足(コーパス校正の判断・未校正の旨)。info の検出の detail に添える。
+# 語ごとの例外(検出されても残してよい用法)。severity に依らず検出の detail に添える。
 PHRASE_NOTES: dict[str, str] = {
     p["ng"]: p["note"] for p in PHRASE_CATALOG["phrases"] if p.get("note")
 }
@@ -686,17 +687,16 @@ def _phrase_finding(no: int, line: str, raw_line: str, idx: int, length: int, de
     start = max(0, idx - 10)
     end = idx + length + 10
     excerpt = raw_line[start:end] if len(raw_line) >= end else line[start:end]
-    is_weak_signal = dict_form in FORBIDDEN_PHRASES_WEAK_SIGNAL
     detail = f"NG/OK カタログの語ヒット: 「{detail_phrase}」"
     if detail_phrase != dict_form:
         detail += f"（辞書形「{dict_form}」の活用形）"
-    if is_weak_signal and dict_form in PHRASE_NOTES:
-        detail += f"（{PHRASE_NOTES[dict_form]}）"
+    if dict_form in PHRASE_NOTES:
+        detail += f"（例外: {PHRASE_NOTES[dict_form]}）"
     return Finding(
         line=no,
         category="forbidden_phrase",
         excerpt=excerpt.strip(),
-        severity="info" if is_weak_signal else "warn",
+        severity="info" if dict_form in FORBIDDEN_PHRASES_WEAK_SIGNAL else "warn",
         detail=detail,
     )
 

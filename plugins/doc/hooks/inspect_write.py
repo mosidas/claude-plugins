@@ -72,7 +72,7 @@ def main() -> None:
     guides = lib.load_guides(HOOK_DIR)
     blocking = lib.blocking_findings(findings, config)
     reason = lib.format_warning(
-        path, findings, config, guides, blocking, lib.load_phrase_okays(), notice=notice
+        path, findings, config, guides, blocking, lib.load_phrase_hints(), notice=notice
     )
     lib.emit({"decision": "block", "reason": reason})
 

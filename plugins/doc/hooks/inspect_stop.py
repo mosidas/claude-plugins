@@ -79,7 +79,7 @@ def main() -> None:
     state["stop_blocks"] += 1
     lib.save_state(state_file, state)
     reason = lib.format_stop_reason(
-        remaining, max_blocks, lib.load_guides(HOOK_DIR), lib.load_phrase_okays()
+        remaining, max_blocks, lib.load_guides(HOOK_DIR), lib.load_phrase_hints()
     )
     lib.emit({"decision": "block", "reason": reason})
 

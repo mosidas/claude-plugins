@@ -321,7 +321,15 @@ class FormatWarningTest(LibTestCase):
         self.assertEqual(missing, [], f"指針が無いカテゴリ: {missing}")
 
 
-class PhraseOkayTest(LibTestCase):
+# 実物のカタログの warn の語と、検出の行に添える例外(note)。
+WARN_EXCEPTIONS = [
+    ("設定ファイルが壊れる。", "例外: 機器・物理の故障を述べる用法は目視で残す判断をしてよい"),
+    ("プロセスが沈黙する。", "例外: 議事録など人の沈黙を述べる用法は目視で残す判断をしてよい"),
+    ("例外を呼び出し元へ逃がす。", "例外: 熱を逃がすなど物理の用法は目視で残す判断をしてよい"),
+]
+
+
+class PhraseHintTest(LibTestCase):
     FINDING = {
         "line": 1,
         "category": "forbidden_phrase",
@@ -330,30 +338,48 @@ class PhraseOkayTest(LibTestCase):
         "detail": "NG/OK カタログの語ヒット: 「重要なのは」",
     }
 
-    def plugin_root(self) -> Path:
-        return mock.patch.dict(os.environ, {lib.PLUGIN_ROOT_ENV: str(self.tmp)})
+    def plugin_root(self, root: Path | None = None):
+        return mock.patch.dict(os.environ, {lib.PLUGIN_ROOT_ENV: str(root or self.tmp)})
 
-    def test_カタログから語ごとの_OK_例を読む(self) -> None:
+    def real_hints(self) -> dict:
+        with self.plugin_root(helpers.PLUGIN_ROOT):
+            return lib.load_phrase_hints()
+
+    def test_カタログから語ごとの_OK_例と例外を読み出どころは読まない(self) -> None:
         catalog = self.tmp / Path(lib.PHRASE_CATALOG_REL)
         catalog.parent.mkdir(parents=True)
         catalog.write_text(
-            json.dumps({"phrases": [{"ng": "重要なのは", "ok": ["a", "b"]}]}),
+            json.dumps(
+                {
+                    "phrases": [
+                        {"ng": "重要なのは", "ok": ["a", "b"], "note": "例外の文", "source": "出どころ"},
+                        {"ng": "別の語", "ok": ["c"], "source": "出どころ"},
+                    ]
+                }
+            ),
             encoding="utf-8",
         )
         with self.plugin_root():
-            self.assertEqual(lib.load_phrase_okays(), {"重要なのは": ["a", "b"]})
+            self.assertEqual(
+                lib.load_phrase_hints(),
+                {"重要なのは": lib.PhraseHint(["a", "b"], "例外の文"), "別の語": lib.PhraseHint(["c"], None)},
+            )
 
     def test_カタログが無ければ空を返す(self) -> None:
         with self.plugin_root():
-            self.assertEqual(lib.load_phrase_okays(), {})
+            self.assertEqual(lib.load_phrase_hints(), {})
 
-    def test_検出行に_OK_例を添える(self) -> None:
-        line = lib._finding_line(self.FINDING, {"重要なのは": ["a", "b"]})
-        self.assertIn("→ OK: a / b", line)
+    def test_検出行に_OK_例と例外を添える(self) -> None:
+        for hint, tail in (
+            (lib.PhraseHint(["a", "b"], None), "- L1 [warn] forbidden_phrase: 重要なのは → OK: a / b"),
+            (lib.PhraseHint(["a", "b"], "例外の文"), "- L1 [warn] forbidden_phrase: 重要なのは → OK: a / b。例外: 例外の文"),
+            (lib.PhraseHint([], "例外の文"), "- L1 [warn] forbidden_phrase: 重要なのは → 例外: 例外の文"),
+        ):
+            with self.subTest(hint=hint):
+                self.assertEqual(lib._finding_line(self.FINDING, {"重要なのは": hint}), tail)
 
     def test_pattern_の語の検出に実物のカタログの_OK_例を添える(self) -> None:
-        with mock.patch.dict(os.environ, {lib.PLUGIN_ROOT_ENV: str(helpers.PLUGIN_ROOT)}):
-            okays = lib.load_phrase_okays()
+        hints = self.real_hints()
         for sentence, okay in (
             ("今回の版では不具合を直した。", "→ OK: バージョン("),
             ("一覧の頭を見る。", "→ OK: 先頭・冒頭"),
@@ -361,11 +387,47 @@ class PhraseOkayTest(LibTestCase):
         ):
             with self.subTest(sentence=sentence):
                 (finding,) = lint.detect_forbidden_phrases([(1, sentence)])
-                self.assertIn(okay, lib._finding_line(finding.to_dict(), okays))
+                self.assertIn(okay, lib._finding_line(finding.to_dict(), hints))
+
+    def test_活用形で当たった検出に辞書形の_OK_例を添える(self) -> None:
+        (finding,) = lint.detect_forbidden_phrases([(1, "仕様を掘り下げた。")])
+        line = lib._finding_line(finding.to_dict(), self.real_hints())
+        self.assertIn("→ OK: 作業の宣言を消して、分析した結果を書く", line)
+
+    def test_warn_の語の検出の行と警告と差し戻しの文に実物のカタログの例外を添える(self) -> None:
+        hints = self.real_hints()
+        guides = lib.load_guides(HOOKS)
+        for sentence, exception in WARN_EXCEPTIONS:
+            with self.subTest(sentence=sentence):
+                (finding,) = lint.detect_forbidden_phrases([(1, sentence)])
+                findings = [finding.to_dict()]
+                line = lib._finding_line(findings[0], hints)
+                warning = lib.format_warning(Path("doc.md"), findings, self.config(), guides, findings, hints)
+                reason = lib.format_stop_reason({"doc.md": findings}, 3, guides, hints)
+                for text in (line, warning, reason):
+                    self.assertIn(f"。{exception}", text)
+
+    def test_出どころと経緯は検出の行と警告と差し戻しの文に出さない(self) -> None:
+        hints = self.real_hints()
+        sources = {p["ng"]: p["source"] for p in lint.PHRASE_CATALOG["phrases"]}
+        for sentence, _ in WARN_EXCEPTIONS:
+            with self.subTest(sentence=sentence):
+                (finding,) = lint.detect_forbidden_phrases([(1, sentence)])
+                findings = [finding.to_dict()]
+                texts = (
+                    lib._finding_line(findings[0], hints),
+                    lib.format_warning(Path("doc.md"), findings, self.config(), {}, findings, hints),
+                    lib.format_stop_reason({"doc.md": findings}, 3, {}, hints),
+                )
+                pieces = sources[re.search(r"「(.+?)」", finding.detail).group(1)].split("。")
+                for text in texts:
+                    for piece in pieces:
+                        self.assertNotIn(piece, text)
 
     def test_語を特定できない検出には添えない(self) -> None:
         finding = dict(self.FINDING, detail="集計検出")
-        self.assertNotIn("→ OK:", lib._finding_line(finding, {"重要なのは": ["a"]}))
+        line = lib._finding_line(finding, {"重要なのは": lib.PhraseHint(["a"], "例外の文")})
+        self.assertNotIn("→", line)
 
 
 class StateTest(LibTestCase):

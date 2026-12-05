@@ -193,7 +193,7 @@ class PhraseCatalogTest(unittest.TestCase):
             "プロセスが沈黙する。",
             "例外を呼び出し元へ逃がす。",
         ]
-        yomiyasu = [p for p in self.string_phrases if "yomiyasu" in p.get("note", "")]
+        yomiyasu = [p for p in self.string_phrases if "yomiyasu" in p["source"]]
         self.assertEqual(len(yomiyasu), len(info_sentences) + len(warn_sentences))
         variants = {v for p in yomiyasu for v in [p["ng"], *p.get("forms", [])]}
         cases = [(s, "info") for s in info_sentences] + [(s, "warn") for s in warn_sentences]
@@ -218,7 +218,7 @@ class PhraseCatalogTest(unittest.TestCase):
                 self.assertEqual(len(findings), 1)
                 self.assertEqual(findings[0].category, "forbidden_phrase")
                 self.assertEqual(findings[0].severity, "info")
-        motion = [p for p in self.phrases if "MOTION_VERBS" in p.get("note", "")]
+        motion = [p for p in self.phrases if "MOTION_VERBS" in p["source"]]
         self.assertEqual(len(motion), 3)
         self.assertEqual({p["severity"] for p in motion}, {"info"})
 
@@ -231,6 +231,38 @@ class PhraseCatalogTest(unittest.TestCase):
         ]:
             with self.subTest(sentence=sentence):
                 self.assertEqual(lint.detect_forbidden_phrases([(1, sentence)]), [])
+
+    def test_全語が出どころを持ち_note_は例外の文だけを持つ(self) -> None:
+        for entry in self.phrases:
+            with self.subTest(ng=entry["ng"]):
+                self.assertIsInstance(entry["source"], str)
+                self.assertTrue(entry["source"])
+                if "note" in entry:
+                    self.assertIsInstance(entry["note"], str)
+                    self.assertTrue(entry["note"])
+                    self.assertNotRegex(
+                        entry["note"], r"\d{4}-\d{2}|TASK-|yomiyasu|natural-japanese|v\d|[0-9a-f]{7,}|追加"
+                    )
+
+    def test_warn_の語の検出に例外を添える(self) -> None:
+        for sentence, exception in [
+            ("設定ファイルが壊れる。", "機器・物理の故障を述べる用法は目視で残す判断をしてよい"),
+            ("プロセスが沈黙する。", "議事録など人の沈黙を述べる用法は目視で残す判断をしてよい"),
+            ("例外を呼び出し元へ逃がす。", "熱を逃がすなど物理の用法は目視で残す判断をしてよい"),
+        ]:
+            with self.subTest(sentence=sentence):
+                (finding,) = lint.detect_forbidden_phrases([(1, sentence)])
+                self.assertEqual(finding.severity, "warn")
+                self.assertIn(f"（例外: {exception}）", finding.detail)
+
+    def test_検出の_detail_に出どころを出さない(self) -> None:
+        for entry in self.string_phrases:
+            with self.subTest(ng=entry["ng"]):
+                findings = lint.detect_forbidden_phrases([(1, entry["ng"])])
+                self.assertTrue(findings)
+                for finding in findings:
+                    for piece in entry["source"].split("。"):
+                        self.assertNotIn(piece, finding.detail)
 
     def test_severity_が_info_か_warn_に限られる(self) -> None:
         for entry in self.phrases:
@@ -332,13 +364,14 @@ class PhrasePatternDetectionTest(unittest.TestCase):
         findings = self._detect("前置きの文を長めに書いておく。次の文で障害の根因を見る。")
         self.assertEqual([f.excerpt for f in findings], ["おく。次の文で障害の根因を見る。"])
 
-    def test_info_の語は補足を添える(self) -> None:
-        with unittest.mock.patch.object(lint, "FORBIDDEN_PHRASES_WEAK_SIGNAL", {"仮の根因"}), unittest.mock.patch.object(
-            lint, "PHRASE_NOTES", {"仮の根因": "仮の補足"}
-        ):
-            findings = self._detect("障害の根因を特定する。")
-        self.assertEqual([f.severity for f in findings], ["info"])
-        self.assertEqual(findings[0].detail, "NG/OK カタログの語ヒット: 「仮の根因」（仮の補足）")
+    def test_note_のある語は_severity_に依らず例外を添える(self) -> None:
+        for weak, severity in (({"仮の根因"}, "info"), (set(), "warn")):
+            with self.subTest(severity=severity), unittest.mock.patch.object(
+                lint, "FORBIDDEN_PHRASES_WEAK_SIGNAL", weak
+            ), unittest.mock.patch.object(lint, "PHRASE_NOTES", {"仮の根因": "仮の例外"}):
+                findings = self._detect("障害の根因を特定する。")
+                self.assertEqual([f.severity for f in findings], [severity])
+                self.assertEqual(findings[0].detail, "NG/OK カタログの語ヒット: 「仮の根因」（例外: 仮の例外）")
 
 
 # yomiyasu 由来の pattern の語の例文。上流 yomiyasu c49d5f1 の tests/ の同じ規則の例文を含む。
@@ -519,7 +552,7 @@ class YomiyasuPatternPhraseTest(unittest.TestCase):
     def setUpClass(cls) -> None:
         phrases = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))["phrases"]
         cls.pattern_ngs = {p["ng"] for p in phrases if "pattern" in p}
-        cls.yomiyasu_pattern = [p for p in phrases if "pattern" in p and "yomiyasu" in p.get("note", "")]
+        cls.yomiyasu_pattern = [p for p in phrases if "pattern" in p and "yomiyasu" in p["source"]]
 
     def _pattern_hits(self, sentence: str) -> list[tuple[str, str]]:
         return [
