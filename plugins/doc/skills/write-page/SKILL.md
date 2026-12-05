@@ -1,6 +1,6 @@
 ---
 name: write-page
-description: HTML で配布する説明資料(図・表・切り替えの UI を持つ 1 ページの文書)を作る・直すときの規範と工程。本文は write-doc、図は draw-diagram を参照し、HTML 固有の規則(表の列の並び、一覧の全件表示、操作と表示先の近接、表の面、折りたたみのラベル、行幅、図の幅)を write-doc の format/html.md から読み、本文・図・スクリプト・見た目の検査を定める。「HTML の資料を作って」「1 ページの説明資料にして」「ブラウザーで読める資料にして」「HTML で配布したい」と言われたとき、Markdown の文書を HTML の資料に組み替えるときに使う。アプリの画面は design-ui、Markdown の文書は write-doc、スライドは write-slide が扱う。
+description: HTML で配布する説明資料(図・表・切り替えの UI を持つ 1 ページの文書)を作る・直すときの規範と工程。本文は write、図は draw-diagram を参照し、HTML 固有の規則(表の列の並び、一覧の全件表示、操作と表示先の近接、表の面、折りたたみのラベル、行幅、図の幅)を write の format/html.md から読み、本文・図・スクリプト・見た目の検査を定める。「HTML の資料を作って」「1 ページの説明資料にして」「ブラウザーで読める資料にして」「HTML で配布したい」と言われたとき、Markdown の文書を HTML の資料に組み替えるときに使う。アプリの画面は design-ui、Markdown の文書は write、スライドは write-slide が扱う。
 ---
 
 # HTML の説明資料の規範
@@ -10,10 +10,10 @@ description: HTML で配布する説明資料(図・表・切り替えの UI を
 - 適用範囲は、HTML で配布する説明資料である。図・表・切り替えの UI(タブ・折りたたみ)を持ち、読み手がブラウザーで読む 1 ページの文書を指す。
 - 次のものは対象外とする。
   - アプリの画面・フォーム・ダッシュボード。design-ui が扱う。
-  - Markdown で配布する文書。write-doc が扱う。
+  - Markdown で配布する文書。write が扱う。
   - スライド・プレゼン資料。write-slide が扱う。
   - 図だけの HTML 閲覧ページ。draw-diagram の `references/svg.md` 8. が扱う。
-- HTML の資料は、文書であると同時に Web のページである。文書として扱って見た目を後回しにすると、実装の後に見た目の直しを何度も受ける。ページとして扱って本文を後回しにすると、推敲と検査が抜ける。本スキルは両方の工程を 1 つにまとめる。規則の正本は write-doc の references にあり、本スキルは読むファイルと HTML 固有の工程だけを定める。
+- HTML の資料は、文書であると同時に Web のページである。文書として扱って見た目を後回しにすると、実装の後に見た目の直しを何度も受ける。ページとして扱って本文を後回しにすると、推敲と検査が抜ける。本スキルは両方の工程を 1 つにまとめる。規則の正本は write の references にあり、本スキルは読むファイルと HTML 固有の工程だけを定める。
 
 ## 2. 読むファイル
 
@@ -21,17 +21,16 @@ description: HTML で配布する説明資料(図・表・切り替えの UI を
 
 | ファイル | 扱う規範 | 読むとき |
 | :-- | :-- | :-- |
-| `../write-doc/references/process.md` | 工程の一覧、着手時の brief、骨組みの合意、疑問の一覧、肉付けの規則、推敲役に渡す物、指摘を受けた後 | 書き始める前と、工程を進めるとき |
-| `../write-doc/references/format/html.md` | 折りたたみのラベル、HTML の資料の規則(表の列の並び、一覧の全件表示、操作と表示先の近接、折りたたみの有無、表の面、行幅、図の幅、タブと節の対応、中間ファイルの参照) | 構成を確定するときと、HTML を生成するとき |
-| `../write-doc/references/sentence.md` | 語の選び方、文の組み立て、動詞と語彙、事実・意見・確信度、翻訳調、表記、記号、出典 | 本文を書くとき |
-| `../write-doc/references/paragraph.md` | 段落、論証、構成、接地と省略、見直し、見出し、表と図 | 節の役割を確定するときと、本文を組むとき |
-| `../write-doc/references/inspection.md` | 検査スクリプト、検出への対応(文書ごとの確認)、別のエージェントによる推敲 | 書いた後に点検するとき |
+| `../write/references/process.md` | 工程の一覧、着手時の brief、骨組みの合意、疑問の一覧、肉付けの規則、推敲役に渡す物、指摘を受けた後 | 書き始める前と、工程を進めるとき |
+| `../write/references/format/html.md` | 折りたたみのラベル、HTML の資料の規則(表の列の並び、一覧の全件表示、操作と表示先の近接、折りたたみの有無、表の面、行幅、図の幅、タブと節の対応、中間ファイルの参照) | 構成を確定するときと、HTML を生成するとき |
+| `../write/references/rules.md` | 語・文・事実と論証・翻訳調・表記と記号・段落と接地・構成と見出し・表と図の規則(固定の番号で引く) | 本文を書くとき、節の役割を確定するときと、本文を組むとき |
+| `../write/references/rules.md` の規則 901〜931 と `../write/references/checks.md` | 検出への対応と推敲の規則、検査スクリプトと hooks の使い方 | 書いた後に点検するとき |
 
 ## 3. HTML 固有の工程
 
 - モックの往復: 骨組みの合意(`process.md` 3.)で節の表ができたら、ページの構成のモックを作り、依頼者と往復する。出すものは案 1 つ・前回からの差分・質問 1 つ・往復の番号である。往復は 3 回までである。往復の記録は節の表の下に書き、合意した構成を節の表に書き足す。
 - モックに入れるのは、節の並び・図表の位置・本文の行幅と、切り替えの UI(タブ・折りたたみ)の有無と位置である。本文はダミーでよい。切り替えの UI は、モックでも JavaScript で動かしてよい。モックの撮影は、後述の見た目の検査と同じ手順で行う。
-- 本文: `../write-doc/references/process.md` と `../write-doc/references/inspection.md` に従って節ごとに Markdown で書いて検査する。検査では、節ごとの Markdown に `../write-doc/scripts/lint.py` を実行し、`../write-doc/references/inspection.md` 4. の段落ごとの確認と文書ごとの確認を行う。段落ごとの確認は新しく作る資料でも行う。HTML に直接書かない。HTML に直接書くと、lint が本文を読めない。
+- 本文: `../write/references/process.md` と `../write/references/checks.md` に従って節ごとに Markdown で書いて検査する。検査では、節ごとの Markdown に `../write/scripts/lint.py` を実行し、`../write/references/rules.md` の規則 909 の段落ごとの確認と規則 907 の文書ごとの確認を行う。段落ごとの確認は新しく作る資料でも行う。HTML に直接書かない。HTML に直接書くと、lint が本文を読めない。
 - 図: `../draw-diagram/SKILL.md` の工程に従い、`.mmd` と SVG の対で作る。図の寸法は、ページの本文の幅で横スクロールを出さない値にする(`../draw-diagram/references/svg.md` 1.)。表は Markdown の表で書く。
 - HTML の生成: 本文の Markdown と図の SVG から HTML を組み立てるスクリプトを書く。スクリプトは、本文を変えたときに再実行できる形にし、HTML を手で直さない。
   - design-ui(`design-ui:design-ui`)がスキルの一覧にあれば読み、見た目はその手順で決める。トークンには、本文の背景と別に、表と折りたたみの面の色を 1 つ含める(`format/html.md` 2. の表の面)。
@@ -46,7 +45,7 @@ description: HTML で配布する説明資料(図・表・切り替えの UI を
   - 図の縮小による文字の潰れ
   - 表の面と背景の区別
   - 切り替えの UI と表示先の位置
-- 別のエージェントによる推敲: `process.md` 6. の物と生成した HTML に加えて、PNG と `../write-doc/references/format/html.md` を渡す。
+- 別のエージェントによる推敲: `process.md` 6. の物と生成した HTML に加えて、PNG と `../write/references/format/html.md` を渡す。
 
 ## 4. 他スキルとの関係
 

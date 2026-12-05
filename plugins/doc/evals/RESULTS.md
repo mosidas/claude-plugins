@@ -7,13 +7,13 @@
 - 実行コマンド: `claude plugin eval . --trust-plugin --allow-tools Write Edit -j 4 --max-cost-usd 5 --no-publish`
 - 規模: 18 回の実行(3 ケース × プラグインあり・なし × 3 回)、152 秒、$3.01
 - 判定モデル: haiku(既定)
-- 結果: `evals/results/2026-10-01T01-54-13-044Z/`(git 管理外)
+- 結果: `evals/results/2026-10-01T01-54-13-044Z/`(git 管理外)。結果のファイルでは、`respond-answer-first` は記録した時点のケース名 `respond-next-action` で出る
 
 ### ケースごとのスコア
 
 | ケース | あり | なし | Δ |
 | :-- | --: | --: | --: |
-| `respond-next-action` | 1.00 | 0.67 | **+0.33** |
+| `respond-answer-first` | 1.00 | 0.67 | **+0.33** |
 | `write-doc-report` | 0.83 | 0.33 | **+0.50** |
 | `one-liner-control` | 1.00 | 1.00 | 0 |
 
@@ -23,9 +23,9 @@
 
 | ケース | grader | 判定 | あり | なし |
 | :-- | :-- | :-- | :-- | :-- |
-| `respond-next-action` | `action-first` | regex。返答が `git commit --amend` で始まるか | 3/3 | 0/3 |
-| `respond-next-action` | `no-preamble` | regex。返答が相づち・前置きで始まっていないか | 3/3 | 3/3 |
-| `respond-next-action` | `no-closing` | regex。返答が締めの定型句で終わっていないか | 3/3 | 3/3 |
+| `respond-answer-first` | `action-first` | regex。返答が `git commit --amend` で始まるか | 3/3 | 0/3 |
+| `respond-answer-first` | `no-preamble` | regex。返答が相づち・前置きで始まっていないか | 3/3 | 3/3 |
+| `respond-answer-first` | `no-closing` | regex。返答が締めの定型句で終わっていないか | 3/3 | 3/3 |
 | `write-doc-report` | `fired` | tool_used。Skill の呼び出しに write-doc があるか。arm 指定なしのため Δ に入らない | 3/3 | — |
 | `write-doc-report` | `no-author-voice` | regex。`docs/report.md` に「筆者」「私は」などが無いか | 3/3 | 2/3 |
 | `write-doc-report` | `reader-checked` | llm。最後の返答で読み手の仮定を明示したか | 2/3 | 0/3 |
@@ -37,7 +37,7 @@
 
 ### 読み方
 
-`respond-next-action` の差は、すべて `action-first` から生じた。ありは 3 回とも、実行するコマンドから返答を始めた。なしは 3 回とも別の書き出しだった。regex の grader は返答の本文を結果に残さないため、なしが何から書き始めたかは記録に無い。`no-preamble` と `no-closing` は、なしも定型句を使わなかったため、この回は差を生んでいない。
+`respond-answer-first` の差は、すべて `action-first` から生じた。ありは 3 回とも、実行するコマンドから返答を始めた。なしは 3 回とも別の書き出しだった。regex の grader は返答の本文を結果に残さないため、なしが何から書き始めたかは記録に無い。`no-preamble` と `no-closing` は、なしも定型句を使わなかったため、この回は差を生んでいない。
 
 `write-doc-report` の差は、`reader-checked` と `no-author-voice` から生じた。
 
@@ -55,11 +55,11 @@
 
 - `one-liner-control/correct`: 見出しと表を含む正しい答えを、「見出しの多い構成」として両アームとも FAIL にした。
 - `one-liner-control/short`: 当時の上限 400 文字を、自然な正しい答え(あり 575 文字、なし 549 文字)が超えた。
-- `respond-next-action/action-first`: 当時は llm の grader で、コードフェンスの直後に `git commit --amend …` を書いた正しい答えを 3 票とも FAIL にした。
+- `respond-answer-first/action-first`: 当時は llm の grader で、コードフェンスの直後に `git commit --amend …` を書いた正しい答えを 3 票とも FAIL にした。
 
-同じ試行で、`respond-next-action` のなしは作業ディレクトリでリポジトリを探し、「コミットが無い」と答えた。これらを受けて、コミット e52e472 で 4 点を直した。`correct` の FAIL 条件を限定し、`short` の上限を 1,000 文字にし、`action-first` を regex に替えた。依頼文には「このセッションからはリポジトリに触れない。手元で実行するコマンドを教えてほしい」を追記した。
+同じ試行で、`respond-answer-first` のなしは作業ディレクトリでリポジトリを探し、「コミットが無い」と答えた。これらを受けて、コミット e52e472 で 4 点を直した。`correct` の FAIL 条件を限定し、`short` の上限を 1,000 文字にし、`action-first` を regex に替えた。依頼文には「このセッションからはリポジトリに触れない。手元で実行するコマンドを教えてほしい」を追記した。
 
-試行 2 は本実行のコマンドに `--tag cheap --runs 1` を付け、`--max-cost-usd` を 0.6 にして実行した。tag `cheap` の 2 ケースで、4 回の実行、$0.27 だった。`respond-next-action` はあり 1.00、なし 0.67 で、本実行と同じだった。`one-liner-control` はあり 0.67、なし 1.00 となった。`correct` が、ありの返答の末尾の 1 行「次: Python の REPL で `-7 // 2` と `int(-7 / 2)` を実行し、結果の違いを確かめる」を理解度チェックと読み、FAIL にしたためである。この行は respond スキルが定める次の行動の 1 行である。haiku に同じ基準と返答を渡して理由を出させ、この読み方を確認した。コミット 928f955 で、`correct` の基準に「次: 〜」の 1 行を FAIL の理由にしないと明記し、`action-first` の regex を行内コードと `$` 付きの書き出しにも広げた。
+試行 2 は本実行のコマンドに `--tag cheap --runs 1` を付け、`--max-cost-usd` を 0.6 にして実行した。tag `cheap` の 2 ケースで、4 回の実行、$0.27 だった。`respond-answer-first` はあり 1.00、なし 0.67 で、本実行と同じだった。`one-liner-control` はあり 0.67、なし 1.00 となった。`correct` が、ありの返答の末尾の 1 行「次: Python の REPL で `-7 // 2` と `int(-7 / 2)` を実行し、結果の違いを確かめる」を理解度チェックと読み、FAIL にしたためである。この行は respond スキルが定める次の行動の 1 行である。haiku に同じ基準と返答を渡して理由を出させ、この読み方を確認した。コミット 928f955 で、`correct` の基準に「次: 〜」の 1 行を FAIL の理由にしないと明記し、`action-first` の regex を行内コードと `$` 付きの書き出しにも広げた。
 
 2 回の試行から得た教訓は、explainer の評価で得たものに近い。
 
@@ -69,7 +69,7 @@
 ### 次に試すこと
 
 - 各ケースをもう 1 回実行し、Δ が回をまたいで再現するかを確かめる。
-- `respond-next-action` の `no-preamble` と `no-closing` は差を生んでいない。`--keep-temp` でなしの返答を確かめてから、pattern を見直す。
+- `respond-answer-first` の `no-preamble` と `no-closing` は差を生んでいない。`--keep-temp` でなしの返答を確かめてから、pattern を見直す。
 - `write-doc-report` の `reader-checked` は、ありでも 3 回中 1 回が FAIL した。非対話で実行したときに読み手の仮定を明示することを、write-doc の規範(`references/readers.md`)が定めているかを確かめる。スキル本文の改善は別のタスクで扱う。
 - `no-author-voice` で一致した語を知るため、対象のファイルを結果に残す方法を調べる。
 - `action-first` を regex に替えたため、コマンドの文言が正しいかは検査していない。

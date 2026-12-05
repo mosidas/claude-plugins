@@ -253,8 +253,8 @@ class GuardMdRewriteTest(helpers.TempDirTestCase):
 
     def test_mdを読むだけのコマンドと別のファイルの書き換えは通す(self) -> None:
         for command in (
-            "python3 skills/write-doc/scripts/lint.py README.md --json",
-            "uv run skills/write-doc/scripts/lint.py README.md",
+            "python3 skills/write/scripts/lint.py README.md --json",
+            "uv run skills/write/scripts/lint.py README.md",
             "python3 fix.py README.md",
             "python3 -m json.tool README.md",
             "sed -n '1,20p' README.md",

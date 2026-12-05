@@ -60,4 +60,4 @@ python3 <スキルのディレクトリ>/scripts/render.py <x.mmd> <x.svg> [--pn
 ## 5. 優先規則
 
 - `render.py` の照合(`references/mermaid.md` に定める記法の範囲)を、図の見た目より優先する。照合が通らない書き方は、通る書き方に描き直す。
-- 日本語のラベル・キャプションは write-doc の規範(`../write-doc/SKILL.md` と references)に従う。
+- 日本語のラベル・キャプションは write の規範(`../write/SKILL.md` と references)に従う。

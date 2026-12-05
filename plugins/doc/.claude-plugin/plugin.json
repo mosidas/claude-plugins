@@ -1,7 +1,7 @@
 {
   "name": "doc",
-  "description": "文書のスキル集。日本語の技術文書の作成規範(write-doc)とスライド構成の規範(write-slide)、他者へ送る短い日本語メッセージを敬語で書く規範(write-message)、`.mmd` から人間が見やすい SVG を描く作図の規範(draw-diagram)、HTML で配布する説明資料の規範と工程(write-page)、書き込み直後の lint・完了時の再検査・sed・perl・python のコマンドでの .md の書き換えの拒否を行う hooks。",
-  "version": "1.111.1",
+  "description": "文書のスキル集。日本語の文書の入口(write。場面ごとに読む資料・原則の索引・種類ごとの手順の名前と、固定の番号を振った規則の一覧)と文書の原則の葉(principle-*)とスライド構成の規範(write-slide)、他者へ送る短い日本語メッセージを敬語で書く規範(write-message)、`.mmd` から人間が見やすい SVG を描く作図の規範(draw-diagram)、HTML で配布する説明資料の規範と工程(write-page)、書き込み直後の lint・完了時の再検査・sed・perl・python のコマンドでの .md の書き換えの拒否を行う hooks。",
+  "version": "1.112.0",
   "license": "MIT",
   "author": {
     "name": "mosidas"

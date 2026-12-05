@@ -2,11 +2,11 @@
 
 `inspect_write.py`(PostToolUse)と `inspect_stop.py`(Stop)が共有する、設定の読み込み・
 検査対象の判定・lint.py の実行・検出の絞り込み・警告文の組み立て・セッション状態の
-記録をまとめる。検査の実体はプラグイン同梱の write-doc スキルの
-`skills/write-doc/scripts/lint.py` であり、本ライブラリは検出器を持たない。
+記録をまとめる。検査の実体はプラグイン同梱の write スキルの
+`skills/write/scripts/lint.py` であり、本ライブラリは検出器を持たない。
 
 hook 自身は Python 3 標準ライブラリのみで動作する。lint.py の実行だけは uv に委ねる
-(sudachipy 依存のため)。uv・lint.py・設定のいずれかが欠けている場合は検査を諦めて
+(sudachipy 依存のため)。uv・lint.py・規則の一覧・設定のいずれかが欠けている場合は検査を諦めて
 許可側に倒す(hook 自身の不具合や環境差で書き込み・完了を止めない)。
 """
 
@@ -32,9 +32,12 @@ MARKDOWN_SUFFIXES = {".md", ".markdown"}
 SEVERITY_ORDER = {"info": 0, "warn": 1, "critical": 2}
 # プラグインルート相対のパス。検査の実体とカタログはプラグインに同梱されており、
 # 利用側プロジェクトの内容には依存しない。
-LINT_REL = "skills/write-doc/scripts/lint.py"
-# NG/OK カタログ(語ごとの言い換え例)。正本は write-doc のスクリプトと同じ場所にある。
-PHRASE_CATALOG_REL = "skills/write-doc/scripts/forbidden_phrases.json"
+LINT_REL = "skills/write/scripts/lint.py"
+# NG/OK カタログ(語ごとの言い換え例)。正本は write のスクリプトと同じ場所にある。
+PHRASE_CATALOG_REL = "skills/write/scripts/forbidden_phrases.json"
+# 規則の一覧。指針(rewrite_guides.json)の「規則 <番号>」はこの一覧の番号を指す。
+# 読めなければ警告の番号をたどれないので、検査を諦める。
+RULES_REL = "skills/write/references/rules.md"
 # プラグインルート(hooks/ の親)。Claude Code が渡す環境変数があればそれを優先する。
 PLUGIN_ROOT_ENV = "CLAUDE_PLUGIN_ROOT"
 DEFAULT_PLUGIN_ROOT = Path(__file__).resolve().parent.parent
@@ -191,6 +194,15 @@ def lint_command() -> list[str] | None:
     return ["uv", "run", str(lint_py)]
 
 
+def rules_path() -> Path:
+    return plugin_root() / RULES_REL
+
+
+def rules_hint() -> str:
+    """警告の末尾に添える、規則の一覧の場所の案内。"""
+    return f"規則は {rules_path()} にある(指針の括弧の「規則 <番号>」はこの一覧の番号)。"
+
+
 class LintResult(NamedTuple):
     findings: list[dict]
     notice: str | None
@@ -203,9 +215,10 @@ def run_lint(path: Path, genre: str | None, config: dict) -> LintResult | None:
     子には PYTHONIOENCODING=utf-8 を渡して UTF-8 の出力を求め、UTF-8 として読む。hook の環境の
     符号化(ASCII など)を受け継ぐと、子が日本語を含む JSON を書けずに失敗するためである。
     UTF-8 として読めない出力は検査を諦める側に倒す。標準エラーは読まずに捨てる。
+    規則の一覧が読めないときも、警告の番号をたどれないので検査を諦める。
     """
     cmd = lint_command()
-    if cmd is None:
+    if cmd is None or not rules_path().is_file():
         return None
     args = list(cmd) + [str(path), "--json"]
     if genre in GENRES:
@@ -347,7 +360,7 @@ def format_warning(
     機械検出に出ない不自然さの判定(LLM 判定)もここで指示する。
     notice(lint.py の分担の通知)があれば先頭の行の次に置く。検出が無ければ通知だけを返す。
     """
-    lines = [f"write-doc 検査: {path} に {len(findings)} 件の検出。"]
+    lines = [f"doc 検査: {path} に {len(findings)} 件の検出。"]
     if notice is not None:
         lines += ["", f"分担: {notice}"]
     if not findings:
@@ -376,7 +389,7 @@ def format_warning(
         "",
         "機械検出は表層しか見ない。書き直しの際は該当段落を読み直し、検出に出ない不自然さ"
         "(文脈のねじれ・冗長・常体と敬体の混在・意味の薄い強調)も自分で判定して直すこと。"
-        "規範は write-doc スキルの references/(sentence.md 3. の動詞、sentence.md 5. の翻訳調ほか)にある。",
+        + rules_hint(),
     ]
     if blocking:
         lines.append(
@@ -392,7 +405,7 @@ def format_stop_reason(
 ) -> str:
     """Stop でエージェントへ返すブロック理由。ファイルごとの重大検出を列挙する。"""
     lines = [
-        "write-doc 検査: 重大カテゴリの検出が残っているため完了できない。"
+        "doc 検査: 重大カテゴリの検出が残っているため完了できない。"
         "以下の各箇所について、検出箇所を含む文を丸ごと書き直してから完了すること。",
         "",
     ]
@@ -408,6 +421,7 @@ def format_stop_reason(
     if guide_lines:
         lines += ["", "書き直しの指針(カテゴリ別):"]
         lines += guide_lines
+    lines += ["", rules_hint()]
     return "\n".join(lines)
 
 
@@ -484,7 +498,7 @@ def save_state(path: Path, state: dict) -> None:
 
 
 def _warn_state_unsaved(error_type: str) -> None:
-    warn(f"write-doc 検査: 状態を保存できないため、完了時の再検査を行わない(error.type={error_type})")
+    warn(f"doc 検査: 状態を保存できないため、完了時の再検査を行わない(error.type={error_type})")
 
 
 def record_inspected(path: Path, project: Path | None, session_id: str, notify: bool) -> bool:

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """日本語 Markdown の書き込み直後に検査を発火させる PostToolUse hook(Write / Edit / MultiEdit / NotebookEdit)。
 
-書き込まれたファイルが日本語の Markdown なら、プラグイン同梱の write-doc スキルの
-lint.py(`skills/write-doc/scripts/lint.py`)を `--json` で実行し、検出があれば
+書き込まれたファイルが日本語の Markdown なら、プラグイン同梱の write スキルの
+lint.py(`skills/write/scripts/lint.py`)を `--json` で実行し、検出があれば
 警告(検出箇所を含む文をカテゴリ別の指針に従って直す指示・カテゴリ別の指針・機械検出に出ない不自然さの
 自己判定の指示)をエージェントへ返す。lint.py が分担の通知(見出しが 10 を超える文書)を
 出したときは、検出が無くても通知を警告として返す。通知は同じファイルに対して状態ファイルが削除されるまで

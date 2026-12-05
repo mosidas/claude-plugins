@@ -1,6 +1,6 @@
 ---
-description: 調査レポートを書く依頼で、write-doc を読み込み、読み手の仮定を明示し、書き手の人称を使わずに書くか
-tags: [write-doc]
+description: 調査レポートを書く依頼で、write を読み込み、読み手の仮定を明示し、書き手の人称を使わずに書くか
+tags: [write]
 runs: 3
 max_turns: 30
 timeout_seconds: 900

@@ -3,7 +3,7 @@
 
 `sed -i`・`perl -i`(`find -exec`・`xargs` の後ろを含む)と、`python -c` の引数か標準入力(ヒアドキュメント・
 here-string)で渡した python のコードが `.md`・`.markdown` を書き換えるとき、実行させずに止めて Edit か Write で
-直すよう返す。write-doc の検査(inspect_write.py)は Edit と Write の書き込みにだけ掛かるためである。
+直すよう返す。doc の検査(inspect_write.py)は Edit と Write の書き込みにだけ掛かるためである。
 シェルは shell_words で単純コマンドの語に読み、python のコードは ast で読む(実行しない)。python 以外へ渡した
 ヒアドキュメントの本文と引用符の中の字面(コミットメッセージなど)はコマンドとして読まない。
 
@@ -57,7 +57,7 @@ STDIN_CODE = {"<<", "<<-", "<<<"}
 WRITE_MODE = re.compile(r"[wax+]")
 
 BLOCKED = (
-    "{tool} で .md を書き換えるコマンドを止めた。write-doc の検査は Edit と Write の書き込みにだけ掛かるため、"
+    "{tool} で .md を書き換えるコマンドを止めた。doc の検査は Edit と Write の書き込みにだけ掛かるため、"
     "前後の文を読んで Edit で 1 か所ずつ直すか、直した全文を Write で書く。"
 )
 UNCHECKED = "guard-md-rewrite: コマンドを検査できないため通す(error.type={kind})"

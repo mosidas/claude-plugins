@@ -25,7 +25,7 @@ import helpers
 HOOKS = helpers.PLUGIN_ROOT / "hooks"
 
 sys.path.insert(0, str(HOOKS))
-sys.path.insert(0, str(helpers.PLUGIN_ROOT / "skills" / "write-doc" / "scripts"))
+sys.path.insert(0, str(helpers.PLUGIN_ROOT / "skills" / "write" / "scripts"))
 
 import inspect_lib as lib  # noqa: E402
 import lint  # noqa: E402
@@ -58,7 +58,7 @@ print(json.dumps(output))
 # 本物の lint の main() を検出器だけ差し替えて動かすスタブ(見出しの数え方と分担の通知は本物)。
 REAL_MAIN_LINT = f'''
 import sys
-sys.path.insert(0, {str(helpers.PLUGIN_ROOT / "skills" / "write-doc" / "scripts")!r})
+sys.path.insert(0, {str(helpers.PLUGIN_ROOT / "skills" / "write" / "scripts")!r})
 import lint
 lint.run_lint = lambda text, genre=None, experimental=False: ([], {{"total_findings": 0, "by_category": {{}}}})
 sys.exit(lint.main())
@@ -409,6 +409,9 @@ class HookProcessTestCase(helpers.TempDirTestCase):
         stub.write_text(STUB_LINT, encoding="utf-8")
         self.plugin = self.tmp / "plugin"
         self.plugin.mkdir()
+        rules = self.plugin / Path(lib.RULES_REL)
+        rules.parent.mkdir(parents=True)
+        rules.write_bytes((helpers.PLUGIN_ROOT / lib.RULES_REL).read_bytes())
         catalog = self.plugin / Path(lib.PHRASE_CATALOG_REL)
         catalog.parent.mkdir(parents=True, exist_ok=True)
         catalog.write_text(
@@ -589,6 +592,21 @@ class InspectWriteTest(HookProcessTestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout, "")
 
+    def test_規則の一覧が読めない環境では書き込みも完了も止めずに素通しになる(self) -> None:
+        path = self.write_doc("doc.md", "NGWORD")
+        self.assertIn("forbidden_phrase", self.write_reason(path), "一覧があるうちは警告を返し、検査したファイルを記録する")
+        (self.plugin / Path(lib.RULES_REL)).unlink()
+        proc = self.run_hook(INSPECT_WRITE, self.write_payload(path))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout, "", "重大カテゴリの検出があっても警告を返さない")
+        stop = self.run_hook(INSPECT_STOP, self.stop_payload())
+        self.assertEqual(stop.returncode, 0, stop.stderr)
+        self.assertEqual(stop.stdout, "", "完了を差し戻さない")
+
+    def test_警告に規則の一覧の絶対パスが入る(self) -> None:
+        path = self.write_doc("doc.md", "NGWORD")
+        self.assertIn(f"規則は {self.plugin / lib.RULES_REL} にある", self.write_reason(path))
+
     def test_壊れた入力では何もしない(self) -> None:
         proc = self.run_hook(INSPECT_WRITE, "not json")
         self.assertEqual(proc.returncode, 0)
@@ -608,7 +626,7 @@ class InspectWriteTest(HookProcessTestCase):
         path = self.write_body("doc.md", headings(11))
         decision = self.decision(self.run_hook(INSPECT_WRITE, self.write_payload(path)))
         self.assertIn("別のエージェント", decision["reason"])
-        self.assertIn("inspection.md 4.・5.", decision["reason"])
+        self.assertIn("規則 913・920", decision["reason"])
         self.assertNotIn("丸ごと書き直す", decision["reason"])
 
     def test_太字だけの見出しが10を超える文書でも分担の通知を返す(self) -> None:
