@@ -1,7 +1,7 @@
 {
   "name": "respond",
-  "description": "会話の応答の形を定める規範(respond)と、セッション開始時の respond の注入・本人への質問をまとめた AskUserQuestion の拒否・応答の「次:」の行の記号の案の検出・応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定の検出の hooks。",
-  "version": "1.0.0",
+  "description": "会話の応答の形を定める規範(respond)と、セッション開始時の respond の注入・応答の「次:」の行の記号の案の検出・応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定の検出の hooks。",
+  "version": "1.1.0",
   "license": "MIT",
   "author": {
     "name": "mosidas"
