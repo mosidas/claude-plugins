@@ -28,10 +28,12 @@ def entry_section() -> str:
 
 
 class 種類ごとのplaybook(unittest.TestCase):
-    def test_11種類のplaybookがある(self) -> None:
+    def test_14種類のplaybookがある(self) -> None:
         self.assertEqual(
             playbooks(),
-            sorted(["readme", "procedure", "spec", "minutes", "report", "article", "proposal", "slide", "page", "message", "diagram"]),
+            sorted(
+                ["readme", "procedure", "spec", "minutes", "report", "article", "proposal", "adr", "design-doc", "slide", "page", "message", "pr-body", "diagram"]
+            ),
         )
 
     def test_持ち主の1行と番号付きの手順と返答の行を持つ(self) -> None:
