@@ -174,6 +174,21 @@ class GuardReaderContextTest(unittest.TestCase):
             with self.subTest(message=message):
                 self.assertDetected(message, NEGATION, word)
 
+    def test_敬体の否定の断定を常体と同じく検出する(self) -> None:
+        for message, word in (
+            ("並行の走査は結果に影響はありません。", "並行の走査は結果に影響はありません"),
+            ("移行の後も問題ありませんでした。", "移行の後も問題ありませんでした"),
+            ("速度の差は出ませんでした。", "速度の差は出ませんでした"),
+            ("並行の走査は結果に影響しませんでした。", "並行の走査は結果に影響しませんでした"),
+            ("運用に支障はありません", "運用に支障はありません"),
+            ("運用に支障がありません。", "運用に支障がありません"),
+            ("速度の差が出ない。", "速度の差が出ない"),
+            ("結果に影響ない。", "結果に影響ない"),
+            ("移行の後も問題ありませんでした。次に README を読みましょう。", "移行の後も問題ありませんでした"),
+        ):
+            with self.subTest(message=message):
+                self.assertDetected(message, NEGATION, word)
+
     def test_型ごとに当たった語を書く(self) -> None:
         context = self.context_of(
             self.run_message("1 と 2 は直した。\nPR #143 をマージした。\n並行の走査は結果に影響しなかった。"), "3 型"
@@ -253,6 +268,21 @@ class GuardReaderContextTest(unittest.TestCase):
             "「影響しなかった。」と書いた。",
             "表は影響しなかった。3 件を確かめた。",
             "影響しなかった。根拠は表である。",
+        ):
+            with self.subTest(message=message):
+                self.assertPassed(message)
+
+    def test_敬体の問いと条件と範囲のある否定を検出しない(self) -> None:
+        for message in (
+            "問題ありませんか。",
+            "問題ありませんでしたか。",
+            "問題ありませんが、念のため表を直します。",
+            "問題ありませんでしたら、このまま進めます。",
+            "並行の走査は結果に影響しませんでした(`diff -r a b` が 0 件)。",
+            "移行の後も問題ありませんでした。テストは通りました。",
+            "影響はありませんでした。差分のファイルを読みました。",
+            "影響はありませんと推測します。",
+            "「問題ありません」と書きました。",
         ):
             with self.subTest(message=message):
                 self.assertPassed(message)
