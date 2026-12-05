@@ -3,6 +3,7 @@
 playbook は持ち主の 1 行・番号付きの手順・返答の行を持ち、入口の「種類と playbook」の節から引かれる。
 入口の表から漏れた playbook はどこからも読まれず、表にあって実在しない playbook は種類を決めた後に開けない。
 薄いスキルは説明文で起動させるためだけにあり、中身を持つと入口の playbook と食い違う。
+薄いスキルは入口を読ませてから playbook へ送る。ただし write-pr-body はコミットのたびに起動するため、入口を読ませず playbook だけを指す。
 Python 3 標準ライブラリのみを使用する。
 """
 
@@ -15,7 +16,14 @@ import helpers
 
 WRITE = helpers.PLUGIN_ROOT / "skills" / "write"
 PLAYBOOKS = WRITE / "playbooks"
-THIN = {"write-slide": "slide", "write-message": "message", "write-page": "page", "draw-diagram": "diagram"}
+# 薄いスキル → (送り先の playbook, 入口の SKILL.md を経由するか)
+THIN = {
+    "write-slide": ("slide", True),
+    "write-message": ("message", True),
+    "write-page": ("page", True),
+    "draw-diagram": ("diagram", True),
+    "write-pr-body": ("pr-body", False),
+}
 
 
 def playbooks() -> list[str]:
@@ -55,14 +63,17 @@ class 種類ごとのplaybook(unittest.TestCase):
 
 class 薄いスキル(unittest.TestCase):
     def test_説明文で起動し入口のplaybookへ送るだけ(self) -> None:
-        for skill, playbook in THIN.items():
+        for skill, (playbook, via_entry) in THIN.items():
             with self.subTest(skill=skill):
                 directory = helpers.PLUGIN_ROOT / "skills" / skill
                 self.assertEqual(sorted(p.name for p in directory.iterdir()), ["SKILL.md"], "中身は入口へ移す")
                 text = (directory / "SKILL.md").read_text(encoding="utf-8")
                 self.assertNotIn("disable-model-invocation", text)
                 self.assertIn(f"`../write/playbooks/{playbook}.md`", text)
-                self.assertIn("`../write/SKILL.md`", text)
+                if via_entry:
+                    self.assertIn("`../write/SKILL.md`", text)
+                else:
+                    self.assertNotIn("`../write/SKILL.md`", text, "入口を読ませず playbook だけを指す")
                 self.assertLessEqual(len(text.splitlines()), 12, "説明文と送り先だけを持つ")
 
 
