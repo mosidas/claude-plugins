@@ -53,6 +53,7 @@ from textcore import (
     _LIST_ITEM_RE,
     _TABLE_DELIMITER_RE,
     _TABLE_ROW_RE,
+    _heading_level_and_text,
     get_tokenizer,
     iter_lines_with_no,
     iter_paragraphs_with_lines,
@@ -2057,6 +2058,39 @@ def detect_missing_blank_line(raw_text: str) -> list[Finding]:
     return findings
 
 
+# GFM の ATX の見出し(行頭の空白は 3 つまで)。textcore の _HEADING_RE は行頭の空白を
+# 何字でも許し、4 スペース・タブで始まるインデントコードの `# コメント` も拾う。
+_ATX_HEADING_RE = re.compile(r"^ {0,3}#{1,6}(\s|$)")
+
+
+def detect_heading_comma(raw_text: str) -> list[Finding]:
+    """`#` の見出し(H1〜H6)の読点「、」を検出する(規則 507)。見出し 1 行に 1 件。
+    コードブロック・フロントマター・インラインコードと「」『』の中の読点は数えない。
+    setext の見出しと太字だけの行は見ない。
+    """
+    raw = raw_text.split("\n")
+    kept = mask_markdown_structure(raw_text, keep_structure_text=True).split("\n")
+    findings: list[Finding] = []
+    for i, line in enumerate(kept):
+        if not _ATX_HEADING_RE.match(line):
+            continue
+        if "、" not in _QUOTED_RE.sub("", _heading_level_and_text(line)[1]):
+            continue
+        findings.append(
+            Finding(
+                line=i + 1,
+                category="heading_comma",
+                excerpt=_heading_level_and_text(raw[i])[1][:40],
+                severity="warn",
+                detail=(
+                    "見出しに読点がある(規則 507)。"
+                    "読点を外して語を「と」か中点でつなぐか、見出しを短くする"
+                ),
+            )
+        )
+    return findings
+
+
 # ---------------------------------------------------------------------------
 # メイン処理
 # ---------------------------------------------------------------------------
@@ -2116,6 +2150,7 @@ def run_lint(
     findings: list[Finding] = []
     findings += structural_findings
     findings += detect_missing_blank_line(raw_text)
+    findings += detect_heading_comma(raw_text)
     # --- 表層（正規表現）ベースの検出器 ---
     findings += detect_forbidden_phrases(lex_lines, raw_lines_by_no)
     findings += detect_translationese(lex_lines, raw_lines_by_no)
@@ -2196,15 +2231,12 @@ SEVERITY_LABEL = {"info": "情報", "warn": "警告", "critical": "重大"}
 # 見出しがこの数を超える文書は、1 つのエージェントが全観点を一度に見ると観点が漏れる
 # (references/rules.md の規則 913)。lint の出力の先頭で、観点別・章別の分担を促す。
 REVIEW_DELEGATION_HEADING_THRESHOLD = 10
-_GFM_HEADING_RE = re.compile(r"^ {0,3}#")
 
 
 def count_headings(raw_text: str) -> int:
     """コードブロック・フロントマターを除いた `#` の見出しと太字だけの行を数える。"""
     masked = mask_markdown_structure(raw_text, keep_structure_text=True)
-    # _HEADING_RE は行頭の空白を許すため、4 スペース・タブで始まるインデントコードの
-    # `# コメント` も拾う。GFM の見出しは行頭の空白 3 つまでなので、それより深い行は除く。
-    return sum(1 for line in masked.split("\n") if (_HEADING_RE.match(line) and _GFM_HEADING_RE.match(line))
+    return sum(1 for line in masked.split("\n") if _ATX_HEADING_RE.match(line)
                or BOLD_ONLY_LINE_RE.match(line.rstrip()))
 
 

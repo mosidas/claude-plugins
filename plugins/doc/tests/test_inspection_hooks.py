@@ -205,6 +205,11 @@ class ConfigTest(LibTestCase):
         categories = [rule["category"] for rule in config["blocking"]]
         self.assertNotIn("missing_blank_line", categories)
 
+    def test_見出しの読点は完了をブロックしない(self) -> None:
+        findings = [f.to_dict() for f in lint.detect_heading_comma("## 設定、検査\n")]
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(lib.blocking_findings(findings, lib.load_config(HOOKS, None)), [])
+
 
 class LintCommandTest(LibTestCase):
     def test_プラグイン同梱の_lint_py_を_uv_run_で叩く(self) -> None:
