@@ -11,7 +11,7 @@
 
 設計原則「検出は機械、判断はAI」に基づき、有用な専門用語かどうか、初出で説明済みかどうか
 の判断は行わない（has_gloss_hint はあくまでヒント）。用語を初出で説明する規範
-（references/sentence.md の「視点と語り」）の確認材料として使う。
+（references/rules.md の規則 105 の初出の説明）の確認材料として使う。
 
 使い方:
     uv run scripts/terms.py <file.md> [--json]

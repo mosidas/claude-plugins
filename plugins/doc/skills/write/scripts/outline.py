@@ -10,7 +10,7 @@
 出典: coji/natural-japanese (MIT, https://github.com/coji/natural-japanese) から移植。
 
 設計原則「検出は機械、判断はAI」に基づき、良し悪しの判断はせず、決定的な抽出のみを
-行う。構造レビュー（スケルトン通読。references/inspection.md 参照）への入力として使う。
+行う。構造レビュー（スケルトン通読。references/rules.md の規則 711 参照）への入力として使う。
 
 スケルトンに加えて「見出し統計」も出力する（本数・レベル分布、見出し長の平均・
 変動係数、体言止め率、見出し間のPOSパターン一致率、テンプレ見出し語彙ヒット、

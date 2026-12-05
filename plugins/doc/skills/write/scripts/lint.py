@@ -10,7 +10,7 @@
 出典: coji/natural-japanese (MIT, https://github.com/coji/natural-japanese) から移植。
     コメント中の HANDOFF.md・corpus/ 等は原リポジトリ内の較正資料を指す
     (校正の経緯の記録として残している。本スキルには含まれない)。
-    検査の手順・カテゴリごとの対応方針は references/inspection.md を参照。
+    検査の手順は references/checks.md、検出への対応は references/rules.md の規則 901〜931 を参照。
 
 設計思想:
     「AI は自分自身の AI 臭さを認識できない」→ 機械的・決定的に検出して
@@ -816,7 +816,7 @@ def detect_self_scope_note(
                     severity="warn",
                     detail=(
                         f"文書自身を指す語と、省いたこと、または記録した範囲を限ることを述べる過去形の述語の組: 「{m.group()}」。"
-                        "読み手に向けた中身でなければ文を削る。判断できなければ残す(paragraph.md 3.)"
+                        "読み手に向けた中身でなければ文を削る。判断できなければ残す(規則 703)"
                     ),
                 )
             )
@@ -847,7 +847,7 @@ def detect_thin_evaluation(
                     detail=(
                         f"中身の薄い評価の文: 「{noun}」の評価を述語で言い直している。"
                         "同じ文書に評価の中身(数値・寸法)があればその事実に寄せ、"
-                        "無ければ中身を足さずに残して書き手に確かめる(sentence.md 3.)"
+                        "無ければ中身を足さずに残して書き手に確かめる(規則 124)"
                     ),
                 )
             )
@@ -1598,7 +1598,7 @@ def detect_low_specificity(
     これは文体（言い回し）の問題ではなく、段落を支える固有名詞・数値・一次情報
     そのものが足りていない「素材不足」のサインであるため、detail では
     書き直しではなく情報収集を検討するよう促す
-    （references/paragraph.md の「接地」の基準を参照）。
+    （references/rules.md の規則 612 の「接地」の基準を参照）。
     """
     tokenizer = get_tokenizer()
     from sudachipy import SplitMode
@@ -1679,7 +1679,7 @@ def detect_low_specificity(
                         f"抽象名詞率={abstract_noun_ratio:.3f}, 例示マーカー={'あり' if has_example_marker else 'なし'}。"
                         "固有名詞・数値・実例が乏しく一般論に留まっている疑い。"
                         "素材不足のサインであり、文体の修正でなく情報収集を検討する"
-                        "（references/paragraph.md の「接地」を参照）"
+                        "（references/rules.md の規則 612 の「接地」を参照）"
                     ),
                 )
             )
@@ -1697,7 +1697,7 @@ def detect_low_specificity(
 # deep-analysis.md でも essay同ジャンルで人間100% vs AI 92〜100%とほぼ差がない
 # 「全発火・弁別力なし」と判定された。閾値調整では救えないノイズだったため、
 # 検出器そのものと専用ヘルパー（旧 build_line_to_paragraph_map）を削除している。
-# 経緯は references/sentence.md の翻訳調(連体修飾の入れ子)の節にも記載。
+# 経緯は references/rules.md の規則 409(連体修飾の入れ子)にも記載。
 
 # ---------------------------------------------------------------------------
 # 英語統語の検出（挑戦枠）
@@ -2196,7 +2196,7 @@ SEVERITY_LABEL = {"info": "情報", "warn": "警告", "critical": "重大"}
 
 
 # 見出しがこの数を超える文書は、1 つのエージェントが全観点を一度に見ると観点が漏れる
-# (references/inspection.md 4.)。lint の出力の先頭で、観点別・章別の分担を促す。
+# (references/rules.md の規則 913)。lint の出力の先頭で、観点別・章別の分担を促す。
 REVIEW_DELEGATION_HEADING_THRESHOLD = 10
 _GFM_HEADING_RE = re.compile(r"^ {0,3}#")
 
@@ -2216,7 +2216,7 @@ def review_delegation_notice(heading_count: int) -> str | None:
         return None
     return (
         f"見出しが {heading_count} 個(10 超)の文書である。推敲は観点別または章別に"
-        "別のエージェントへ分担する(references/inspection.md 4.・5.)。"
+        "別のエージェントへ分担する(references/rules.md の規則 913・920)。"
     )
 
 
@@ -2299,14 +2299,14 @@ def split_units(raw_text: str) -> list[dict]:
 
 
 def print_paragraph_sheet(raw_text: str) -> None:
-    """段落ごとの確認(references/inspection.md 4.)の一覧を出す。判断はしない。
+    """段落ごとの確認(references/rules.md の規則 909)の一覧を出す。判断はしない。
 
     文書を通して読むだけだと、モデルは段落ごとの確認を飛ばす。別のコマンドにすると
     実行を省かれるので、毎回実行される lint の出力に含める(natural-japanese 1038d53)。
     """
     units = split_units(raw_text)
-    print(f"=== 段落ごとの確認(全 {len(units)} 段落。既存の文書を直すときは必須。references/inspection.md 4.) ===")
-    print("1段落ずつ、動詞と名詞をすべて見て、references/sentence.md 3.「読み手が何のことか取れない言い回し」の型に当たるものを")
+    print(f"=== 段落ごとの確認(全 {len(units)} 段落。既存の文書を直すときは必須。references/rules.md の規則 909) ===")
+    print("1段落ずつ、動詞と名詞をすべて見て、references/rules.md の規則 116「読み手が何のことか取れない言い回し」の型に当たるものを")
     print("「番号: 言い回し → 指しているもの(元の文書やコードにある事実・名前)」の形で書き出す。")
     print("当たらない段落は「番号: なし」と書く。最後の段落まで書き出してから直す。途中で省かない。")
     print()

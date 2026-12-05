@@ -6,7 +6,7 @@
 `skills/write/scripts/lint.py` であり、本ライブラリは検出器を持たない。
 
 hook 自身は Python 3 標準ライブラリのみで動作する。lint.py の実行だけは uv に委ねる
-(sudachipy 依存のため)。uv・lint.py・設定のいずれかが欠けている場合は検査を諦めて
+(sudachipy 依存のため)。uv・lint.py・規則の一覧・設定のいずれかが欠けている場合は検査を諦めて
 許可側に倒す(hook 自身の不具合や環境差で書き込み・完了を止めない)。
 """
 
@@ -35,6 +35,9 @@ SEVERITY_ORDER = {"info": 0, "warn": 1, "critical": 2}
 LINT_REL = "skills/write/scripts/lint.py"
 # NG/OK カタログ(語ごとの言い換え例)。正本は write のスクリプトと同じ場所にある。
 PHRASE_CATALOG_REL = "skills/write/scripts/forbidden_phrases.json"
+# 規則の一覧。指針(rewrite_guides.json)の「規則 <番号>」はこの一覧の番号を指す。
+# 読めなければ警告の番号をたどれないので、検査を諦める。
+RULES_REL = "skills/write/references/rules.md"
 # プラグインルート(hooks/ の親)。Claude Code が渡す環境変数があればそれを優先する。
 PLUGIN_ROOT_ENV = "CLAUDE_PLUGIN_ROOT"
 DEFAULT_PLUGIN_ROOT = Path(__file__).resolve().parent.parent
@@ -191,6 +194,12 @@ def lint_command() -> list[str] | None:
     return ["uv", "run", str(lint_py)]
 
 
+def rules_path() -> Path | None:
+    """規則の一覧のパス。ファイルが無ければ None。"""
+    path = plugin_root() / RULES_REL
+    return path if path.is_file() else None
+
+
 class LintResult(NamedTuple):
     findings: list[dict]
     notice: str | None
@@ -203,9 +212,10 @@ def run_lint(path: Path, genre: str | None, config: dict) -> LintResult | None:
     子には PYTHONIOENCODING=utf-8 を渡して UTF-8 の出力を求め、UTF-8 として読む。hook の環境の
     符号化(ASCII など)を受け継ぐと、子が日本語を含む JSON を書けずに失敗するためである。
     UTF-8 として読めない出力は検査を諦める側に倒す。標準エラーは読まずに捨てる。
+    規則の一覧が読めないときも、警告の番号をたどれないので検査を諦める。
     """
     cmd = lint_command()
-    if cmd is None:
+    if cmd is None or rules_path() is None:
         return None
     args = list(cmd) + [str(path), "--json"]
     if genre in GENRES:
@@ -376,7 +386,7 @@ def format_warning(
         "",
         "機械検出は表層しか見ない。書き直しの際は該当段落を読み直し、検出に出ない不自然さ"
         "(文脈のねじれ・冗長・常体と敬体の混在・意味の薄い強調)も自分で判定して直すこと。"
-        "規範は write-doc スキルの references/(sentence.md 3. の動詞、sentence.md 5. の翻訳調ほか)にある。",
+        f"規則は {rules_path() or RULES_REL} にある(指針の括弧の「規則 <番号>」はこの一覧の番号)。",
     ]
     if blocking:
         lines.append(
@@ -408,6 +418,7 @@ def format_stop_reason(
     if guide_lines:
         lines += ["", "書き直しの指針(カテゴリ別):"]
         lines += guide_lines
+    lines += ["", f"規則は {rules_path() or RULES_REL} にある(指針の括弧の「規則 <番号>」はこの一覧の番号)。"]
     return "\n".join(lines)
 
 
