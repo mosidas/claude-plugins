@@ -14,7 +14,7 @@
     },
     {
       "name": "doc",
-      "description": "文書のスキル集(日本語の文書の入口 write と原則の葉、スライド構成 write-slide、短いメッセージを敬語で書く規範 write-message、作図の規範 draw-diagram、HTML の説明資料の規範 write-page)と検査・.md の書き換えの拒否の hooks。",
+      "description": "文書のスキル集(日本語の文書の入口 write と種類ごとの playbook・原則の葉、入口の playbook へ送る薄いスキル write-slide・write-message・write-page・draw-diagram)と検査・.md の書き換えの拒否の hooks。",
       "source": "./plugins/doc",
       "category": "productivity"
     },
