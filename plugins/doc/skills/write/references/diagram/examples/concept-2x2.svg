@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 680" width="1000" height="680" role="img" aria-label="知識とその穴は、知っているかと、それを自覚しているかで、意識している知識・意識している穴・眠っている知識・見えていない穴の 4 つに分かれる">
+  <style>
+    :root { --fg: #1f2328; --bg: #ffffff; --accent: #0969da; --muted: #6e7781; --panel: #f6f8fa; --hot-bg: #ddf4ff; --old-bg: #e7ebef; --danger: #cf222e; --danger-bg: #ffebe9;
+            --actor-1-bg: #caf7ca; --actor-2-bg: #f1e5ff; --actor-3-bg: #ffe7d1; --actor-4-bg: #c7f5ef; --actor-5-bg: #ffe5f1; --callout: #9a6700; --callout-bg: #ffec9e; }
+    @media (prefers-color-scheme: dark) {
+      :root { --fg: #e6edf3; --bg: #0d1117; --accent: #58a6ff; --muted: #8b949e; --panel: #161b22; --hot-bg: #0f2a4d; --old-bg: #2a2f36; --danger: #f85149; --danger-bg: #3c1618;
+              --actor-1-bg: #1b3724; --actor-2-bg: #442f6e; --actor-3-bg: #452814; --actor-4-bg: #0e353b; --actor-5-bg: #5c2648; --callout: #d29922; --callout-bg: #3f2e10; }
+    }
+    svg { background: var(--bg); }
+    text { font-family: system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; font-size: 14px; fill: var(--fg); }
+    .heading { font-size: 16px; font-weight: 700; }
+    .title { font-size: 14px; font-weight: 700; }
+    .name { font-size: 16px; font-weight: 700; }
+    .label { font-size: 13px; fill: var(--muted); }
+    .panel { fill: var(--panel); stroke: var(--old-bg); stroke-width: 1.5; }
+    .box { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
+    .head { fill: var(--old-bg); }
+    .icon { fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-dot { fill: var(--panel); stroke: var(--fg); stroke-width: 1.5; }
+  </style>
+
+  <!-- 題の帯: 図の主張 -->
+  <rect class="head" x="20" y="20" width="960" height="52" rx="6"/>
+  <text class="heading" x="40" y="52">知っているかと自覚しているかで、知識とその穴は 4 つに分かれる</text>
+
+  <!-- 軸の名前と両端の見出しの帯 -->
+  <text class="title" x="590" y="108" text-anchor="middle">知っているか</text>
+  <text class="title" x="120" y="145" text-anchor="middle">自覚しているか</text>
+  <rect class="head" x="220" y="120" width="360" height="40" rx="6"/><text x="400" y="145" text-anchor="middle">知っている</text>
+  <rect class="head" x="600" y="120" width="360" height="40" rx="6"/><text x="780" y="145" text-anchor="middle">知らない</text>
+  <rect class="head" x="40" y="180" width="160" height="200" rx="6"/><text x="120" y="285" text-anchor="middle">自覚している</text>
+  <rect class="head" x="40" y="400" width="160" height="200" rx="6"/><text x="120" y="505" text-anchor="middle">自覚していない</text>
+
+  <!-- 象限: 概念の名前と定義 -->
+  <rect class="box" data-id="q_kk" x="220" y="180" width="360" height="200" rx="8"/>
+  <text class="name" x="400" y="224" text-anchor="middle">意識している知識</text>
+  <text x="400" y="256" text-anchor="middle">知っていて、知っていると分かっている</text>
+  <rect class="box" data-id="q_uk" x="600" y="180" width="360" height="200" rx="8"/>
+  <text class="name" x="780" y="224" text-anchor="middle">意識している穴</text>
+  <text x="780" y="256" text-anchor="middle">知らないと分かっている</text>
+  <rect class="box" data-id="q_ku" x="220" y="400" width="360" height="200" rx="8"/>
+  <text class="name" x="400" y="444" text-anchor="middle">眠っている知識</text>
+  <text x="400" y="476" text-anchor="middle">知っているのに、知っていると気づいていない</text>
+  <rect class="box" data-id="q_uu" x="600" y="400" width="360" height="200" rx="8"/>
+  <text class="name" x="780" y="444" text-anchor="middle">見えていない穴</text>
+  <text x="780" y="476" text-anchor="middle">知らないことにも気づいていない</text>
+
+  <!-- 身近な例の帯と例の中の小さな図形 -->
+  <rect class="panel" x="240" y="288" width="320" height="72" rx="6"/>
+  <path class="icon" d="M260,338 H278 Q286,338 286,330 V318 Q286,310 294,310 H300"/>
+  <circle class="icon-dot" cx="260" cy="338" r="4"/><circle class="icon-dot" cx="300" cy="310" r="4"/>
+  <text x="320" y="329">家から最寄り駅までの道</text>
+
+  <rect class="panel" x="620" y="288" width="320" height="72" rx="6"/>
+  <rect class="icon" x="642" y="309" width="36" height="28" rx="2"/>
+  <path class="icon" d="M660,309 V337 M647,317 H655 M647,325 H655 M665,317 H673 M665,325 H673"/>
+  <text x="700" y="329">まだ習っていない外国語の文法</text>
+
+  <rect class="panel" x="240" y="508" width="320" height="72" rx="6"/>
+  <circle class="icon" cx="266" cy="552" r="10"/><circle class="icon" cx="296" cy="552" r="10"/>
+  <path class="icon" d="M266,552 L276,536 L290,536 L296,552 M276,536 L283,552 L290,536 M273,531 H280"/>
+  <text x="320" y="549">自転車でバランスを取るこつ</text>
+
+  <rect class="panel" x="620" y="508" width="320" height="72" rx="6"/>
+  <rect class="icon" x="642" y="536" width="36" height="24" rx="3"/>
+  <path class="icon" d="M652,536 V529 H668 V536 M642,546 H678"/>
+  <text x="700" y="549">あると知らない便利な機能</text>
+
+  <!-- 凡例 -->
+  <rect class="panel" x="220" y="640" width="40" height="20" rx="4"/>
+  <text class="label" x="272" y="655">身近な例</text>
+</svg>

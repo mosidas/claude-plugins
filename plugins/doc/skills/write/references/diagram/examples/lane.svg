@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 800" width="1360" height="800" role="img" aria-label="社内システムのアカウントは、申請者が申請し、上長が承認し、情報システム部門が権限を設定してからアカウント管理システムが自動で作成して通知し、申請者が利用を始める。上長が承認しないときは申請者へ差し戻す">
+  <style>
+    :root { --fg: #1f2328; --bg: #ffffff; --accent: #0969da; --muted: #6e7781; --panel: #f6f8fa; --hot-bg: #ddf4ff; --old-bg: #e7ebef; --danger: #cf222e; --danger-bg: #ffebe9;
+            --actor-1-bg: #caf7ca; --actor-2-bg: #f1e5ff; --actor-3-bg: #ffe7d1; --actor-4-bg: #c7f5ef; --actor-5-bg: #ffe5f1; --callout: #9a6700; --callout-bg: #ffec9e; }
+    @media (prefers-color-scheme: dark) {
+      :root { --fg: #e6edf3; --bg: #0d1117; --accent: #58a6ff; --muted: #8b949e; --panel: #161b22; --hot-bg: #0f2a4d; --old-bg: #2a2f36; --danger: #f85149; --danger-bg: #3c1618;
+              --actor-1-bg: #1b3724; --actor-2-bg: #442f6e; --actor-3-bg: #452814; --actor-4-bg: #0e353b; --actor-5-bg: #5c2648; --callout: #d29922; --callout-bg: #3f2e10; }
+    }
+    svg { background: var(--bg); }
+    text { font-family: system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; font-size: 12px; fill: var(--fg); }
+    .title { font-size: 12px; font-weight: 600; }
+    .label { font-size: 11px; fill: var(--muted); }
+    .lane { fill: var(--panel); }
+    .head { fill: var(--old-bg); }
+    .divider { stroke: var(--muted); stroke-width: 1; fill: none; }
+    .box { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
+    .edge { stroke: var(--fg); stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .actor-1 { fill: var(--actor-1-bg); }
+    .actor-2 { fill: var(--actor-2-bg); }
+    .actor-3 { fill: var(--actor-3-bg); }
+    .actor-4 { fill: var(--actor-4-bg); }
+    .ghost { fill: var(--bg); stroke: var(--muted); stroke-dasharray: 6 4; }
+    .return { stroke: var(--danger); }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+
+  <!-- レーンの交互の帯(申請者・情報システム部門) -->
+  <rect class="lane" x="120" y="60" width="1220" height="140"/>
+  <rect class="lane" x="120" y="340" width="1220" height="140"/>
+
+  <!-- レーンの名前の欄 -->
+  <rect class="head" x="20" y="60" width="100" height="140"/>
+  <rect class="head" x="20" y="200" width="100" height="140"/>
+  <rect class="head" x="20" y="340" width="100" height="140"/>
+  <rect class="head" x="20" y="480" width="100" height="240"/>
+  <text class="title" x="30" y="134">申請者</text>
+  <text class="title" x="30" y="274">上長</text>
+  <text class="title" x="30" y="405">情報システム</text>
+  <text class="title" x="30" y="423">部門</text>
+  <text class="title" x="30" y="585">アカウント</text>
+  <text class="title" x="30" y="603">管理システム</text>
+  <text x="30" y="621">(自動の処理)</text>
+
+  <!-- 段階の見出しの帯 -->
+  <rect class="head" x="20" y="20" width="1320" height="40"/>
+  <text class="title" x="210" y="45" text-anchor="middle">申請</text>
+  <text class="title" x="470" y="45" text-anchor="middle">承認</text>
+  <text class="title" x="820" y="45" text-anchor="middle">発行</text>
+  <text class="title" x="1170" y="45" text-anchor="middle">利用開始</text>
+
+  <!-- レーンと段階の区切り線 -->
+  <rect class="divider" x="20" y="20" width="1320" height="700"/>
+  <line class="divider" x1="20" y1="60" x2="1340" y2="60"/>
+  <line class="divider" x1="20" y1="200" x2="1340" y2="200"/>
+  <line class="divider" x1="20" y1="340" x2="1340" y2="340"/>
+  <line class="divider" x1="20" y1="480" x2="1340" y2="480"/>
+  <line class="divider" x1="120" y1="20" x2="120" y2="720"/>
+  <line class="divider" x1="300" y1="20" x2="300" y2="720"/>
+  <line class="divider" x1="640" y1="20" x2="640" y2="720"/>
+  <line class="divider" x1="1000" y1="20" x2="1000" y2="720"/>
+
+  <!-- 辺の線 -->
+  <path class="edge" data-edge="n1->n2" d="M210,160 L210,518"/>
+  <path class="edge" data-edge="n2->req" d="M210,580 L210,618"/>
+  <path class="edge" data-edge="n2->n3" d="M280,550 L382,550 Q390,550 390,542 L390,302"/>
+  <path class="edge" data-edge="n3->ok" d="M460,270 L498,270"/>
+  <path class="edge return" data-edge="ok->n1" d="M550,240 L550,138 Q550,130 542,130 L282,130"/>
+  <path class="edge" data-edge="ok->n4" d="M550,300 L550,518"/>
+  <path class="edge" data-edge="n4->req" d="M550,580 L550,652 Q550,660 542,660 L282,660"/>
+  <path class="edge" data-edge="n4->n5" d="M620,550 L722,550 Q730,550 730,542 L730,442"/>
+  <path class="edge" data-edge="n5->n6" d="M800,410 L838,410"/>
+  <path class="edge" data-edge="n6->n7" d="M910,440 L910,518"/>
+  <path class="edge" data-edge="n7->acc" d="M910,580 L910,618"/>
+  <path class="edge" data-edge="n7->n8" d="M980,550 L1018,550"/>
+  <path class="edge" data-edge="n8->login" d="M1090,520 L1090,162"/>
+  <path class="edge" data-edge="login->n9" d="M1160,130 L1198,130"/>
+  <path class="edge" data-edge="n9->n10" d="M1260,160 L1260,518"/>
+  <path class="edge" data-edge="n10->acc" d="M1260,580 L1260,652 Q1260,660 1252,660 L982,660"/>
+
+  <!-- 箱とノード名 -->
+  <rect class="box actor-1" data-id="n1" x="140" y="100" width="140" height="60" rx="6"/><text x="210" y="134" text-anchor="middle"><tspan font-weight="700">1</tspan> 申請書を作成する</text>
+  <rect class="box ghost" data-id="login" x="1020" y="100" width="140" height="60" rx="6"/><text x="1090" y="126" text-anchor="middle">初回ログイン</text><text class="label" x="1090" y="144" text-anchor="middle">(共通の認証の仕組み)</text>
+  <rect class="box actor-1" data-id="n9" x="1200" y="100" width="120" height="60" rx="6"/><text x="1260" y="134" text-anchor="middle"><tspan font-weight="700">10</tspan> 利用を開始する</text>
+
+  <rect class="box actor-2" data-id="n3" x="320" y="240" width="140" height="60" rx="6"/><text x="390" y="274" text-anchor="middle"><tspan font-weight="700">3</tspan> 申請内容を確認する</text>
+  <polygon class="box actor-2" data-id="ok" points="500,270 550,240 600,270 550,300"/><text x="550" y="274" text-anchor="middle"><tspan font-weight="700">4</tspan> 承認する?</text>
+
+  <rect class="box actor-3" data-id="n5" x="660" y="380" width="140" height="60" rx="6"/><text x="730" y="414" text-anchor="middle"><tspan font-weight="700">6</tspan> 権限を確認する</text>
+  <rect class="box actor-3" data-id="n6" x="840" y="380" width="140" height="60" rx="6"/><text x="910" y="414" text-anchor="middle"><tspan font-weight="700">7</tspan> 権限を設定する</text>
+
+  <rect class="box actor-4" data-id="n2" x="140" y="520" width="140" height="60" rx="6"/><text x="210" y="554" text-anchor="middle"><tspan font-weight="700">2</tspan> 申請を登録する</text>
+  <rect class="box actor-4" data-id="n4" x="480" y="520" width="140" height="60" rx="6"/><text x="550" y="554" text-anchor="middle"><tspan font-weight="700">5</tspan> 承認を記録する</text>
+  <rect class="box actor-4" data-id="n7" x="840" y="520" width="140" height="60" rx="6"/><text x="910" y="554" text-anchor="middle"><tspan font-weight="700">8</tspan> アカウントを作る</text>
+  <rect class="box actor-4" data-id="n8" x="1020" y="520" width="140" height="60" rx="6"/><text x="1090" y="554" text-anchor="middle"><tspan font-weight="700">9</tspan> 発行を通知する</text>
+  <rect class="box actor-4" data-id="n10" x="1200" y="520" width="120" height="60" rx="6"/><text x="1260" y="554" text-anchor="middle"><tspan font-weight="700">11</tspan> 台帳に記録する</text>
+  <path class="box" data-id="req" d="M140,630 v40 a70,10 0 0 0 140,0 v-40 a70,10 0 0 0 -140,0 a70,10 0 0 0 140,0"/><text x="210" y="663" text-anchor="middle">申請の記録</text>
+  <path class="box" data-id="acc" d="M840,630 v40 a70,10 0 0 0 140,0 v-40 a70,10 0 0 0 -140,0 a70,10 0 0 0 140,0"/><text x="910" y="663" text-anchor="middle">アカウント台帳</text>
+
+  <!-- 辺のラベル(主体をまたぐ受け渡しと分岐だけ) -->
+  <text class="label" x="218" y="274">申請書</text>
+  <text class="label" x="335" y="542" text-anchor="middle">承認の依頼</text>
+  <text class="label" x="416" y="122" text-anchor="middle">いいえ: 差し戻しの理由</text>
+  <text class="label" x="542" y="374" text-anchor="end">はい: 承認済みの申請</text>
+  <text class="label" x="676" y="542" text-anchor="middle">作業の依頼</text>
+  <text class="label" x="918" y="470">権限の指定</text>
+  <text class="label" x="1098" y="274">ID と初期パスワード</text>
+  <text class="label" x="1252" y="414" text-anchor="end">利用開始の報告</text>
+
+  <!-- 凡例 -->
+  <rect class="box actor-1" x="20" y="764" width="24" height="16" rx="3"/><text x="52" y="777">申請者</text>
+  <rect class="box actor-2" x="128" y="764" width="24" height="16" rx="3"/><text x="160" y="777">上長</text>
+  <rect class="box actor-3" x="222" y="764" width="24" height="16" rx="3"/><text x="254" y="777">情報システム部門</text>
+  <rect class="box actor-4" x="394" y="764" width="24" height="16" rx="3"/><text x="426" y="777">アカウント管理システム(自動の処理)</text>
+  <path class="edge return" d="M670,772 L702,772"/><text x="710" y="777">上長が申請者へ差し戻す</text>
+</svg>
