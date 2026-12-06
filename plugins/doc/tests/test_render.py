@@ -9,6 +9,7 @@ screenshot を検査する。
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 import time
@@ -377,15 +378,26 @@ class CliTest(helpers.TempDirTestCase):
         self.assertAnyContains([proc.stderr], "斜めの線分")
         self.assertAnyContains([proc.stderr], "A->B")
 
-    def test_収録例のcache_readはexit_0になる(self) -> None:
+    def test_収録例はmmdとsvgの対でそろい全対がexit_0になる(self) -> None:
+        """図の playbook は雛形の .svg を Read させるため、規範が名指す雛形が欠けず、どの対も照合を通る。"""
         examples = helpers.PLUGIN_ROOT / "skills" / "write" / "references" / "diagram" / "examples"
-        proc = helpers.run_script(SCRIPT, examples / "cache-read.mmd", examples / "cache-read.svg")
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-
-    def test_収録例のflowはexit_0になる(self) -> None:
-        examples = helpers.PLUGIN_ROOT / "skills" / "write" / "references" / "diagram" / "examples"
-        proc = helpers.run_script(SCRIPT, examples / "flow.mmd", examples / "flow.svg")
-        self.assertEqual(proc.returncode, 0, proc.stderr)
+        mmds = {p.stem for p in examples.glob("*.mmd")}
+        svgs = {p.stem for p in examples.glob("*.svg")}
+        named = {
+            m.group(1)
+            for doc in (helpers.PLUGIN_ROOT / "skills").rglob("*.md")
+            for m in re.finditer(r"examples/([\w-]+)\.(?:mmd|svg)\b", doc.read_text(encoding="utf-8"))
+        }
+        with self.subTest("同名の .svg が無い .mmd"):
+            self.assertEqual(sorted(mmds - svgs), [])
+        with self.subTest("同名の .mmd が無い .svg"):
+            self.assertEqual(sorted(svgs - mmds), [])
+        with self.subTest("規範が名指すのに .mmd と .svg の対が無い雛形"):
+            self.assertEqual(sorted(named - (mmds & svgs)), [])
+        for stem in sorted(mmds & svgs):
+            with self.subTest(stem=stem):
+                proc = helpers.run_script(SCRIPT, examples / f"{stem}.mmd", examples / f"{stem}.svg")
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
 
 class ScreenshotTimeoutTest(helpers.TempDirTestCase):
