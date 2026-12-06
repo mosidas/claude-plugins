@@ -15,6 +15,7 @@ import sys
 import time
 import unittest
 import unittest.mock
+import xml.etree.ElementTree as ET
 
 import helpers
 
@@ -411,6 +412,39 @@ class CliTest(helpers.TempDirTestCase):
         for svg in sorted((DIAGRAM / "examples").glob("*.svg")):
             with self.subTest(svg=svg.name):
                 self.assertIn(expected, svg.read_text(encoding="utf-8"))
+
+    def test_収録例の部品のclassはsvg_mdの11に載りノードの補足の行はsubで書く(self) -> None:
+        """雛形から写した class の意味を svg.md 11. で引けるよう、雛形の class が 11. の導入の文か表の 1 列目に載り、ノードの名前の下の補足の行が `sub` である。"""
+        svg_md = (DIAGRAM / "svg.md").read_text(encoding="utf-8")
+        section = re.search(r"^## 11\. .*?(?=^## 12\. )", svg_md, re.M | re.S)
+        self.assertIsNotNone(section, "svg.md に 11. が無い")
+        intro = re.search(r"の class\(([^)]*)\)に加えて", section.group(0))
+        self.assertIsNotNone(intro, "svg.md 11. の導入の文に flow.svg の class の一覧が無い")
+        listed = set(re.findall(r"`([a-z][\w-]*)`", intro.group(1)))
+        for cell in re.findall(r"^\| ([^|]+?) \|", section.group(0), re.M):
+            names = re.findall(r"`([a-z][\w-]*)`", cell)
+            span = re.fullmatch(r"`([a-z-]+)(\d+)`〜`\1(\d+)`", cell)
+            if span:
+                names = [f"{span.group(1)}{i}" for i in range(int(span.group(2)), int(span.group(3)) + 1)]
+            listed |= set(names)
+        svg_text = "{http://www.w3.org/2000/svg}text"
+        for svg in sorted((DIAGRAM / "examples").glob("*.svg")):
+            root = ET.parse(svg).getroot()
+            used = {c for el in root.iter() for c in el.get("class", "").split()}
+            with self.subTest(svg=svg.name, check="svg.md 11. に無い class"):
+                self.assertEqual(sorted(used - listed), [])
+            # ノードの名前(class なし)か補足の行(sub)の直後に同じ x で並ぶ .label は、ノードの補足の行である。辺のラベルは x がずれる
+            misplaced = [
+                after.text
+                for parent in root.iter()
+                for before, after in zip(list(parent), list(parent)[1:])
+                if before.tag == after.tag == svg_text
+                and before.get("class", "sub") == "sub"
+                and after.get("class") == "label"
+                and before.get("x") == after.get("x")
+            ]
+            with self.subTest(svg=svg.name, check="ノードの補足の行の .label"):
+                self.assertEqual(misplaced, [])
 
 
 class ScreenshotTimeoutTest(helpers.TempDirTestCase):
