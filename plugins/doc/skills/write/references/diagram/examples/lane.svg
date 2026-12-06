@@ -80,19 +80,19 @@
   <!-- 箱とノード名 -->
   <rect class="box actor-1" data-id="n1" x="140" y="100" width="140" height="60" rx="6"/><text x="210" y="134" text-anchor="middle"><tspan font-weight="700">1</tspan> 申請書を作成する</text>
   <rect class="box ghost" data-id="login" x="1020" y="100" width="140" height="60" rx="6"/><text x="1090" y="126" text-anchor="middle">初回ログイン</text><text class="label" x="1090" y="144" text-anchor="middle">(共通の認証の仕組み)</text>
-  <rect class="box actor-1" data-id="n9" x="1200" y="100" width="120" height="60" rx="6"/><text x="1260" y="134" text-anchor="middle"><tspan font-weight="700">9</tspan> 利用を開始する</text>
+  <rect class="box actor-1" data-id="n9" x="1200" y="100" width="120" height="60" rx="6"/><text x="1260" y="134" text-anchor="middle"><tspan font-weight="700">10</tspan> 利用を開始する</text>
 
   <rect class="box actor-2" data-id="n3" x="320" y="240" width="140" height="60" rx="6"/><text x="390" y="274" text-anchor="middle"><tspan font-weight="700">3</tspan> 申請内容を確認する</text>
-  <polygon class="box actor-2" data-id="ok" points="500,270 550,240 600,270 550,300"/><text x="550" y="274" text-anchor="middle">承認する?</text>
+  <polygon class="box actor-2" data-id="ok" points="500,270 550,240 600,270 550,300"/><text x="550" y="274" text-anchor="middle"><tspan font-weight="700">4</tspan> 承認する?</text>
 
-  <rect class="box actor-3" data-id="n5" x="660" y="380" width="140" height="60" rx="6"/><text x="730" y="414" text-anchor="middle"><tspan font-weight="700">5</tspan> 権限を確認する</text>
-  <rect class="box actor-3" data-id="n6" x="840" y="380" width="140" height="60" rx="6"/><text x="910" y="414" text-anchor="middle"><tspan font-weight="700">6</tspan> 権限を設定する</text>
+  <rect class="box actor-3" data-id="n5" x="660" y="380" width="140" height="60" rx="6"/><text x="730" y="414" text-anchor="middle"><tspan font-weight="700">6</tspan> 権限を確認する</text>
+  <rect class="box actor-3" data-id="n6" x="840" y="380" width="140" height="60" rx="6"/><text x="910" y="414" text-anchor="middle"><tspan font-weight="700">7</tspan> 権限を設定する</text>
 
   <rect class="box actor-4" data-id="n2" x="140" y="520" width="140" height="60" rx="6"/><text x="210" y="554" text-anchor="middle"><tspan font-weight="700">2</tspan> 申請を登録する</text>
-  <rect class="box actor-4" data-id="n4" x="480" y="520" width="140" height="60" rx="6"/><text x="550" y="554" text-anchor="middle"><tspan font-weight="700">4</tspan> 承認を記録する</text>
-  <rect class="box actor-4" data-id="n7" x="840" y="520" width="140" height="60" rx="6"/><text x="910" y="554" text-anchor="middle"><tspan font-weight="700">7</tspan> アカウントを作る</text>
-  <rect class="box actor-4" data-id="n8" x="1020" y="520" width="140" height="60" rx="6"/><text x="1090" y="554" text-anchor="middle"><tspan font-weight="700">8</tspan> 発行を通知する</text>
-  <rect class="box actor-4" data-id="n10" x="1200" y="520" width="120" height="60" rx="6"/><text x="1260" y="554" text-anchor="middle"><tspan font-weight="700">10</tspan> 台帳に記録する</text>
+  <rect class="box actor-4" data-id="n4" x="480" y="520" width="140" height="60" rx="6"/><text x="550" y="554" text-anchor="middle"><tspan font-weight="700">5</tspan> 承認を記録する</text>
+  <rect class="box actor-4" data-id="n7" x="840" y="520" width="140" height="60" rx="6"/><text x="910" y="554" text-anchor="middle"><tspan font-weight="700">8</tspan> アカウントを作る</text>
+  <rect class="box actor-4" data-id="n8" x="1020" y="520" width="140" height="60" rx="6"/><text x="1090" y="554" text-anchor="middle"><tspan font-weight="700">9</tspan> 発行を通知する</text>
+  <rect class="box actor-4" data-id="n10" x="1200" y="520" width="120" height="60" rx="6"/><text x="1260" y="554" text-anchor="middle"><tspan font-weight="700">11</tspan> 台帳に記録する</text>
   <path class="box" data-id="req" d="M140,630 v40 a70,10 0 0 0 140,0 v-40 a70,10 0 0 0 -140,0 a70,10 0 0 0 140,0"/><text x="210" y="663" text-anchor="middle">申請の記録</text>
   <path class="box" data-id="acc" d="M840,630 v40 a70,10 0 0 0 140,0 v-40 a70,10 0 0 0 -140,0 a70,10 0 0 0 140,0"/><text x="910" y="663" text-anchor="middle">アカウント台帳</text>
 
