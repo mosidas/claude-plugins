@@ -18,7 +18,6 @@ WRITE = helpers.PLUGIN_ROOT / "skills" / "write"
 PLAYBOOKS = WRITE / "playbooks"
 # 薄いスキル → (送り先の playbook, 入口の SKILL.md を経由するか)
 THIN = {
-    "write-slide": ("slide", True),
     "write-message": ("message", True),
     "write-page": ("page", True),
     "draw-diagram": ("diagram", True),

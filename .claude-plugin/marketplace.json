@@ -14,7 +14,7 @@
     },
     {
       "name": "doc",
-      "description": "文書のスキル集(日本語の文書の入口 write と種類ごとの playbook・原則の葉、入口の playbook へ送る薄いスキル write-slide・write-message・write-page・draw-diagram・write-pr-body)と検査・.md の書き換えの拒否の hooks。",
+      "description": "文書のスキル集(日本語の文書の入口 write と種類ごとの playbook・原則の葉、入口の playbook へ送る薄いスキル write-message・write-page・draw-diagram・write-pr-body)と検査・.md の書き換えの拒否の hooks。",
       "source": "./plugins/doc",
       "category": "productivity"
     },
