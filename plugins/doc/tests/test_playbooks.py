@@ -10,10 +10,17 @@ Python 3 標準ライブラリのみを使用する。
 
 from __future__ import annotations
 
+import itertools
 import re
+import sys
 import unittest
+from pathlib import Path
 
 import helpers
+
+sys.path.insert(0, str(helpers.PLUGIN_ROOT / "hooks"))
+
+import inspect_lib as lib  # noqa: E402
 
 SKILLS = helpers.PLUGIN_ROOT / "skills"
 WRITE = SKILLS / "write"
@@ -44,6 +51,51 @@ def assert_procedure(case: unittest.TestCase, lines: list[str]) -> None:
     case.assertGreaterEqual(len(steps), 3, "番号付きの手順")
     case.assertEqual(steps, list(range(1, len(steps) + 1)), "手順の番号は 1 から連番")
     case.assertTrue(body[-1].startswith("**返答:**"), "末尾は返答の行")
+
+
+def rules_by_number() -> dict[int, str]:
+    parts = re.split(r"^(\d{3})\. ", (helpers.PLUGIN_ROOT / lib.RULES_REL).read_text(encoding="utf-8"), flags=re.M)
+    return dict(zip(map(int, parts[1::2]), parts[2::2]))
+
+
+def unreviewed() -> set[str]:
+    """推敲と読み手の試しに渡さず、各 playbook の検査で代える playbook(規則 932 の本文が挙げるもの)。"""
+    return set(re.findall(r"`\.\./playbooks/([a-z-]+)\.md`", rules_by_number()[932]))
+
+
+def review_points(path: Path) -> list[str]:
+    """推敲と読み手の試しの手順の行の直後に続く、字下げした箇条を返す。"""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    start = next(i for i, line in enumerate(lines) if "読み手で試す(規則 932〜934)" in line)
+    return list(itertools.takewhile(lambda line: line.startswith("   - "), lines[start + 1 :]))
+
+
+class 推敲と読み手の試しの要点(unittest.TestCase):
+    """手順の番号の引用だけでは、試し役(規則 933)を起動しない回が多かった。要点を本文に持たせ、全箇所で揃え、原文から外れないようにする。"""
+
+    def test_推敲に渡すplaybookとwrite_pageが同じ文言の箇条を持つ(self) -> None:
+        reference = review_points(PLAYBOOKS / "report.md")
+        numbers = [int(n) for line in reference for n in re.findall(r"\(規則 (\d{3})\)。$", line)]
+        self.assertEqual(numbers, [917, 932, 933])
+        sources = {name: PLAYBOOKS / f"{name}.md" for name in sorted(set(playbooks()) - unreviewed())}
+        sources["write-page"] = PAGE
+        for name, path in sources.items():
+            with self.subTest(source=name):
+                self.assertEqual(review_points(path), reference)
+
+    def test_要点の各文が引いた規則の原文にある(self) -> None:
+        rules = rules_by_number()
+        for line in review_points(PLAYBOOKS / "report.md"):
+            match = re.fullmatch(r"   - (.+)\(規則 (\d{3})\)。", line)
+            self.assertIsNotNone(match, line)
+            for sentence in re.findall(r"[^。]+。", match.group(1) + "。"):
+                with self.subTest(rule=match.group(2), sentence=sentence):
+                    self.assertIn(sentence, rules[int(match.group(2))])
+
+    def test_推敲に渡さないplaybookは要点を持たない(self) -> None:
+        for name in sorted(unreviewed()):
+            with self.subTest(playbook=name):
+                self.assertNotIn("(規則 933)。", (PLAYBOOKS / f"{name}.md").read_text(encoding="utf-8"))
 
 
 class 種類ごとのplaybook(unittest.TestCase):
