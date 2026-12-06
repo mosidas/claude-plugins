@@ -18,9 +18,11 @@ HTML で配布する説明資料(図・表・切り替えの UI(タブ・折り�
 
 HTML の資料は、文書であると同時に Web のページである。文書として扱って見た目を後回しにすると、実装の後に見た目の直しを何度も受ける。ページとして扱って本文を後回しにすると、推敲と検査が抜ける。本スキルは両方の工程を 1 つにまとめる。HTML 固有の規則(表の列の並び、一覧の全件表示、操作と表示先の近接、表の面、折りたたみのラベル、行幅、図の幅)は、構成を確定するときと HTML を生成するときに `../write/references/format/html.md` で読む。
 
-1. brief を埋め(`../write/references/process.md` 2.)、骨組みを合意する(`../write/references/process.md` 3.・4.)。文体は常体にし、依頼者か宛先が敬体を求めるときは敬体にする(規則 502)。構成は `../write/references/format/html.md` で確定する。
+本スキルは形態の工程である。中身の種類は入口(`../write/SKILL.md`)の 4. で決め、表の種類に当たるときの分担と食い違いの解き方は、入口 4. の中身と形態の表に従う。
+
+1. brief を埋め(`../write/references/process.md` 2.)、骨組みを合意する(`../write/references/process.md` 3.・4.)。読み手と brief に足す行は中身の playbook の 1. に、節の並びは中身の playbook の 2. に従う。文体は常体にし、依頼者か宛先が敬体を求めるときは敬体にする(規則 502)。節のタブ・折りたたみへの割り付けは `../write/references/format/html.md` で確定する。
 2. モックで往復する。骨組みの合意で節の表ができたら、ページの構成のモックを作り、依頼者と往復する。出すものは案 1 つ・前回からの差分・質問 1 つ・往復の番号である。往復は 3 回までである。往復の記録は節の表の下に書き、合意した構成を節の表に書き足す。モックに入れるのは、節の並び・図表の位置・本文の行幅と、切り替えの UI(タブ・折りたたみ)の有無と位置である。本文はダミーでよい。切り替えの UI は、モックでも JavaScript で動かしてよい。モックの撮影は、7. の見た目の検査と同じ手順で行う。資料の中に画面のモックを載せるときも、design-ui(`design-ui:design-ui`)がスキルの一覧にあれば読み、モックはその手順で作る。
-3. 本文を書く。`../write/references/process.md` と `../write/references/checks.md` に従って節ごとに Markdown で書いて検査する。検査では、節ごとの Markdown に `<スキルのディレクトリ>/scripts/lint.py` を実行し、規則 909 の段落ごとの確認と規則 907 の文書ごとの確認を行い、検出への対応は規則 901〜916 に従う。段落ごとの確認は新しく作る資料でも行う。HTML に直接書かない。HTML に直接書くと、lint が本文を読めない。表は Markdown の表で書く。
+3. 本文を書く。`../write/references/process.md` と `../write/references/checks.md` に従って節ごとに Markdown で書いて検査する。中身の playbook の 3. の規則も守り、その 4. の規則は外してよく、検査ではその 5. の追加点も確かめる。検査では、節ごとの Markdown に `<スキルのディレクトリ>/scripts/lint.py` を実行し、規則 909 の段落ごとの確認と規則 907 の文書ごとの確認を行い、検出への対応は規則 901〜916 に従う。段落ごとの確認は新しく作る資料でも行う。HTML に直接書かない。HTML に直接書くと、lint が本文を読めない。表は Markdown の表で書く。
 4. 図を作る。図の playbook(`../write/playbooks/diagram.md`)の 1.〜5. と `../write/references/diagram/` に従い、`.mmd` と SVG の対で作る。図の playbook の 6. の埋め込みは使わず、本スキルの 5. のとおりインラインで埋め込む。図の寸法は、ページの本文の幅で横スクロールを出さない値にする(`../write/references/diagram/svg.md` 1.)。参照用の大きなレーン図・構成図は、図の枠だけを横にスクロールさせてよい(`../write/references/format/html.md` 2.)。図の検査は `<スキルのディレクトリ>/scripts/render.py` で `.mmd` と SVG の対応を照合する。
 5. HTML を生成する。本文の Markdown と図の SVG から HTML を組み立てるスクリプトを書く。スクリプトは、本文を変えたときに再実行できる形にし、HTML を手で直さない。
    - design-ui(`design-ui:design-ui`)がスキルの一覧にあれば読み、見た目はその手順で決める。トークンには、本文の背景と別に、表と折りたたみの面の色を 1 つ含める(`../write/references/format/html.md` 2. の表の面)。
