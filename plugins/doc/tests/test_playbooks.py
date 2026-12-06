@@ -64,21 +64,24 @@ def unreviewed() -> set[str]:
 
 
 def review_points(path: Path) -> list[str]:
-    """推敲と読み手の試しの手順の行の直後に続く、字下げした箇条を返す。"""
+    """推敲と読み手の試しの手順の行の直後に続く、手順の本文の位置まで字下げした箇条を、字下げを除いて返す。"""
     lines = path.read_text(encoding="utf-8").splitlines()
     start = next(i for i, line in enumerate(lines) if "読み手で試す(規則 932〜934)" in line)
-    return list(itertools.takewhile(lambda line: line.startswith("   - "), lines[start + 1 :]))
+    indent = " " * re.match(r" *\d+\. ", lines[start]).end()
+    points = itertools.takewhile(lambda line: line.startswith(indent + "- "), lines[start + 1 :])
+    return [line.removeprefix(indent) for line in points]
 
 
 class 推敲と読み手の試しの要点(unittest.TestCase):
     """手順の番号の引用だけでは、試し役(規則 933)を起動しない回が多かった。要点を本文に持たせ、全箇所で揃え、原文から外れないようにする。"""
 
-    def test_推敲に渡すplaybookとwrite_pageが同じ文言の箇条を持つ(self) -> None:
+    def test_推敲に渡すplaybookとwrite_pageと入口が同じ文言の箇条を持つ(self) -> None:
         reference = review_points(PLAYBOOKS / "report.md")
         numbers = [int(n) for line in reference for n in re.findall(r"\(規則 (\d{3})\)。$", line)]
         self.assertEqual(numbers, [917, 932, 933])
         sources = {name: PLAYBOOKS / f"{name}.md" for name in sorted(set(playbooks()) - unreviewed())}
         sources["write-page"] = PAGE
+        sources["write"] = WRITE / "SKILL.md"
         for name, path in sources.items():
             with self.subTest(source=name):
                 self.assertEqual(review_points(path), reference)
@@ -86,7 +89,7 @@ class 推敲と読み手の試しの要点(unittest.TestCase):
     def test_要点の各文が引いた規則の原文にある(self) -> None:
         rules = rules_by_number()
         for line in review_points(PLAYBOOKS / "report.md"):
-            match = re.fullmatch(r"   - (.+)\(規則 (\d{3})\)。", line)
+            match = re.fullmatch(r"- (.+)\(規則 (\d{3})\)。", line)
             self.assertIsNotNone(match, line)
             for sentence in re.findall(r"[^。]+。", match.group(1) + "。"):
                 with self.subTest(rule=match.group(2), sentence=sentence):
