@@ -14,6 +14,7 @@
     .box { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
     .edge { stroke: var(--fg); stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
     .label { font-size: 11px; fill: var(--muted); }
+    .sub { font-size: 11px; }
     .ghost { fill: var(--bg); stroke: var(--muted); stroke-dasharray: 6 4; }
     .person { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
   </style>
@@ -37,11 +38,11 @@
   <path class="edge" data-edge="mgmt->user" d="M607,220 L607,80 Q607,72 599,72 L68,72 Q60,72 60,80 L60,100"/>
 
   <!-- 箱とノード名。人は箱をノードにし、人型は装飾として箱の中に描く -->
-  <rect class="box" data-id="user" x="20" y="100" width="80" height="100" rx="6"/><circle class="person" cx="60" cy="121" r="9"/><path class="person" d="M43.8,151.1 L43.8,141.695 Q43.8,134 60,134 Q76.2,134 76.2,141.695 L76.2,151.1 Z"/><text x="60" y="178" text-anchor="middle">利用者</text><text class="label" x="60" y="193" text-anchor="middle">社員</text>
-  <rect class="box" data-id="form" x="200" y="100" width="160" height="60" rx="6"/><text x="280" y="126" text-anchor="middle">問い合わせフォーム</text><text class="label" x="280" y="144" text-anchor="middle">Web の画面</text>
+  <rect class="box" data-id="user" x="20" y="100" width="80" height="100" rx="6"/><circle class="person" cx="60" cy="121" r="9"/><path class="person" d="M43.8,151.1 L43.8,141.695 Q43.8,134 60,134 Q76.2,134 76.2,141.695 L76.2,151.1 Z"/><text x="60" y="178" text-anchor="middle">利用者</text><text class="sub" x="60" y="193" text-anchor="middle">社員</text>
+  <rect class="box" data-id="form" x="200" y="100" width="160" height="60" rx="6"/><text x="280" y="126" text-anchor="middle">問い合わせフォーム</text><text class="sub" x="280" y="144" text-anchor="middle">Web の画面</text>
   <rect class="box" data-id="staff" x="260" y="220" width="80" height="80" rx="6"/><circle class="person" cx="300" cy="236" r="8"/><path class="person" d="M285.6,263.2 L285.6,254.84 Q285.6,248 300,248 Q314.4,248 314.4,254.84 L314.4,263.2 Z"/><text x="300" y="290" text-anchor="middle">担当者</text>
-  <rect class="box ghost" data-id="auth" x="200" y="340" width="160" height="60" rx="6"/><text x="280" y="366" text-anchor="middle">認証基盤</text><text class="label" x="280" y="384" text-anchor="middle">範囲外: 今の仕組みを使う</text>
-  <rect class="box" data-id="mgmt" x="500" y="220" width="160" height="80" rx="6"/><text x="580" y="256" text-anchor="middle">問い合わせ管理</text><text class="label" x="580" y="274" text-anchor="middle">受付・記録・返信</text>
+  <rect class="box ghost" data-id="auth" x="200" y="340" width="160" height="60" rx="6"/><text x="280" y="366" text-anchor="middle">認証基盤</text><text class="sub" x="280" y="384" text-anchor="middle">範囲外: 今の仕組みを使う</text>
+  <rect class="box" data-id="mgmt" x="500" y="220" width="160" height="80" rx="6"/><text x="580" y="256" text-anchor="middle">問い合わせ管理</text><text class="sub" x="580" y="274" text-anchor="middle">受付・記録・返信</text>
   <path class="box" data-id="db" d="M520,350 v60 a60,10 0 0 0 120,0 v-60 a60,10 0 0 0 -120,0 a60,10 0 0 0 120,0"/><text x="580" y="394" text-anchor="middle">問い合わせの記録</text>
 
   <!-- 辺のラベル。主体をまたぐ受け渡しだけに付ける -->
