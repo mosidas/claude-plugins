@@ -153,10 +153,10 @@ class MarketplaceTest(unittest.TestCase):
                 self.assertTrue(path.is_file(), f"{path} が無い")
                 self.assertTrue(path.is_relative_to(root), f"{path} が {root} の外にある")
 
-    def test_docのプラグインが文書の6スキルと原則の葉と3つのhookを持つ(self) -> None:
+    def test_docのプラグインが文書の5スキルと原則の葉と3つのhookを持つ(self) -> None:
         skills = component_names("doc", "スキル")
         self.assertEqual(
-            [s for s in skills if not s.startswith("principle-")], ["draw-diagram", "write", "write-message", "write-page", "write-pr-body", "write-slide"]
+            [s for s in skills if not s.startswith("principle-")], ["draw-diagram", "write", "write-message", "write-page", "write-pr-body"]
         )
         self.assertEqual(len([s for s in skills if s.startswith("principle-")]), 10)
         self.assertEqual(component_names("doc", "hook"), ["guard_md_rewrite.py", "inspect_stop.py", "inspect_write.py"])
