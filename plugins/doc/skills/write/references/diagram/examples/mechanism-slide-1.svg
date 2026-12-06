@@ -7,7 +7,7 @@
               --actor-1-bg: #1b3724; --actor-2-bg: #442f6e; --actor-3-bg: #452814; --actor-4-bg: #0e353b; --actor-5-bg: #5c2648; --callout: #d29922; --callout-bg: #3f2e10; }
     }
     svg { background: var(--bg); }
-    text { font-family: system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; font-size: 22px; fill: var(--fg); }
+    text { font-family: "LINE Seed JP", system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; font-size: 22px; fill: var(--fg); }
     .frame { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
     .panel { fill: var(--panel); }
     .title { font-size: 20px; }

@@ -20,6 +20,7 @@ import helpers
 
 SCRIPTS = helpers.PLUGIN_ROOT / "skills" / "write" / "scripts"
 SCRIPT = SCRIPTS / "render.py"
+DIAGRAM = helpers.PLUGIN_ROOT / "skills" / "write" / "references" / "diagram"
 
 sys.path.insert(0, str(SCRIPTS))
 
@@ -380,7 +381,7 @@ class CliTest(helpers.TempDirTestCase):
 
     def test_収録例はmmdとsvgの対でそろい全対がexit_0になる(self) -> None:
         """図の playbook は雛形の .svg を Read させるため、規範が名指す雛形が欠けず、どの対も照合を通る。"""
-        examples = helpers.PLUGIN_ROOT / "skills" / "write" / "references" / "diagram" / "examples"
+        examples = DIAGRAM / "examples"
         mmds = {p.stem for p in examples.glob("*.mmd")}
         svgs = {p.stem for p in examples.glob("*.svg")}
         named = {
@@ -398,6 +399,18 @@ class CliTest(helpers.TempDirTestCase):
             with self.subTest(stem=stem):
                 proc = helpers.run_script(SCRIPT, examples / f"{stem}.mmd", examples / f"{stem}.svg")
                 self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_収録例と閲覧ページの雛形はsvg_mdの書体を指定する(self) -> None:
+        """雛形から写した図の書体が svg.md 2. の指定とずれないよう、雛形と svg.md 8. の閲覧ページが同じ書体を指定する。"""
+        svg_md = (DIAGRAM / "svg.md").read_text(encoding="utf-8")
+        found = re.search(r"フォントは `([^`]+)` を指定する", svg_md)
+        self.assertIsNotNone(found, "svg.md 2. に書体の指定が無い")
+        expected = f"font-family: {found.group(1)};"
+        with self.subTest("svg.md 8. の閲覧ページの雛形"):
+            self.assertIn(expected, svg_md)
+        for svg in sorted((DIAGRAM / "examples").glob("*.svg")):
+            with self.subTest(svg=svg.name):
+                self.assertIn(expected, svg.read_text(encoding="utf-8"))
 
 
 class ScreenshotTimeoutTest(helpers.TempDirTestCase):
