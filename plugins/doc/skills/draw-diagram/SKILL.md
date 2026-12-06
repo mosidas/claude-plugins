@@ -5,4 +5,4 @@ description: 図・フローチャート・シーケンス図・状態遷移図�
 
 # 図
 
-本スキルは、文書の入口(write)の図の playbook へ送る。入口の `../write/SKILL.md` を読み、`../write/playbooks/diagram.md` の手順に従う。
+本スキルは、文書の入口(write)の図の playbook へ送る。入口は読まず、`../write/playbooks/diagram.md` を Read ツールで全体を読み、その手順に従う。head・grep で一部だけを抜き出さない。

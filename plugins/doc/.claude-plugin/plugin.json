@@ -1,7 +1,7 @@
 {
   "name": "doc",
-  "description": "文書のスキル集。日本語の文書の入口(write。場面ごとに読む資料・原則の索引・種類の決め方と種類ごとの playbook(README・手順書・仕様書と規約・議事録・調査レポート・技術記事・企画書と PRD・ADR・設計書・スライド・HTML の資料・短いメッセージ・PR 本文とコミットメッセージ・図)と、固定の番号を振った規則の一覧)と文書の原則の葉(principle-*)、短いメッセージ・HTML の資料・図・PR 本文とコミットメッセージの依頼を入口の playbook へ送る薄いスキル(write-message・write-page・draw-diagram・write-pr-body)、書き込み直後の lint・完了時の再検査・sed・perl・python のコマンドでの .md の書き換えの拒否を行う hooks。",
-  "version": "3.0.0",
+  "description": "文書のスキル集。日本語の文書の入口(write。場面ごとに読む資料・原則の索引・種類の決め方と種類ごとの playbook(README・手順書・仕様書と規約・議事録・調査レポート・技術記事・企画書と PRD・ADR・設計書・スライド・短いメッセージ・PR 本文とコミットメッセージ・図)と、固定の番号を振った規則の一覧)と文書の原則の葉(principle-*)、短いメッセージ・図・PR 本文とコミットメッセージの依頼を入口の playbook へ送る薄いスキル(write-message・draw-diagram・write-pr-body)、HTML の資料の工程を本文に持つ write-page、書き込み直後の lint・完了時の再検査・sed・perl・python のコマンドでの .md の書き換えの拒否を行う hooks。",
+  "version": "3.1.0",
   "license": "MIT",
   "author": {
     "name": "mosidas"

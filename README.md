@@ -22,9 +22,10 @@ respond は、会話の応答の形を定めるスキル respond を提供し、
 | `domain` | dev-skills | スキル | 対象リポジトリの `docs/domain/` に本人が書いたドメインの用語と規則に従わせる層。読む・従う・新しい用語と状態と規則を本人に聞く・コードと文書の食い違いの扱い・サブエージェントへの渡し方を持つ。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
 | `standards` | dev-skills | スキル | 標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルのうち、セッションのスキルの一覧にある(有効な)ものだけを dive の統括に読ませ、書くサブエージェントにも渡させる標準と流行の層。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
 | pstack の 49 スキル・`poteto-agent`・`comment-sicko` | dev-skills | スキル・サブエージェント(`plugins/dev-skills/pstack/`) | 上流の pstack から英語の本文のまま取り込んだ原則ごとのスキル・状況スキルと、dive と no-comments が起動するサブエージェント。スキルは自動では読み込まれず、dive が手順の中で読むか、`/dev-skills:<名前>` で呼んだときに働く。取り込み方と見送ったスキルは 6.3.(pstack の同期)にある |
-| `write` | doc | スキル | 日本語の文書の依頼を受ける入口。場面ごとに読む資料・文書の原則の索引・種類の決め方と種類ごとの playbook(`playbooks/`。14 種類)を持ち、規則は固定の番号を振った一覧(`references/rules.md`)で引く |
+| `write` | doc | スキル | 日本語の文書の依頼を受ける入口。場面ごとに読む資料・文書の原則の索引・種類の決め方と種類ごとの playbook(`playbooks/`。13 種類)を持ち、規則は固定の番号を振った一覧(`references/rules.md`)で引く |
 | `principle-decide-the-reader`・`principle-one-type-per-document`・`principle-agree-on-the-outline`・`principle-lead-with-the-conclusion`・`principle-stay-within-the-evidence`・`principle-one-place-per-fact`・`principle-preserve-meaning-when-revising`・`principle-review-with-fresh-eyes`・`principle-test-with-the-reader`・`principle-write-only-the-current-state` | doc | スキル | 文書の原則の葉。説明文では起動せず(`disable-model-invocation: true`)、`write` の原則の索引からパスで読む |
-| `write-message`・`write-page`・`draw-diagram`・`write-pr-body` | doc | スキル | 他者へ送る短いメッセージ・HTML で配布する 1 ページの説明資料・説明のための図・PR 本文とコミットメッセージの依頼で起動し、`write` の該当する playbook へ送る薄いスキル。本文は説明文と送り先だけを持つ。`write-pr-body` だけは入口の `write` を読ませず、playbook(`pr-body.md`)を直接指す |
+| `write-message`・`draw-diagram`・`write-pr-body` | doc | スキル | 他者へ送る短いメッセージ・説明のための図・PR 本文とコミットメッセージの依頼で起動し、`write` の該当する playbook へ送る薄いスキル。本文は説明文と送り先だけを持つ。`draw-diagram` と `write-pr-body` は入口の `write` を読ませず、playbook(`diagram.md`・`pr-body.md`)を直接指す |
+| `write-page` | doc | スキル | HTML で配布する 1 ページの説明資料の依頼で起動し、資料の作り方の工程を本文に持つ。規則と検査のスクリプトは `write` のもの(`references/`・`scripts/`)を使い、入口の `write` からは HTML の資料の手順としてこのスキルの本文を指す |
 | `respond` | respond | スキル | 会話の応答を、読み手が行動できる形に組み立てる規範 |
 | `secure` | secure | スキル | OWASP ASVS 5.0 に準拠させる手順。変更が触れる章の要件を ID で挙げ、満たすことを確かめる |
 | `a11y` | a11y | スキル | WCAG 2.2 AA に準拠させる手順。変更した画面に当たるレベル A・AA の達成基準を、自動の検査と手での操作で確かめる |
