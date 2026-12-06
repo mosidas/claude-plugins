@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480" role="img" aria-label="今の問い合わせ窓口では、利用者がフォームから送った問い合わせを外部のサービスの問い合わせ管理が受け付けて記録し、すべてを社内の担当者へ渡して、担当者の回答をメールで返す">
+  <style>
+    :root { --fg: #1f2328; --bg: #ffffff; --accent: #0969da; --muted: #6e7781; --panel: #f6f8fa; --hot-bg: #ddf4ff; --old-bg: #e7ebef; --danger: #cf222e; --danger-bg: #ffebe9;
+            --actor-1-bg: #caf7ca; --actor-2-bg: #f1e5ff; --actor-3-bg: #ffe7d1; --actor-4-bg: #c7f5ef; --actor-5-bg: #ffe5f1; --callout: #9a6700; --callout-bg: #ffec9e; }
+    @media (prefers-color-scheme: dark) {
+      :root { --fg: #e6edf3; --bg: #0d1117; --accent: #58a6ff; --muted: #8b949e; --panel: #161b22; --hot-bg: #0f2a4d; --old-bg: #2a2f36; --danger: #f85149; --danger-bg: #3c1618;
+              --actor-1-bg: #1b3724; --actor-2-bg: #442f6e; --actor-3-bg: #452814; --actor-4-bg: #0e353b; --actor-5-bg: #5c2648; --callout: #d29922; --callout-bg: #3f2e10; }
+    }
+    svg { background: var(--bg); }
+    text { font-family: system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; font-size: 13px; fill: var(--fg); }
+    .frame { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+    .panel { fill: var(--panel); }
+    .title { font-size: 12px; }
+    .box { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
+    .edge { stroke: var(--fg); stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .label { font-size: 11px; fill: var(--muted); }
+    .ghost { fill: var(--bg); stroke: var(--muted); stroke-dasharray: 6 4; }
+    .person { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+
+  <!-- 所有者・環境の枠。並ぶ枠と入れ子の枠は、片方を塗り無しにする -->
+  <rect class="panel" x="180" y="20" width="200" height="440"/><rect class="frame" x="180" y="20" width="200" height="440"/>
+  <text class="title" x="196" y="44">社内ネットワーク</text>
+  <rect class="frame" x="240" y="180" width="120" height="140"/>
+  <text class="title" x="252" y="200">問い合わせ窓口</text>
+  <rect class="frame" x="480" y="20" width="200" height="440"/>
+  <text class="title" x="496" y="44">外部のサービス(SaaS)</text>
+
+  <!-- 辺の線 -->
+  <path class="edge" data-edge="user->form" d="M100,130 L200,130"/>
+  <path class="edge" data-edge="form->auth" d="M220,160 L220,340"/>
+  <path class="edge" data-edge="form->mgmt" d="M360,130 L545,130 Q553,130 553,138 L553,220"/>
+  <path class="edge" data-edge="mgmt->db" d="M580,300 L580,340"/>
+  <path class="edge" data-edge="mgmt->staff" d="M500,247 L340,247"/>
+  <path class="edge" data-edge="staff->mgmt" d="M340,273 L500,273"/>
+  <path class="edge" data-edge="mgmt->user" d="M607,220 L607,80 Q607,72 599,72 L68,72 Q60,72 60,80 L60,100"/>
+
+  <!-- 箱とノード名。人は箱をノードにし、人型は装飾として箱の中に描く -->
+  <rect class="box" data-id="user" x="20" y="100" width="80" height="100" rx="6"/><circle class="person" cx="60" cy="121" r="9"/><path class="person" d="M43.8,151.1 L43.8,141.695 Q43.8,134 60,134 Q76.2,134 76.2,141.695 L76.2,151.1 Z"/><text x="60" y="178" text-anchor="middle">利用者</text><text class="label" x="60" y="193" text-anchor="middle">社員</text>
+  <rect class="box" data-id="form" x="200" y="100" width="160" height="60" rx="6"/><text x="280" y="126" text-anchor="middle">問い合わせフォーム</text><text class="label" x="280" y="144" text-anchor="middle">Web の画面</text>
+  <rect class="box" data-id="staff" x="260" y="220" width="80" height="80" rx="6"/><circle class="person" cx="300" cy="236" r="8"/><path class="person" d="M285.6,263.2 L285.6,254.84 Q285.6,248 300,248 Q314.4,248 314.4,254.84 L314.4,263.2 Z"/><text x="300" y="290" text-anchor="middle">担当者</text>
+  <rect class="box ghost" data-id="auth" x="200" y="340" width="160" height="60" rx="6"/><text x="280" y="366" text-anchor="middle">認証基盤</text><text class="label" x="280" y="384" text-anchor="middle">範囲外: 今の仕組みを使う</text>
+  <rect class="box" data-id="mgmt" x="500" y="220" width="160" height="80" rx="6"/><text x="580" y="256" text-anchor="middle">問い合わせ管理</text><text class="label" x="580" y="274" text-anchor="middle">受付・記録・返信</text>
+  <path class="box" data-id="db" d="M520,350 v60 a60,10 0 0 0 120,0 v-60 a60,10 0 0 0 -120,0 a60,10 0 0 0 120,0"/><text x="580" y="394" text-anchor="middle">問い合わせの記録</text>
+
+  <!-- 辺のラベル。主体をまたぐ受け渡しだけに付ける -->
+  <text class="label" x="140" y="122" text-anchor="middle">問い合わせ</text>
+  <text class="label" x="430" y="122" text-anchor="middle">問い合わせ</text>
+  <text class="label" x="430" y="64" text-anchor="middle">回答のメール</text>
+  <text class="label" x="430" y="225" text-anchor="middle">すべての</text><text class="label" x="430" y="239" text-anchor="middle">問い合わせ</text>
+  <text class="label" x="430" y="291" text-anchor="middle">回答</text>
+</svg>
