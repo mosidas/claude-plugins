@@ -10,6 +10,7 @@
     text { font-family: "LINE Seed JP", system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; font-size: 12px; fill: var(--fg); }
     .title { font-size: 12px; font-weight: 600; }
     .label { font-size: 11px; fill: var(--muted); }
+    .sub { font-size: 11px; }
     .lane { fill: var(--panel); }
     .head { fill: var(--old-bg); }
     .divider { stroke: var(--muted); stroke-width: 1; fill: none; }
@@ -79,7 +80,7 @@
 
   <!-- 箱とノード名 -->
   <rect class="box actor-1" data-id="n1" x="140" y="100" width="140" height="60" rx="6"/><text x="210" y="134" text-anchor="middle"><tspan font-weight="700">1</tspan> 申請書を作成する</text>
-  <rect class="box ghost" data-id="login" x="1020" y="100" width="140" height="60" rx="6"/><text x="1090" y="126" text-anchor="middle">初回ログイン</text><text class="label" x="1090" y="144" text-anchor="middle">(共通の認証の仕組み)</text>
+  <rect class="box ghost" data-id="login" x="1020" y="100" width="140" height="60" rx="6"/><text x="1090" y="126" text-anchor="middle">初回ログイン</text><text class="sub" x="1090" y="144" text-anchor="middle">(共通の認証の仕組み)</text>
   <rect class="box actor-1" data-id="n9" x="1200" y="100" width="120" height="60" rx="6"/><text x="1260" y="134" text-anchor="middle"><tspan font-weight="700">10</tspan> 利用を開始する</text>
 
   <rect class="box actor-2" data-id="n3" x="320" y="240" width="140" height="60" rx="6"/><text x="390" y="274" text-anchor="middle"><tspan font-weight="700">3</tspan> 申請内容を確認する</text>
