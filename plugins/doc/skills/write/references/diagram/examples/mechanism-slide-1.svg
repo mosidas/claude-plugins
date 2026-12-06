@@ -56,7 +56,7 @@
   <g class="icon" transform="translate(684,254) scale(1.33333)"><path d="M3,3 h18 v7 h-18 z M3,14 h18 v7 h-18 z M7,6.5 h0.01 M7,17.5 h0.01 M11,6.5 h6 M11,17.5 h6"/></g><text x="700" y="316" text-anchor="middle">API サーバー</text><text class="label" x="700" y="344" text-anchor="middle">受け付けて保存する</text>
   <path class="box" data-id="storage" d="M1140,240 v160 a140,10 0 0 0 280,0 v-160 a140,10 0 0 0 -280,0 a140,10 0 0 0 280,0"/>
   <text x="1280" y="300" text-anchor="middle">オブジェクトストレージ</text>
-  <rect class="chip" x="1236" y="322" width="88" height="40" rx="6"/><text x="1280" y="350" text-anchor="middle">原画像</text>
+  <rect class="chip" x="1168" y="322" width="88" height="40" rx="6"/><text x="1212" y="350" text-anchor="middle">原画像</text>
 
   <!-- 辺のラベル -->
   <text class="label" x="400" y="270" text-anchor="middle">画像のファイル</text>
