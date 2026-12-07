@@ -89,8 +89,12 @@ class TokenCopyTest(unittest.TestCase):
         examples = sorted(DIAGRAM.glob("examples/*.svg"))
         self.assertTrue(examples)
         for path in examples:
-            ex_light, ex_dark = parse_themes(path.read_text(encoding="utf-8"))
+            text = path.read_text(encoding="utf-8")
+            ex_light, ex_dark = parse_themes(text)
+            dark_overrides = dict(TOKEN_RE.findall(ROOT_RE.findall(text)[1]))
             with self.subTest(path.name):
+                self.assertIn("--muted", ex_light)
+                self.assertEqual(set(dark_overrides), set(ex_light))
                 self.assertEqual({k: light[k] for k in ex_light}, ex_light)
                 self.assertEqual({k: dark[k] for k in ex_dark}, ex_dark)
 
