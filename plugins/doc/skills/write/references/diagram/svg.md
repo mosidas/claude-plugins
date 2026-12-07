@@ -17,10 +17,10 @@
 色トークンは `<style>` 内の `:root` に定義し、`prefers-color-scheme: dark` の内側で上書きする。
 
 ```css
-:root { --fg: #1f2328; --bg: #ffffff; --accent: #0969da; --muted: #6e7781; --panel: #f6f8fa; --hot-bg: #ddf4ff; --old-bg: #e7ebef; --danger: #cf222e; --danger-bg: #ffebe9;
+:root { --fg: #1f2328; --bg: #ffffff; --accent: #0969da; --muted: #59636e; --panel: #f6f8fa; --hot-bg: #ddf4ff; --old-bg: #e7ebef; --danger: #cf222e; --danger-bg: #ffebe9;
         --actor-1-bg: #caf7ca; --actor-2-bg: #f1e5ff; --actor-3-bg: #ffe7d1; --actor-4-bg: #c7f5ef; --actor-5-bg: #ffe5f1; --callout: #9a6700; --callout-bg: #ffec9e; }
 @media (prefers-color-scheme: dark) {
-  :root { --fg: #e6edf3; --bg: #0d1117; --accent: #58a6ff; --muted: #8b949e; --panel: #161b22; --hot-bg: #0f2a4d; --old-bg: #2a2f36; --danger: #f85149; --danger-bg: #3c1618;
+  :root { --fg: #e6edf3; --bg: #0d1117; --accent: #58a6ff; --muted: #9198a1; --panel: #161b22; --hot-bg: #0f2a4d; --old-bg: #2a2f36; --danger: #f85149; --danger-bg: #3c1618;
           --actor-1-bg: #1b3724; --actor-2-bg: #442f6e; --actor-3-bg: #452814; --actor-4-bg: #0e353b; --actor-5-bg: #5c2648; --callout: #d29922; --callout-bg: #3f2e10; }
 }
 ```
@@ -51,11 +51,11 @@
 
 塗りどうしの差は小さい(`--hot-bg` と `--bg` は 1.14:1、`--danger-bg` と `--hot-bg` は 1.01:1)ので、強調と脅威は塗りと枠線色(`--accent`・`--danger`)を必ず併用する。塗りだけで区別しない。
 
-ノード名と補足の行(`sub`)の文字は、塗りに関わらず `--fg` にする。`--muted` は辺のラベル(`.label`)に限る。
+ノード名と補足の行(`sub`)の文字は、塗りに関わらず `--fg` にする。`--muted` の文字は辺のラベルと凡例の文字(`.label`)に限る。凡例の文字は `--fg` にしてもよい。`--muted` の文字は、`--bg`・`--panel`・`--old-bg`・`--hot-bg`・`--danger-bg` の上で、ライトとダークのどちらでもコントラスト比が 4.5:1 以上になる。
 
 図の範囲の外にある要素(共通の仕組みで済む操作・ほかの図に任せる部品)と、構成図で今は無い部品は、`--bg` で塗り、枠線を `--muted` の破線にする(11. の `ghost`)。`--old-bg` で塗る退役・外部の要素とは、塗りと線種で見分ける。
 
-塗りに意味を持たせる図(業務フローのレーン図の主体ごとの塗り分け・AI と人の作業の塗り分け・当たりと外れ)は、塗りの 4 種の上限を外してよい。主体ごとの塗り分けには `--actor-1-bg`〜`--actor-5-bg` を使う。これらの塗りと `--bg` の差は小さい(ライトで 1.2:1 前後)ので、主体はレーンの名前の欄でも示し、塗りだけで示さない。凡例は必ず付け、同じ資料の図の列で塗りの意味をそろえる。脅威の色(`--danger`・`--danger-bg`)を別の意味(差し戻し・外れ・停止)に使うときは、凡例にその意味を書く。主体の塗りと `--callout-bg` の上の文字は、補足の行も含めて `--fg` にする。これらの塗りの上の `--muted` の文字は、コントラスト比が 4.5:1 を下回る。
+塗りに意味を持たせる図(業務フローのレーン図の主体ごとの塗り分け・AI と人の作業の塗り分け・当たりと外れ)は、塗りの 4 種の上限を外してよい。主体ごとの塗り分けには `--actor-1-bg`〜`--actor-5-bg` を使う。これらの塗りと `--bg` の差は小さい(ライトで 1.2:1 前後)ので、主体はレーンの名前の欄でも示し、塗りだけで示さない。凡例は必ず付け、同じ資料の図の列で塗りの意味をそろえる。脅威の色(`--danger`・`--danger-bg`)を別の意味(差し戻し・外れ・停止)に使うときは、凡例にその意味を書く。主体の塗りと `--callout-bg` の上の文字は、補足の行も含めて `--fg` にする。ダークでは、`--actor-1-bg`・`--actor-2-bg`・`--actor-5-bg`・`--callout-bg` の上の `--muted` の文字のコントラスト比が 4.5:1 を下回る。
 
 AI と人の作業をノードの塗りで分ける図(AI が作業し、人が承認し、相談に応じる流れ)では、主体の順に `--actor-1-bg` から当てる代わりに、次の割り当てを既定にする。主体を枠、処理をノードで描く型(`examples/flow.svg`)は、AI と人が出る図でもこの割り当てを使わず、後に書く凡例の規則のとおり `--bg` だけで描く。
 
@@ -155,7 +155,7 @@ M x,y+r v h-2r a w/2,r 0 0 0 w,0 v -(h-2r) a w/2,r 0 0 0 -w,0 a w/2,r 0 0 0 w,0
   body { margin: 0; padding: 24px; font-family: "LINE Seed JP", system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; }
   .diagram { max-width: 960px; margin: 0 auto 32px; }
   .diagram svg { width: 100%; height: auto; }
-  figcaption { font-size: 13px; color: #6e7781; margin-top: 8px; }
+  figcaption { font-size: 13px; color: #59636e; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -211,7 +211,7 @@ HTML の資料で図の列の凡例を共通にするときは、図の上に HT
 | `claim` | スライドの図で、`zone` の中に書く主張の短い文(10.) | 文字 `--fg`、太字、20px | - |
 | `icon` | ノードの箱と枠の題に添えるアイコンと、例の中の小さな図形の線 | 塗りなし、線 `--fg` | - |
 | `icon-dot` | 例の中の小さな図形の、塗る点 | 塗り `--panel`、線 `--fg` | - |
-| `sub` | ノードの名前の下に書く補足の行の文字。処理の役割・範囲外の理由・部品の種類を書く。`--hot-bg`・主体の塗り・`--callout-bg` の上の `--muted` の文字はコントラスト比が 4.5:1 を下回る(`--hot-bg` の上で約 4.0:1)ため、塗りに関わらず `--fg` にする | 文字 `--fg`、大きさは `.label` と同じ | - |
+| `sub` | ノードの名前の下に書く補足の行の文字。処理の役割・範囲外の理由・部品の種類を書く。主体の塗りと `--callout-bg` の一部の上で `--muted` の文字はダークでコントラスト比が 4.5:1 を下回る(3.)ため、塗りに関わらず `--fg` にする | 文字 `--fg`、大きさは `.label` と同じ | - |
 | `lane` | レーンの交互の帯。1 本おきのレーンに付ける | 塗り `--panel` | - |
 | `head` | レーンの名前の欄・段階の見出しの帯・題の帯 | 塗り `--old-bg` | - |
 | `heading` | 1 枚で読む図で、題の帯(`head`)に書く図の主張の文(10.) | 文字 `--fg`、太字、16px | - |

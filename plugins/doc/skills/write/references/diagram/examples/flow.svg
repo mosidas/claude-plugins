@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 600" width="1360" height="600" role="img" aria-label="merge_gate.py は、ゲートが返したマージ可の判定を記録に書き、統括のセッションの gh pr merge をその記録と照合して一致したときだけ通す">
   <style>
-    :root { --fg: #1f2328; --bg: #ffffff; --accent: #0969da; --muted: #6e7781; --panel: #f6f8fa; --hot-bg: #ddf4ff; --old-bg: #e7ebef; }
-    @media (prefers-color-scheme: dark) { :root { --fg: #e6edf3; --bg: #0d1117; --accent: #58a6ff; --muted: #8b949e; --panel: #161b22; --hot-bg: #0f2a4d; --old-bg: #2a2f36; } }
+    :root { --fg: #1f2328; --bg: #ffffff; --accent: #0969da; --muted: #59636e; --panel: #f6f8fa; --hot-bg: #ddf4ff; --old-bg: #e7ebef; }
+    @media (prefers-color-scheme: dark) { :root { --fg: #e6edf3; --bg: #0d1117; --accent: #58a6ff; --muted: #9198a1; --panel: #161b22; --hot-bg: #0f2a4d; --old-bg: #2a2f36; } }
     svg { background: var(--bg); }
     text { font-family: "LINE Seed JP", system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; font-size: 13px; fill: var(--fg); }
     .frame { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
