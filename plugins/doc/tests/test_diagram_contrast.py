@@ -11,7 +11,7 @@ import unittest
 import helpers
 
 DIAGRAM = helpers.PLUGIN_ROOT / "skills" / "write" / "references" / "diagram"
-SVG_MD = DIAGRAM / "svg.md"
+SVG_MD_TEXT = (DIAGRAM / "svg.md").read_text(encoding="utf-8")
 
 # svg.md 3. は、主体の塗り(--actor-*-bg)と --callout-bg の上の文字を --fg にすると決めている。
 # --muted の文字を置いてよい面は、それ以外の面である。
@@ -51,11 +51,8 @@ def surfaces(tokens: dict[str, str]) -> list[str]:
 
 def shortfalls(tokens: dict[str, str], ink: str, on: list[str], minimum: float) -> list[str]:
     """ink の色が minimum を下回る面を、`面 比` の形で返す。"""
-    return [
-        f"{name} {contrast(tokens[ink], tokens[name]):.2f}"
-        for name in on
-        if contrast(tokens[ink], tokens[name]) < minimum
-    ]
+    ratios = {name: contrast(tokens[ink], tokens[name]) for name in on}
+    return [f"{name} {ratio:.2f}" for name, ratio in ratios.items() if ratio < minimum]
 
 
 class ContrastFormulaTest(unittest.TestCase):
@@ -69,9 +66,7 @@ class ContrastFormulaTest(unittest.TestCase):
 
 
 class TokenContrastTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.themes = dict(zip(("ライト", "ダーク"), parse_themes(SVG_MD.read_text(encoding="utf-8"))))
+    themes = dict(zip(("ライト", "ダーク"), parse_themes(SVG_MD_TEXT)))
 
     def test_mutedの文字は置いてよい面の上で4_5以上(self) -> None:
         for theme, tokens in self.themes.items():
@@ -90,7 +85,7 @@ class TokenContrastTest(unittest.TestCase):
 
 class TokenCopyTest(unittest.TestCase):
     def test_雛形のrootの値がsvg_mdの値と一致する(self) -> None:
-        light, dark = parse_themes(SVG_MD.read_text(encoding="utf-8"))
+        light, dark = parse_themes(SVG_MD_TEXT)
         examples = sorted(DIAGRAM.glob("examples/*.svg"))
         self.assertTrue(examples)
         for path in examples:
@@ -100,9 +95,8 @@ class TokenCopyTest(unittest.TestCase):
                 self.assertEqual({k: dark[k] for k in ex_dark}, ex_dark)
 
     def test_閲覧ページのキャプションの色はライトのmutedと一致する(self) -> None:
-        text = SVG_MD.read_text(encoding="utf-8")
-        light, _ = parse_themes(text)
-        caption = re.search(r"figcaption \{[^}]*color: (#[0-9a-fA-F]{6})", text)
+        light, _ = parse_themes(SVG_MD_TEXT)
+        caption = re.search(r"figcaption \{[^}]*color: (#[0-9a-fA-F]{6})", SVG_MD_TEXT)
         self.assertIsNotNone(caption)
         self.assertEqual(caption.group(1), light["--muted"])
 

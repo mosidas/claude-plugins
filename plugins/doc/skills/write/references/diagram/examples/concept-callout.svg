@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 630" width="1000" height="630" role="img" aria-label="知識の呪い: 毎日通う人は頭の中に 5 つの目印を持つが、初めて来る人への説明では途中の 3 つを言い落とし、初めて来る人はどこで曲がるかが分からない">
   <style>
-    :root { --fg: #1f2328; --bg: #ffffff; --accent: #0969da; --muted: #6e7781; --panel: #f6f8fa; --hot-bg: #ddf4ff; --old-bg: #e7ebef; --danger: #cf222e; --danger-bg: #ffebe9;
+    :root { --fg: #1f2328; --bg: #ffffff; --accent: #0969da; --muted: #59636e; --panel: #f6f8fa; --hot-bg: #ddf4ff; --old-bg: #e7ebef; --danger: #cf222e; --danger-bg: #ffebe9;
             --actor-1-bg: #caf7ca; --actor-2-bg: #f1e5ff; --actor-3-bg: #ffe7d1; --actor-4-bg: #c7f5ef; --actor-5-bg: #ffe5f1; --callout: #9a6700; --callout-bg: #ffec9e; }
     @media (prefers-color-scheme: dark) {
-      :root { --fg: #e6edf3; --bg: #0d1117; --accent: #58a6ff; --muted: #8b949e; --panel: #161b22; --hot-bg: #0f2a4d; --old-bg: #2a2f36; --danger: #f85149; --danger-bg: #3c1618;
+      :root { --fg: #e6edf3; --bg: #0d1117; --accent: #58a6ff; --muted: #9198a1; --panel: #161b22; --hot-bg: #0f2a4d; --old-bg: #2a2f36; --danger: #f85149; --danger-bg: #3c1618;
               --actor-1-bg: #1b3724; --actor-2-bg: #442f6e; --actor-3-bg: #452814; --actor-4-bg: #0e353b; --actor-5-bg: #5c2648; --callout: #d29922; --callout-bg: #3f2e10; }
     }
     svg { background: var(--bg); }
