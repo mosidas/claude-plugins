@@ -136,16 +136,16 @@ class 薄いスキル(unittest.TestCase):
                 self.assertLessEqual(len(text.splitlines()), 12, "説明文と送り先だけを持つ")
 
 
-class 中身と形態(unittest.TestCase):
-    """中身の playbook と形態の工程(slide・write-page)のどこから入っても、入口の 4. の中身と形態の表へ送る。"""
+class 中身と形式(unittest.TestCase):
+    """中身の playbook と形式の工程(slide・write-page)のどこから入っても、入口の 4. の中身と形式の表へ送る。"""
 
-    TABLE = "中身と形態の表"
+    TABLE = "中身と形式の表"
     WHOLE = {"message", "pr-body", "diagram"}
 
     def test_入口の種類とplaybookの節が表を持つ(self) -> None:
         self.assertIn(f"次の{self.TABLE}", entry_section())
 
-    def test_中身と形態のplaybookとwrite_pageが表を指す(self) -> None:
+    def test_中身と形式のplaybookとwrite_pageが表を指す(self) -> None:
         sources = {name: PLAYBOOKS / f"{name}.md" for name in sorted(set(playbooks()) - self.WHOLE)}
         sources["write-page"] = PAGE
         for name, path in sources.items():
