@@ -8,7 +8,7 @@ flowchart TB
     approve["マージを承認する"]
   end
 
-  subgraph session["統括のセッション(/dev-skills:dive)"]
+  subgraph session["統括のセッション(/dev:dive)"]
     pr["実装して PR を作る"]
     launch["ゲートを起動する"]
     ask["マージの承認を求める"]
@@ -16,7 +16,7 @@ flowchart TB
     done["タスクを Done にする"]
   end
 
-  subgraph gate["ゲート(サブエージェント dev-skills:gate): PR を作った後、マージの前"]
+  subgraph gate["ゲート(サブエージェント dev:gate): PR を作った後、マージの前"]
     review["差分を点検して判定を返す"]
   end
 

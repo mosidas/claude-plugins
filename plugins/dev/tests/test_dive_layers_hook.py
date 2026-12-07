@@ -32,7 +32,7 @@ sys.stdout.write(out["stdout"])
 sys.exit(out.get("code", 0))
 """
 
-PREFACE = "dev-skills: /dev-skills:dive の作業に、次の 3 つの層(連携の層 track・ドメインの層 domain・標準と流行の層 standards)を併せて適用する。"
+PREFACE = "dev プラグイン: /dev:dive の作業に、次の 3 つの層(連携の層 track・ドメインの層 domain・標準と流行の層 standards)を併せて適用する。"
 READY = "Backlog.md: 使える(`backlog task list` が通った)。1. から行う。"
 MISSING = "Backlog.md: 初期化されていない(`backlog task list` が失敗した)。1. の 1 の「初期化されていない」に当たる。"
 UNKNOWN = "Backlog.md: hook では確かめられなかった。1. の 1 を自分で行う。"
@@ -80,7 +80,7 @@ class DiveLayersCase(helpers.TempDirTestCase):
         return proc
 
     def dive(self, cwd: str | None = None) -> dict:
-        return {"hook_event_name": "UserPromptExpansion", "command_name": "dev-skills:dive", "cwd": cwd or str(self.work)}
+        return {"hook_event_name": "UserPromptExpansion", "command_name": "dev:dive", "cwd": cwd or str(self.work)}
 
     def context(self, proc: subprocess.CompletedProcess) -> str:
         output = json.loads(proc.stdout.decode("ascii"))["hookSpecificOutput"]
@@ -146,8 +146,8 @@ class InjectTest(DiveLayersCase):
 
     def test_dive以外の起動では何も出さずCLIを呼ばない(self) -> None:
         payloads = {
-            "track": {"hook_event_name": "UserPromptExpansion", "command_name": "dev-skills:track", "cwd": str(self.work)},
-            "UserPromptSubmit": {"hook_event_name": "UserPromptSubmit", "command_name": "dev-skills:dive", "cwd": str(self.work)},
+            "track": {"hook_event_name": "UserPromptExpansion", "command_name": "dev:track", "cwd": str(self.work)},
+            "UserPromptSubmit": {"hook_event_name": "UserPromptSubmit", "command_name": "dev:dive", "cwd": str(self.work)},
             "command_name が無い": {"hook_event_name": "UserPromptExpansion", "cwd": str(self.work)},
         }
         for name, payload in payloads.items():
@@ -160,8 +160,8 @@ class InjectTest(DiveLayersCase):
     def test_標準入力が読めなければ何も出さない(self) -> None:
         for name, stdin in (
             ("JSON でない", b"not json"),
-            ("dict でない", json.dumps(["dev-skills:dive"]).encode("utf-8")),
-            ("不正な UTF-8", b'{"command_name": "dev-skills:dive", "cwd": "\xff"}'),
+            ("dict でない", json.dumps(["dev:dive"]).encode("utf-8")),
+            ("不正な UTF-8", b'{"command_name": "dev:dive", "cwd": "\xff"}'),
         ):
             with self.subTest(name):
                 proc = self.run_hook(stdin)
@@ -192,7 +192,7 @@ class InjectTest(DiveLayersCase):
 class RegistrationTest(unittest.TestCase):
     def test_UserPromptExpansionのdiveの要素にhookを登録する(self) -> None:
         hooks = json.loads((HOOKS / "hooks.json").read_text(encoding="utf-8"))["hooks"]
-        dive = [entry for entry in hooks.get("UserPromptExpansion", []) if entry.get("matcher") == "^dev-skills:dive$"]
+        dive = [entry for entry in hooks.get("UserPromptExpansion", []) if entry.get("matcher") == "^dev:dive$"]
         self.assertEqual(len(dive), 1)
         commands = [hook["command"] for hook in dive[0]["hooks"]]
         self.assertTrue(any("${CLAUDE_PLUGIN_ROOT}/hooks/inject_dive_layers.py" in c for c in commands), commands)
@@ -205,7 +205,7 @@ class RealCliTest(helpers.TempDirTestCase):
         self.env = {k: v for k, v in helpers.git_isolated_env().items() if k not in INHERITED}
 
     def run_in(self, project) -> str:
-        payload = {"hook_event_name": "UserPromptExpansion", "command_name": "dev-skills:dive", "cwd": str(project)}
+        payload = {"hook_event_name": "UserPromptExpansion", "command_name": "dev:dive", "cwd": str(project)}
         proc = subprocess.run(
             [sys.executable, str(HOOK)], input=json.dumps(payload).encode(), capture_output=True, env=self.env, timeout=60
         )

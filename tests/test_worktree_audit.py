@@ -17,7 +17,7 @@ from pathlib import Path
 
 import helpers
 
-SCRIPT = helpers.REPO_ROOT / "plugins" / "dev-skills" / "pstack" / "skills" / "dive" / "scripts" / "worktree-audit.sh"
+SCRIPT = helpers.REPO_ROOT / "plugins" / "dev" / "pstack" / "skills" / "dive" / "scripts" / "worktree-audit.sh"
 TOOLS = ("git", "du", "awk", "sed", "stat", "date", "sort", "xargs", "grep", "mktemp", "rm", "head")
 OPTIONAL_TOOLS = ("jq",)
 GIT_ENV = {

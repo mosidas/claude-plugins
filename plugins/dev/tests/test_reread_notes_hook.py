@@ -118,7 +118,7 @@ class CompactTest(RereadNotesCase):
         proc = self.run_hook(self.compact())
         ctx = self.context(proc)
         self.assertEqual(items(ctx), ["- TASK-2 新しいタスク", "- TASK-1 古いタスク"])
-        self.assertTrue(ctx.startswith("dev-skills: 会話の要約の後である。"), ctx)
+        self.assertTrue(ctx.startswith("dev プラグイン: 会話の要約の後である。"), ctx)
         self.assertLess(ctx.index("要約だけで作業を続けない"), ctx.index("- TASK-2"), "指示の後ろに一覧を置く")
         self.assertIn("`backlog task <id> --plain`", ctx)
         self.assertIn("Implementation Notes", ctx)

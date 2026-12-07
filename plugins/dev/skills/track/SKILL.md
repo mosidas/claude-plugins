@@ -1,6 +1,6 @@
 ---
 name: track
-description: dive で進める作業を backlog のタスクと PR に結びつける連携の層。/dev-skills:dive の起動時に hook が本文を注入する。会話の要約の後の再開の手順も持つ。
+description: dive で進める作業を backlog のタスクと PR に結びつける連携の層。/dev:dive の起動時に hook が本文を注入する。会話の要約の後の再開の手順も持つ。
 disable-model-invocation: true
 ---
 
@@ -26,7 +26,7 @@ playbook を開く前に行う。
 
 1. ブランチの名前を `<type>/<TASK-id>-<slug>`(例: `feat/TASK-12-export-csv`)にする。タスクが無ければ `<type>/<slug>` にする。worktree で作業するときも、この名前のブランチを切る。
 2. タスクがあれば、PR の本文に `タスク: <TASK-id>` の行を書く。
-3. PR を作った後、マージの前に、サブエージェント `dev-skills:gate` を `run_in_background: false` で起動する。渡すのは、リポジトリの絶対パス・base の ref・PR 本文のファイルである。PR 本文のファイルは `gh pr view <番号> --json body -q .body` で書く。「差し戻し」なら直して push し、ゲートをやり直す。ゲートの後に PR の本文かコミットを変えたら、ゲートをやり直す。
+3. PR を作った後、マージの前に、サブエージェント `dev:gate` を `run_in_background: false` で起動する。渡すのは、リポジトリの絶対パス・base の ref・PR 本文のファイルである。PR 本文のファイルは `gh pr view <番号> --json body -q .body` で書く。「差し戻し」なら直して push し、ゲートをやり直す。ゲートの後に PR の本文かコミットを変えたら、ゲートをやり直す。
 4. ゲートが「マージ可」を返したら、本人にマージの承認を求める。依頼がマージまで含んでいれば、それを承認とみなす。承認を求める報告(承認とみなしたときはマージの後の報告)に、ゲートの判定の `- 点検:` の行を書き換えずに写す。承認があれば `gh pr merge` だけでマージし、`gh pr view <番号> --json state -q .state` が `MERGED` を返したら `backlog task edit <id> -s Done` にする。`gh pr merge` が拒まれたとき、`merge_gate.py` の hook がゲートのやり直しを求めたのなら 3. に戻る。それ以外の権限(auto mode の分類器など)で拒まれたなら、別の手段で回避せず、PR の URL とマージのコマンドを本人に渡して止まり、タスクを Done にしない。
 
 ## 4. 再開する

@@ -138,7 +138,7 @@ class 写し(TempDirTestCase):
         self.assertIn(
             "plugins/doc/skills/write-page/SKILL.md: ../track/SKILL.md",
             problems,
-            "dev-skills の track は doc のプラグインの中に無い",
+            "dev の track は doc のプラグインの中に無い",
         )
 
 

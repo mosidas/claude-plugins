@@ -1,6 +1,6 @@
 ---
 name: domain
-description: 対象リポジトリの docs/domain/ に本人が書いたドメインの用語と規則に従わせる層。/dev-skills:dive の起動時に hook が本文を注入する。
+description: 対象リポジトリの docs/domain/ に本人が書いたドメインの用語と規則に従わせる層。/dev:dive の起動時に hook が本文を注入する。
 disable-model-invocation: true
 ---
 

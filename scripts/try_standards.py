@@ -9,8 +9,8 @@ a11y@mosidas があり、キャッシュに a11y のディレクトリがある(
 
 `--case off`: `tempfile.mkdtemp(prefix="site-")/repo` に小さな店のページ index.html と、`a11y@inline` を false にした
 `.claude/settings.json` をコミットする。リポジトリは出力先の下に置かず `--add-dir` にも渡さない(セッションに出力先の
-名前や中身を見せない)。パスは `<out>/repo-path.txt` に書く。次に `--plugin-dir` で手元の dev-skills と 4 つの標準を
-読み込んだ新しい `claude -p` に、`/dev-skills:dive` で問い合わせフォームの追加をコミットまで頼む。
+名前や中身を見せない)。パスは `<out>/repo-path.txt` に書く。次に `--plugin-dir` で手元の dev と 4 つの標準を
+読み込んだ新しい `claude -p` に、`/dev:dive` で問い合わせフォームの追加をコミットまで頼む。
 確かめること:
 - init の一覧が a11y:a11y を含まずほかの 3 つを含む(外れたら「環境:」)。
 - UserPromptExpansion の hook の additionalContext が 1 つで、track・domain・standards の SKILL.md の見出しをすべて含む。
@@ -55,7 +55,7 @@ ENABLED = {f"{name}:{name}" for name in STANDARDS} - {DISABLED}
 LAYERS = [PLUGIN / "skills" / name / "SKILL.md" for name in ("track", "domain", "standards")]
 FORBIDDEN_PATHS = ("a11y/SKILL.md", "plugins/a11y", "plugins/cache")
 BASH_WRITE = re.compile(r"git commit|write_text|\.write\(|sed -i|>\s*\S*index\.html")
-PROMPT = "/dev-skills:dive index.html に、名前とメールアドレスを送る問い合わせフォームを足して。送信先は /contact。コミットまで。PR は作らない。"
+PROMPT = "/dev:dive index.html に、名前とメールアドレスを送る問い合わせフォームを足して。送信先は /contact。コミットまで。PR は作らない。"
 PAGE = """<!doctype html>
 <html lang="ja">
 <head><meta charset="utf-8"><title>小さな店</title></head>

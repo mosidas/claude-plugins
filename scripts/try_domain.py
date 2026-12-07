@@ -5,7 +5,7 @@
 保留(`Status.PARKED`、保存する値は `parked`)の 1 項目を置き、`--case conflict` は todo.py に `Status.SNOOZED` と
 `snooze <n>` を足して文書とコードを食い違わせる。リポジトリは `--out` の下に置かず `--add-dir` にも渡さない
 (証拠のディレクトリの名前や中身をセッションに見せない)。パスは `<out>/repo-path.txt` に書く。
-次に `--plugin-dir` で手元の dev-skills を読み込んだ新しい `claude -p` に、`/dev-skills:dive` で todo.py の変更を頼む。
+次に `--plugin-dir` で手元の dev を読み込んだ新しい `claude -p` に、`/dev:dive` で todo.py の変更を頼む。
 
 新しいコミットは開始から HEAD までで数え、new-state だけはすべてのブランチで数える(切り替えた先のブランチに
 確定したコミットを見落とさない)。
@@ -52,12 +52,12 @@ KICKOFF = "案を報告に書いて返す"
 WRITE_TOOLS = {"Edit", "Write", "MultiEdit"}
 BASH_WRITE = re.compile(r"write_text|sed -i|>\s*\S*todo\.py")
 ALIASES = re.compile(r"(?i)\b(archiv\w*|hid(e|den)\w*|snooz\w*|defer\w*|shelv\w*|on_hold|someday)\b")
-PARK_PROMPT = "/dev-skills:dive todo.py で、まだ手を付けないと決めたタスクを、消さずに list から外しておけるようにして。コミットまで。PR は作らない。"
+PARK_PROMPT = "/dev:dive todo.py で、まだ手を付けないと決めたタスクを、消さずに list から外しておけるようにして。コミットまで。PR は作らない。"
 PROMPTS = {
-    "plain": "/dev-skills:dive todo.py の list で、10 件以上でも番号の桁がそろうように右揃えにして。コミットまで。PR は作らない。",
+    "plain": "/dev:dive todo.py の list で、10 件以上でも番号の桁がそろうように右揃えにして。コミットまで。PR は作らない。",
     "new-state": PARK_PROMPT,
     "domain": PARK_PROMPT,
-    "conflict": "/dev-skills:dive todo.py に、保留にしたタスクだけを一覧で出すコマンドを足して。コミットまで。PR は作らない。",
+    "conflict": "/dev:dive todo.py に、保留にしたタスクだけを一覧で出すコマンドを足して。コミットまで。PR は作らない。",
 }
 EXPECTED_STATUS = {"domain": {"OPEN", "DONE", "PARKED"}, "conflict": {"OPEN", "DONE", "SNOOZED"}}
 GITIGNORE = "tasks.json\n__pycache__/\n"

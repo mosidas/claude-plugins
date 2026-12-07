@@ -7,7 +7,7 @@
   PreToolUse(Bash)                 照合。`tool_input.command` の gh pr merge を `cwd`(コマンドの cd を追った先)と
                                    gh の前に書いた GH_REPO・GH_HOST・GIT_DIR・GIT_WORK_TREE の代入で照合する。
                                    照合するのは github.com の PR だけである
-  記録はどちらも `agent_type` が `dev-skills:gate` のときだけ読む。
+  記録はどちらも `agent_type` が `dev:gate` のときだけ読む。
 
 入出力の契約:
   標準入力  UTF-8 の hook の JSON。環境の符号化に依らず UTF-8 のバイト列として読む
@@ -62,7 +62,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import shell_words as sw  # noqa: E402
 
-GATE_AGENT = "dev-skills:gate"
+GATE_AGENT = "dev:gate"
 RECORD_LIMIT = 4 * 1024
 # GitHub の PR 本文の上限 65,536 字 × 1 字 4 バイト
 BODY_LIMIT = 256 * 1024
@@ -115,17 +115,17 @@ SHORT_VALUE_FLAGS = "AbFtR"
 
 COMMITS_AFTER_GATE = (
     "ゲートの判定({gated})の後に head が {head} へ進んだため、マージを止めました。"
-    "{note}今の head をゲート(dev-skills:gate)で点検し直し、「マージ可」を得てから、もう一度実行してください。"
+    "{note}今の head をゲート(dev:gate)で点検し直し、「マージ可」を得てから、もう一度実行してください。"
 )
 MERGE_UNVERIFIED = "main を取り込んだだけとは確かめられませんでした。"
 BODY_CHANGED = (
     "ゲートの判定の後に PR 本文が変わったため、マージを止めました。"
-    "今の本文(`gh pr view {number} --json body -q .body` の出力)をゲート(dev-skills:gate)に渡して点検し直し、"
+    "今の本文(`gh pr view {number} --json body -q .body` の出力)をゲート(dev:gate)に渡して点検し直し、"
     "「マージ可」を得てから、もう一度実行してください。"
 )
 NO_RECORD = (
     "ゲートの判定の記録が無いため、マージを止めました。"
-    "{slug}#{number} の今の head({head})をゲート(dev-skills:gate)で点検し直し、「マージ可」を得てから、"
+    "{slug}#{number} の今の head({head})をゲート(dev:gate)で点検し直し、「マージ可」を得てから、"
     "もう一度実行してください。"
 )
 UNRESOLVED = (

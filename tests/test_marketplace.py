@@ -1,6 +1,6 @@
 """マーケットプレイスが登録する全プラグインの hooks・スキル・エージェントの特性テスト。
 
-利用者が受け取る登録(hooks の一覧・doc と respond と dev-skills のスキルとエージェント・標準と流行のプラグインの構成)を固定し、
+利用者が受け取る登録(hooks の一覧・doc と respond と dev のスキルとエージェント・標準と流行のプラグインの構成)を固定し、
 README の「1. 提供するもの」の表を全プラグインのスキル・エージェント・hooks の実物と突き合わせる。
 """
 
@@ -118,20 +118,20 @@ class MarketplaceTest(unittest.TestCase):
             ("Stop", "", "inspect_stop.py", 150),
             ("Stop", "", "guard_next_line.py", 10),
             ("Stop", "", "guard_reader_context.py", 10),
-            ("SubagentStop", "^dev-skills:gate$", "merge_gate.py", 20),
-            ("UserPromptExpansion", "^dev-skills:dive$", "inject_dive_layers.py", 10),
+            ("SubagentStop", "^dev:gate$", "merge_gate.py", 20),
+            ("UserPromptExpansion", "^dev:dive$", "inject_dive_layers.py", 10),
         ])
         self.assertEqual(registered, expected)
 
-    def test_dev_skillsのagentsの列挙が手元とpstackのエージェントのファイルと一致する(self) -> None:
-        (root,) = [root for name, root in plugins() if name == "dev-skills"]
+    def test_devのagentsの列挙が手元とpstackのエージェントのファイルと一致する(self) -> None:
+        (root,) = [root for name, root in plugins() if name == "dev"]
         manifest = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         files = sorted(f"./{path.relative_to(root).as_posix()}" for path in [*root.glob("agents/*.md"), *root.glob("pstack/agents/*.md")])
         self.assertIn("./pstack/agents/poteto-agent.md", files)
         self.assertEqual(sorted(manifest.get("agents", [])), files)
 
-    def test_dev_skillsのskillsが手元とpstackのスキルのディレクトリを含む(self) -> None:
-        (root,) = [root for name, root in plugins() if name == "dev-skills"]
+    def test_devのskillsが手元とpstackのスキルのディレクトリを含む(self) -> None:
+        (root,) = [root for name, root in plugins() if name == "dev"]
         manifest = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         self.assertIn("./skills", manifest.get("skills", []))
         self.assertIn("./pstack/skills", manifest.get("skills", []))
@@ -192,7 +192,7 @@ class MarketplaceTest(unittest.TestCase):
 
     def test_標準と流行の層が名指すスキルが標準と流行のプラグインと一致する(self) -> None:
         roots = dict(plugins())
-        layer = (roots["dev-skills"] / "skills" / "standards" / "SKILL.md").read_text(encoding="utf-8")
+        layer = (roots["dev"] / "skills" / "standards" / "SKILL.md").read_text(encoding="utf-8")
         named = {match.group(1) for match in re.finditer(r"`(\w[\w-]*):\1`", layer)}
         self.assertEqual(named, set(STANDARDS) | TRENDS)
 

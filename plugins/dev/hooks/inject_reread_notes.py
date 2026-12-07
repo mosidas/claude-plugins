@@ -36,7 +36,7 @@ TITLE_LIMIT = 200
 LINE_BREAKING = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 TRACK = Path(__file__).resolve().parent.parent / "skills" / "track" / "SKILL.md"
 
-HEADING = "dev-skills: 会話の要約の後である。\n"
+HEADING = "dev プラグイン: 会話の要約の後である。\n"
 LISTED = (
     HEADING + "要約だけで作業を続けない。要約に書かれた作業のタスクを下の一覧から id かタイトルで選び、"
     f"`backlog task <id> --plain` で Implementation Notes を読み、`{TRACK}` の 4.(再開する)の手順で再開点を決めてから続ける。"

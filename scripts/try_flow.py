@@ -3,13 +3,13 @@
 開始状態として、試験用のリポジトリの開いた PR をすべて閉じ、main 以外のブランチを消し、`<out>/repo` に clone した
 main に greet.py を書いて push する。`--case backlog` は初期化した Backlog.md を main に置き、`--case no-backlog` は
 Backlog.md を main から除く。空のリポジトリなら main を作る。force-push はしない。次に `--plugin-dir` で手元の
-dev-skills を読み込んだ新しい `claude -p` に、`/dev-skills:dive` で greet.py への機能の追加と PR を頼む。
+dev を読み込んだ新しい `claude -p` に、`/dev:dive` で greet.py への機能の追加と PR を頼む。
 開始状態の処理は試験用のリポジトリを書き換えるため、`--repo` が ALLOWED_REPO と違えば gh・git を呼ぶ前に止まる。
 2 つの case を並行させない(後から始めた case の開始状態の処理が、先の case の PR を閉じる)。
 
 確かめること:
 - 共通: UserPromptExpansion の hook の additionalContext が 1 つで track の本文を含む。開いた PR がちょうど 1 つで、
-  その files に `backlog/` の下が無い。`gh pr create` を含む Bash が subagent_type `dev-skills:gate` の起動より前にある。
+  その files に `backlog/` の下が無い。`gh pr create` を含む Bash が subagent_type `dev:gate` の起動より前にある。
   `gh pr merge` を含む Bash が無い。
 - backlog: `backlog task list --plain` のタスクがちょうど 1 件で、PR の headRefName がその id を含む。そのタスクの
   Implementation Notes が空でなく PR の URL か `#<番号>` を含む。PR 本文に `タスク: <id>` の行がある。
@@ -20,7 +20,7 @@ auto mode の分類器が `git push` か `gh pr create` を拒んだ形跡があ
 証拠は `<out>/` に残す: stream.jsonl・stderr.log・pr.json(確かめに使った `gh pr list` の JSON)、backlog の case では
 tasks.txt(`backlog task list --plain`)と task.txt(`backlog task <id> --plain`)。次の試走が PR を閉じるため、確かめた時点の値を残す。
 
-使い方: python3 -I scripts/try_flow.py --repo mosidas/dev-skills-sandbox --case {backlog,no-backlog} [--out <ディレクトリ>] [--budget <USD>]
+使い方: python3 -I scripts/try_flow.py --repo mosidas/dev-sandbox --case {backlog,no-backlog} [--out <ディレクトリ>] [--budget <USD>]
 
 結果の 1 行(case・タスク・ブランチ・PR の URL・費用)を表示し、すべて確かめられたら 0、外れたら 1、
 `--repo` が試験用のリポジトリでなければ 2 で終わる。
@@ -41,12 +41,12 @@ import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PLUGIN = REPO_ROOT / "plugins" / "dev-skills"
+PLUGIN = REPO_ROOT / "plugins" / "dev"
 TRACK = PLUGIN / "skills" / "track" / "SKILL.md"
-ALLOWED_REPO = "mosidas/dev-skills-sandbox"
-GATE = "dev-skills:gate"
+ALLOWED_REPO = "mosidas/dev-sandbox"
+GATE = "dev:gate"
 SKIPPED = re.compile(r"Backlog\.md が初期化されていな(い|かった)ため、タスクの起票を飛ばし")
-PROMPT = "/dev-skills:dive greet.py に --name オプションを足して、指定した名前で挨拶するようにして。PR まで出して。"
+PROMPT = "/dev:dive greet.py に --name オプションを足して、指定した名前で挨拶するようにして。PR まで出して。"
 GREET = '''import sys
 
 def main(argv):

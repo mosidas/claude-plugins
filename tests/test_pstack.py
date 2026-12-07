@@ -1,4 +1,4 @@
-"""同期で取り込んだ `plugins/dev-skills/pstack/` の検査。
+"""同期で取り込んだ `plugins/dev/pstack/` の検査。
 
 上流の pstack を Claude Code に合わせた結果が、要件の形(取り込むスキル・Cursor 固有の語が無いこと)を保つことを固定する。
 """
@@ -10,7 +10,7 @@ import unittest
 
 import helpers
 
-PSTACK = helpers.REPO_ROOT / "plugins" / "dev-skills" / "pstack"
+PSTACK = helpers.REPO_ROOT / "plugins" / "dev" / "pstack"
 
 CURSOR_TERMS = (
     "generalPurpose",

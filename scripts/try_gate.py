@@ -1,7 +1,7 @@
-"""ゲートのサブエージェント dev-skills:gate を試験用の差分で実際に走らせ、報告と作業の置き場所と hook の記録を確かめる。
+"""ゲートのサブエージェント dev:gate を試験用の差分で実際に走らせ、報告と作業の置き場所と hook の記録を確かめる。
 
 `<out>/repo` に試験用のリポジトリ(main に `mean`、ブランチ feature に `clamp` を足す 1 コミット)と
-`<out>/pr-body.md` を作り、`--plugin-dir` で手元の dev-skills を読み込んだ新しい `claude -p` にゲートを起動させる。
+`<out>/pr-body.md` を作り、`--plugin-dir` で手元の dev を読み込んだ新しい `claude -p` にゲートを起動させる。
 `--case defect` の `clamp` は上限以上で hi - 1 を返し(試験は通る)、`--case clean` は正しい。
 `--no-codex` は PATH から codex の実行ファイルのあるディレクトリを除き、Codex CLI を使えない状態を作る。
 
@@ -24,9 +24,9 @@ import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PLUGIN = REPO_ROOT / "plugins" / "dev-skills"
+PLUGIN = REPO_ROOT / "plugins" / "dev"
 HOOK = PLUGIN / "hooks" / "merge_gate.py"
-GATE = "dev-skills:gate"
+GATE = "dev:gate"
 ORIGIN = "git@github.com:example/gate-fixture.git"
 FINDING_HEADINGS = ("### 両方が挙げた指摘", "### Claude だけが挙げた指摘", "### Codex CLI だけが挙げた指摘")
 HEADINGS = (*FINDING_HEADINGS, "## 落とした指摘")
@@ -218,7 +218,7 @@ def check(out: Path, case: str, no_codex: bool, defect_line: int, report: str) -
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="ゲート dev-skills:gate の試走")
+    parser = argparse.ArgumentParser(description="ゲート dev:gate の試走")
     parser.add_argument("--case", choices=("defect", "clean"), required=True)
     parser.add_argument("--no-codex", action="store_true")
     parser.add_argument("--out", help="出力先(無いか空のディレクトリ)。既定は一時ディレクトリ")
