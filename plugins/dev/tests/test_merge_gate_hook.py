@@ -26,7 +26,7 @@ from unittest import mock
 import helpers
 
 HOOK = helpers.PLUGIN_ROOT / "hooks" / "merge_gate.py"
-GATE = "dev-skills:gate"
+GATE = "dev:gate"
 REPO = "github.com/example/demo"
 GIT_ENV = {
     "GIT_CONFIG_GLOBAL": os.devnull,
@@ -97,7 +97,7 @@ sys.exit(view.get("code", 0))
 
 def no_record(head: str, pr: str = "example/demo#7") -> str:
     return (
-        f"ゲートの判定の記録が無いため、マージを止めました。{pr} の今の head({head[:7]})をゲート(dev-skills:gate)で"
+        f"ゲートの判定の記録が無いため、マージを止めました。{pr} の今の head({head[:7]})をゲート(dev:gate)で"
         "点検し直し、「マージ可」を得てから、もう一度実行してください。"
     )
 
@@ -424,7 +424,7 @@ class MergeGateRecordTest(MergeGateCase):
         self.assertEqual(list(target.iterdir()), [], "リンク先に記録もログも書かない")
 
     def test_ゲートのエージェントでない報告は記録もログもしない(self) -> None:
-        self.record(handback(self.approve(), agent_type="dev-skills:poteto-agent"))
+        self.record(handback(self.approve(), agent_type="dev:poteto-agent"))
         self.record(subagent_stop(self.approve(), agent_type="gate"))
         self.assertFalse(self.store.exists())
         self.record(handback(self.approve()))
@@ -556,7 +556,7 @@ class MergeGateCheckTest(MergeGateCheckCase):
         self.assertEqual(
             reason,
             f"ゲートの判定({self.head[:7]})の後に head が {after[:7]} へ進んだため、マージを止めました。"
-            "今の head をゲート(dev-skills:gate)で点検し直し、「マージ可」を得てから、もう一度実行してください。",
+            "今の head をゲート(dev:gate)で点検し直し、「マージ可」を得てから、もう一度実行してください。",
         )
         self.assertEqual(self.checked(), [("warn", "commits_after_gate", PR_URL, after)])
         self.assertEqual([e.get("detail") for e in self.events()], ["not_merge"], "マージでないコミットで止めた")
@@ -568,7 +568,7 @@ class MergeGateCheckTest(MergeGateCheckCase):
         self.assertEqual(
             reason,
             "ゲートの判定の後に PR 本文が変わったため、マージを止めました。今の本文(`gh pr view 7 --json body -q .body` の出力)を"
-            "ゲート(dev-skills:gate)に渡して点検し直し、「マージ可」を得てから、もう一度実行してください。",
+            "ゲート(dev:gate)に渡して点検し直し、「マージ可」を得てから、もう一度実行してください。",
         )
         self.assertEqual(self.checked(), [("warn", "body_changed", PR_URL, self.head)])
 
@@ -1249,7 +1249,7 @@ class MergeGateMainMergeTest(MergeGateCheckCase):
                     reason,
                     f"ゲートの判定({self.gated[:7]})の後に head が {head[:7]} へ進んだため、マージを止めました。"
                     "main を取り込んだだけとは確かめられませんでした。"
-                    "今の head をゲート(dev-skills:gate)で点検し直し、「マージ可」を得てから、もう一度実行してください。",
+                    "今の head をゲート(dev:gate)で点検し直し、「マージ可」を得てから、もう一度実行してください。",
                 )
         for base in ("../main", "-main", "ma in"):
             with self.subTest(base=base):

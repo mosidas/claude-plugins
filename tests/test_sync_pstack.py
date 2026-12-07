@@ -28,7 +28,7 @@ name: dive
 description: fixture
 ---
 
-Run `/dev-skills:dive` to start.
+Run `/dev:dive` to start.
 Agents read `skills/dive/SKILL.md` first.
 The **dive** skill installs `poteto-mode-tools`.
 """
@@ -93,12 +93,12 @@ class SyncPstackTest(helpers.TempDirTestCase):
         self.repo = self.tmp / "repo"
         self.script = self.repo / "scripts" / "sync_pstack.py"
         self.patches = self.repo / "scripts" / "pstack-patches"
-        self.target = self.repo / "plugins" / "dev-skills" / "pstack"
+        self.target = self.repo / "plugins" / "dev" / "pstack"
         self.script.parent.mkdir(parents=True)
         shutil.copy(helpers.REPO_ROOT / "scripts" / "sync_pstack.py", self.script)
         self.patches.mkdir()
-        self.write("repo/plugins/dev-skills/pstack/skills/old/SKILL.md", "old\n")
-        self.write("repo/plugins/dev-skills/pstack/UPSTREAM", "0" * 40 + "\n")
+        self.write("repo/plugins/dev/pstack/skills/old/SKILL.md", "old\n")
+        self.write("repo/plugins/dev/pstack/UPSTREAM", "0" * 40 + "\n")
 
     def git(self, cwd: Path, *args: str) -> str:
         return subprocess.run(
@@ -145,7 +145,7 @@ class SyncPstackTest(helpers.TempDirTestCase):
         sha = self.make_upstream()
         self.assertSucceeded(self.sync(sha))
         first = self.snapshot()
-        self.assertEqual(first["dev-skills/pstack/UPSTREAM"][0], f"{sha}\n".encode(), "1 回目の同期が書き出した")
+        self.assertEqual(first["dev/pstack/UPSTREAM"][0], f"{sha}\n".encode(), "1 回目の同期が書き出した")
         self.assertSucceeded(self.sync(sha))
         self.assertEqual(self.snapshot(), first)
 

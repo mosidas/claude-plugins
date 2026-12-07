@@ -1,8 +1,8 @@
-# dev-skills
+# claude-plugins
 
-Claude Code の 9 つのプラグイン(dev-skills・doc・respond と、標準のプラグイン secure・a11y・http-api・observe と、流行のプラグイン design-ui・tooling)を登録するマーケットプレイスである。プラグインは別々に有効・無効にできる。
+Claude Code の 9 つのプラグイン(dev・doc・respond と、標準のプラグイン secure・a11y・http-api・observe と、流行のプラグイン design-ui・tooling)を登録するマーケットプレイスである。プラグインは別々に有効・無効にできる。
 
-dev-skills は、開発作業で使うスキルとサブエージェントを提供し、`/dev-skills:dive` の起動時に Backlog.md の状態と backlog・GitHub flow との連携の層とドメインの層を注入し、会話の要約の後に In Progress のタスクの Notes を読み直す指示を注入し、コミットと PR 本文のセッション URL を拒否する hooks も提供する。ゲート(gate)の判定を記録し、`gh pr merge` の前にゲートの記録と照合する hook もある。
+dev は、開発作業で使うスキルとサブエージェントを提供し、`/dev:dive` の起動時に Backlog.md の状態と backlog・GitHub flow との連携の層とドメインの層を注入し、会話の要約の後に In Progress のタスクの Notes を読み直す指示を注入し、コミットと PR 本文のセッション URL を拒否する hooks も提供する。ゲート(gate)の判定を記録し、`gh pr merge` の前にゲートの記録と照合する hook もある。
 
 doc は、文書と図を書くスキルを提供し、日本語 Markdown を書き込むたびに検査し、sed・perl・python のコマンドで .md を書き換える前に止める hooks も提供する。
 
@@ -16,12 +16,12 @@ respond は、会話の応答の形を定めるスキル respond を提供し、
 
 | 構成要素 | プラグイン | 種別 | 役割 |
 | :-- | :-- | :-- | :-- |
-| `gate` | dev-skills | サブエージェント(`plugins/dev-skills/agents/`) | PR を作った後・マージの前に、Claude と Codex CLI の 2 席で同じ差分を独立に点検し、実行で確かめた指摘を両方・片方だけに分けて「マージ可」か「差し戻し」を返すゲート |
-| `dive` | dev-skills | スキル(`plugins/dev-skills/pstack/skills/`) | 上流の pstack の統括のモード。依頼に合う playbook の手順を Todo に展開し、サブエージェントに委ねながら進める。`/dev-skills:dive` で起動したときだけ働く |
-| `track` | dev-skills | スキル | dive で進める作業を backlog のタスクと PR に結びつける連携の層。タスクの決め方・経過の書き方・ブランチと PR とゲートとマージの順序・再開の手順を持つ。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
-| `domain` | dev-skills | スキル | 対象リポジトリの `docs/domain/` に本人が書いたドメインの用語と規則に従わせる層。読む・従う・新しい用語と状態と規則を本人に聞く・コードと文書の食い違いの扱い・サブエージェントへの渡し方を持つ。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
-| `standards` | dev-skills | スキル | 標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルのうち、セッションのスキルの一覧にある(有効な)ものだけを dive の統括に読ませ、書くサブエージェントにも渡させる標準と流行の層。自動では読み込まれず、`/dev-skills:dive` の起動時に hook が本文を注入する |
-| pstack の 49 スキル・`poteto-agent`・`comment-sicko` | dev-skills | スキル・サブエージェント(`plugins/dev-skills/pstack/`) | 上流の pstack から英語の本文のまま取り込んだ原則ごとのスキル・状況スキルと、dive と no-comments が起動するサブエージェント。スキルは自動では読み込まれず、dive が手順の中で読むか、`/dev-skills:<名前>` で呼んだときに働く。取り込み方と見送ったスキルは 6.3.(pstack の同期)にある |
+| `gate` | dev | サブエージェント(`plugins/dev/agents/`) | PR を作った後・マージの前に、Claude と Codex CLI の 2 席で同じ差分を独立に点検し、実行で確かめた指摘を両方・片方だけに分けて「マージ可」か「差し戻し」を返すゲート |
+| `dive` | dev | スキル(`plugins/dev/pstack/skills/`) | 上流の pstack の統括のモード。依頼に合う playbook の手順を Todo に展開し、サブエージェントに委ねながら進める。`/dev:dive` で起動したときだけ働く |
+| `track` | dev | スキル | dive で進める作業を backlog のタスクと PR に結びつける連携の層。タスクの決め方・経過の書き方・ブランチと PR とゲートとマージの順序・再開の手順を持つ。自動では読み込まれず、`/dev:dive` の起動時に hook が本文を注入する |
+| `domain` | dev | スキル | 対象リポジトリの `docs/domain/` に本人が書いたドメインの用語と規則に従わせる層。読む・従う・新しい用語と状態と規則を本人に聞く・コードと文書の食い違いの扱い・サブエージェントへの渡し方を持つ。自動では読み込まれず、`/dev:dive` の起動時に hook が本文を注入する |
+| `standards` | dev | スキル | 標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルのうち、セッションのスキルの一覧にある(有効な)ものだけを dive の統括に読ませ、書くサブエージェントにも渡させる標準と流行の層。自動では読み込まれず、`/dev:dive` の起動時に hook が本文を注入する |
+| pstack の 49 スキル・`poteto-agent`・`comment-sicko` | dev | スキル・サブエージェント(`plugins/dev/pstack/`) | 上流の pstack から英語の本文のまま取り込んだ原則ごとのスキル・状況スキルと、dive と no-comments が起動するサブエージェント。スキルは自動では読み込まれず、dive が手順の中で読むか、`/dev:<名前>` で呼んだときに働く。取り込み方と見送ったスキルは 6.3.(pstack の同期)にある |
 | `write` | doc | スキル | 日本語の文書の依頼を受ける入口。場面ごとに読む資料・文書の原則の索引・種類の決め方と種類ごとの playbook(`playbooks/`。13 種類)を持ち、規則は固定の番号を振った一覧(`references/rules.md`)で引く |
 | `principle-decide-the-reader`・`principle-one-type-per-document`・`principle-agree-on-the-outline`・`principle-lead-with-the-conclusion`・`principle-stay-within-the-evidence`・`principle-one-place-per-fact`・`principle-preserve-meaning-when-revising`・`principle-review-with-fresh-eyes`・`principle-test-with-the-reader`・`principle-write-only-the-current-state` | doc | スキル | 文書の原則の葉。説明文では起動せず(`disable-model-invocation: true`)、`write` の原則の索引からパスで読む |
 | `write-message`・`draw-diagram`・`write-pr-body` | doc | スキル | 他者へ送る短いメッセージ・説明のための図・PR 本文とコミットメッセージの依頼で起動し、`write` の該当する playbook へ送る薄いスキル。本文は説明文と送り先だけを持つ。`draw-diagram` と `write-pr-body` は入口の `write` を読ませず、playbook(`diagram.md`・`pr-body.md`)を直接指す |
@@ -34,21 +34,21 @@ respond は、会話の応答の形を定めるスキル respond を提供し、
 | `design-ui` | design-ui | スキル | 画面の見た目と UI の部品・書き方を主流で決める手順。対象リポジトリのデザインシステム・プラットフォームの公式の指針・保守の止まったものを除いた採用の数の順に調べ、採用したものと根拠を報告する |
 | `tooling` | tooling | スキル | 道具と書き方を主流で選ぶ手順。公式の推奨・保守の止まったものを除いた採用の数の順に調べ、採用した道具と根拠を報告する |
 | `plugins/respond/hooks/inject_respond.py` | respond | hook(SessionStart) | セッション開始時に `plugins/respond/skills/respond/SKILL.md` の本文を注入する |
-| `plugins/dev-skills/hooks/inject_reread_notes.py` | dev-skills | hook(SessionStart の compact) | 会話の要約の後に、In Progress のタスクの一覧と、要約に書かれたタスクの Implementation Notes を読み直す指示を注入する |
-| `plugins/dev-skills/hooks/inject_dive_layers.py` | dev-skills | hook(UserPromptExpansion) | `/dev-skills:dive` の起動時に、Backlog.md の状態の行と `plugins/dev-skills/skills/track/SKILL.md`・`plugins/dev-skills/skills/domain/SKILL.md`・`plugins/dev-skills/skills/standards/SKILL.md` の本文を注入する |
-| `plugins/dev-skills/hooks/guard_session_url.py` | dev-skills | hook(PreToolUse) | コミットと PR 本文に入るセッション URL を実行前に止める |
+| `plugins/dev/hooks/inject_reread_notes.py` | dev | hook(SessionStart の compact) | 会話の要約の後に、In Progress のタスクの一覧と、要約に書かれたタスクの Implementation Notes を読み直す指示を注入する |
+| `plugins/dev/hooks/inject_dive_layers.py` | dev | hook(UserPromptExpansion) | `/dev:dive` の起動時に、Backlog.md の状態の行と `plugins/dev/skills/track/SKILL.md`・`plugins/dev/skills/domain/SKILL.md`・`plugins/dev/skills/standards/SKILL.md` の本文を注入する |
+| `plugins/dev/hooks/guard_session_url.py` | dev | hook(PreToolUse) | コミットと PR 本文に入るセッション URL を実行前に止める |
 | `plugins/doc/hooks/guard_md_rewrite.py` | doc | hook(PreToolUse) | sed・perl・python のコマンドで `.md`・`.markdown` を書き換える操作を実行前に止め、Edit か Write で直すよう返す |
 | `plugins/doc/hooks/inspect_write.py` | doc | hook(PostToolUse) | 日本語 Markdown の書き込み直後に `lint.py` を実行し、検出があれば書き直しを促す警告を、見出しが 10 を超える文書では推敲の分担の通知を返す(通知は同じファイルに対して状態ファイルが削除されるまで初回だけ出す。Stop は重大カテゴリの検出が残っていない完了のときに状態ファイルを削除するので、通常は 1 回の応答につき初回だけになる。検出が残ったままブロックの上限に達すると、重大カテゴリの検出がすべて解消された完了(状態ファイルの削除)まで再び出ない) |
 | `plugins/doc/hooks/inspect_stop.py` | doc | hook(Stop) | セッション完了時に再検査し、重大カテゴリの検出が残るあいだ完了を差し戻す |
 | `plugins/respond/hooks/guard_next_line.py` | respond | hook(Stop) | 応答の最後の「次:」の行が記号で名付けた案を選ばせていれば完了を止め、選択肢ごとに中身を書いた「次:」の行への書き直しを求める |
 | `plugins/respond/hooks/guard_reader_context.py` | respond | hook(Stop) | 応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定を検出し、同じターンの続きの応答で直した文だけを書かせる |
-| `plugins/dev-skills/hooks/merge_gate.py` | dev-skills | hook(PreToolUse・PostToolUse・SubagentStop) | ゲート(gate)の判定を記録し、`gh pr merge` の前に PR の head と本文を記録と照合する |
+| `plugins/dev/hooks/merge_gate.py` | dev | hook(PreToolUse・PostToolUse・SubagentStop) | ゲート(gate)の判定を記録し、`gh pr merge` の前に PR の head と本文を記録と照合する |
 
-スキルは Claude Code が用途を判断して自動で読み込む。`/<プラグイン名>:<スキル名>`(`/dev-skills:dive`・`/doc:write`)で明示的に呼んでもよい。サブエージェントは `dev-skills:gate` のように plugin 名つきで起動する。respond は SessionStart hook が常時適用する。hooks に呼び出しの操作はない。プラグインを有効にしたセッションでは、次のときに自動で発火する。
+スキルは Claude Code が用途を判断して自動で読み込む。`/<プラグイン名>:<スキル名>`(`/dev:dive`・`/doc:write`)で明示的に呼んでもよい。サブエージェントは `dev:gate` のように plugin 名つきで起動する。respond は SessionStart hook が常時適用する。hooks に呼び出しの操作はない。プラグインを有効にしたセッションでは、次のときに自動で発火する。
 
 - セッション開始
 - 会話の要約の後
-- `/dev-skills:dive` の起動
+- `/dev:dive` の起動
 - `git commit`・`gh pr create`・`gh pr edit`・`gh pr merge` の実行前
 - sed・perl・python で .md を書き換えるコマンドの実行前
 - ゲート(gate)の報告の受け取り
@@ -60,13 +60,13 @@ respond は、会話の応答の形を定めるスキル respond を提供し、
 - `uv` が使えること。`lint.py` は形態素解析に sudachipy を使い、依存は `uv run` がスクリプト先頭の宣言から解決する。`uv` が無い環境では hooks は検査を行わず、スキルは規範に沿って目視で点検する。
 - `semantic.py`(文埋め込みで話題の平板さを検出する opt-in の検出器)だけは torch と sentence-transformers に依存し、初めて実行するときにモデル約 1GB をダウンロードする。hooks からは呼ばない。
 - 図の playbook が使う `plugins/doc/skills/write/scripts/render.py` による PNG 出力は Google Chrome を必要とする(パスは環境変数 `CHROME_BIN` で変更できる)。Chrome が無い環境では `--png` を付けずに実行し、照合と検査だけを行う。Claude Code のサンドボックス内では Chrome が起動できないため、PNG 出力はサンドボックス外で実行する。
-- dive の Babysit と Shipping の playbook が使う PR の見張り(`plugins/dev-skills/pstack/skills/dive/scripts/watch-pr/watch-pr`)は Bun を必要とし、初めて実行するときに `bun install --frozen-lockfile` で依存の commander を取得する。Bun が無い環境では `env: bun: No such file or directory` を表示し、終了コード 127 で止まる。そのときは見張りの代わりに `gh pr checks <番号> --watch` と `gh pr view <番号>` で CI とレビューの状態を読む。
+- dive の Babysit と Shipping の playbook が使う PR の見張り(`plugins/dev/pstack/skills/dive/scripts/watch-pr/watch-pr`)は Bun を必要とし、初めて実行するときに `bun install --frozen-lockfile` で依存の commander を取得する。Bun が無い環境では `env: bun: No such file or directory` を表示し、終了コード 127 で止まる。そのときは見張りの代わりに `gh pr checks <番号> --watch` と `gh pr view <番号>` で CI とレビューの状態を読む。
 
 ## 3. 導入
 
 ```console
-$ claude plugin marketplace add mosidas/dev-skills
-$ claude plugin install dev-skills@mosidas
+$ claude plugin marketplace add mosidas/claude-plugins
+$ claude plugin install dev@mosidas
 $ claude plugin install doc@mosidas
 $ claude plugin install respond@mosidas
 $ claude plugin install secure@mosidas
@@ -77,7 +77,7 @@ $ claude plugin install design-ui@mosidas
 $ claude plugin install tooling@mosidas
 ```
 
-プラグインは別々にインストールできる。どのプラグインも、ほかのプラグインのスキルをパスや節番号で引かない。標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルは、dev-skills の standards が、セッションのスキルの一覧にあるときだけ読ませる。そのため、プロジェクトで必要になるプラグインだけを有効にしてよい。
+プラグインは別々にインストールできる。どのプラグインも、ほかのプラグインのスキルをパスや節番号で引かない。標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルは、dev の standards が、セッションのスキルの一覧にあるときだけ読ませる。そのため、プロジェクトで必要になるプラグインだけを有効にしてよい。
 
 設定ファイルで宣言してもよい。マーケットプレイスの宣言はユーザー設定(`~/.claude/settings.json`)に書く。ネットワーク上のマーケットプレイスはプロジェクト設定では信頼されないためである。
 
@@ -85,7 +85,7 @@ $ claude plugin install tooling@mosidas
 {
   "extraKnownMarketplaces": {
     "mosidas": {
-      "source": { "source": "github", "repo": "mosidas/dev-skills" }
+      "source": { "source": "github", "repo": "mosidas/claude-plugins" }
     }
   }
 }
@@ -96,7 +96,7 @@ $ claude plugin install tooling@mosidas
 ```json
 {
   "enabledPlugins": {
-    "dev-skills@mosidas": true,
+    "dev@mosidas": true,
     "doc@mosidas": true,
     "respond@mosidas": true
   }
@@ -122,17 +122,17 @@ doc 3.0.0 で `write-slide` を削除した。スライドの依頼は入口の 
 | hook | プラグイン | 発火 | 動作 |
 | :-- | :-- | :-- | :-- |
 | SessionStart(すべての source) | respond | セッション開始時 | `plugins/respond/skills/respond/SKILL.md` の本文を frontmatter を除いて注入する |
-| SessionStart(compact) | dev-skills | 会話の要約の後 | In Progress のタスクの一覧と、要約に書かれたタスクの Implementation Notes を読んで再開点を決めてから続ける指示を注入する |
-| UserPromptExpansion(`^dev-skills:dive$`) | dev-skills | `/dev-skills:dive` の起動時 | Backlog.md の状態の行と track・domain・standards の本文を注入する |
-| PreToolUse(Bash) | dev-skills | `git commit`・`gh pr create`・`gh pr edit` の実行前 | セッション URL か `Claude-Session:` の行があれば exit 2 で止め、理由を 1 行で返す |
+| SessionStart(compact) | dev | 会話の要約の後 | In Progress のタスクの一覧と、要約に書かれたタスクの Implementation Notes を読んで再開点を決めてから続ける指示を注入する |
+| UserPromptExpansion(`^dev:dive$`) | dev | `/dev:dive` の起動時 | Backlog.md の状態の行と track・domain・standards の本文を注入する |
+| PreToolUse(Bash) | dev | `git commit`・`gh pr create`・`gh pr edit` の実行前 | セッション URL か `Claude-Session:` の行があれば exit 2 で止め、理由を 1 行で返す |
 | PreToolUse(Bash) | doc | sed・perl・python で `.md`・`.markdown` を書き換えるコマンドの実行前 | exit 2 で止め、前後の文を読んで Edit で 1 か所ずつ直すか、直した全文を Write で書くよう 1 行で返す |
-| PreToolUse(Bash) | dev-skills | `gh pr merge` の実行前 | PR の head と本文をゲート(gate)の判定の記録と照合する。記録どおりなら何も返さずに通し、記録が無いか、ゲートの後に本文を変えたかコミットを追加したなら deny してゲートでの点検のやり直しを求め、照合できなければ本人の確認(ask)を求める |
-| PostToolUse(SubagentHandback) | dev-skills | ゲート(gate)が SubagentHandback で報告を返した直後 | 報告の「## 判定」を読み、「マージ可」なら記録を書き、「差し戻し」なら同じ SHA の記録を削除する |
+| PreToolUse(Bash) | dev | `gh pr merge` の実行前 | PR の head と本文をゲート(gate)の判定の記録と照合する。記録どおりなら何も返さずに通し、記録が無いか、ゲートの後に本文を変えたかコミットを追加したなら deny してゲートでの点検のやり直しを求め、照合できなければ本人の確認(ask)を求める |
+| PostToolUse(SubagentHandback) | dev | ゲート(gate)が SubagentHandback で報告を返した直後 | 報告の「## 判定」を読み、「マージ可」なら記録を書き、「差し戻し」なら同じ SHA の記録を削除する |
 | PostToolUse(Write / Edit / MultiEdit / NotebookEdit) | doc | 日本語 Markdown の書き込み直後 | `lint.py` を `--json` で実行し、検出があるか、`lint.py` が分担の通知を出したとき(見出しが 10 を超える文書)に警告を返す。通知は同じファイルに対して状態ファイルが削除されるまで初回だけ出す。Stop は重大カテゴリの検出が残っていない完了のときに状態ファイルを削除するので、通常は 1 回の応答につき初回だけになる。検出が残ったままブロックの上限に達すると、重大カテゴリの検出がすべて解消された完了(状態ファイルの削除)まで再び出ない。書き込みは取り消さない |
 | Stop | doc | セッション完了時 | そのセッションで検査したファイルを再検査し、重大カテゴリの検出が残るあいだ完了をブロックする |
 | Stop | respond | 応答の完了時 | 最後の「次:」の行が記号で名付けた案を選ばせていれば、1 ターンに 1 回だけ完了をブロックし、中身を書いた「次:」の行への書き直しを求める |
 | Stop | respond | 応答の完了時 | 番号だけの並び・名前の無い識別子(`TASK-n`・`#n`)・調べた範囲の無い否定の断定があれば、当たった語と直し方を additionalContext で返し、1 ターンに 1 回だけ同じターンを続けさせる。環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは動かない |
-| SubagentStop(gate) | dev-skills | gate(matcher `^dev-skills:gate$`)の終了時 | PostToolUse(SubagentHandback)と同じく判定を記録する。同じ判定を 2 回読んでも記録は 1 つである |
+| SubagentStop(gate) | dev | gate(matcher `^dev:gate$`)の終了時 | PostToolUse(SubagentHandback)と同じく判定を記録する。同じ判定を 2 回読んでも記録は 1 つである |
 
 `inject_reread_notes.py`(SessionStart(compact))は、会話の要約の後の作業を track 4.(再開する)の手順に戻す。hook は `backlog task list --status "In Progress" --json` を入力の `cwd` で走らせ、`cwd` が使えなければ `CLAUDE_PROJECT_DIR` で走らせる。環境に `BACKLOG_CWD` があれば、backlog CLI は `cwd` でなくその値のプロジェクトを読む。プロジェクトを上のディレクトリへたどって探すのは CLI に任せる。一覧は更新の新しい順に 20 件まで並べ、残りは件数だけを書く。標準入力の JSON は、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らず UTF-8 として読み、出力は ASCII の JSON で書く。hook は指示を注入するだけで、Notes を読んだかを確かめない。
 
@@ -155,7 +155,7 @@ CLI が 3 秒以内に応答しないときと、出力が想定の形でない�
 
 状態が使える以外のときは、理由を `error.type` 付きの 1 行で標準エラーに書く。次のときは何も注入せず、CLI も呼ばない。
 
-- 起動したコマンドが `/dev-skills:dive` でない。
+- 起動したコマンドが `/dev:dive` でない。
 - 標準入力が読めない。
 - track・domain・standards の SKILL.md のどれかが読めない(標準エラーに `error.type=skill_unreadable` を書く)。
 
@@ -265,7 +265,7 @@ hook は検査の設定(`inspection.config.json`)を読まず、`uv` も使わ�
 
 ```
 .claude-plugin/        # マーケットプレイスの登録 marketplace.json
-plugins/dev-skills/    # dev-skills プラグイン(marketplace.json の source)
+plugins/dev/           # dev プラグイン(marketplace.json の source)
   .claude-plugin/      # プラグインのマニフェスト plugin.json
   skills/              # スキル(1 スキル 1 ディレクトリ。SKILL.md と references/・scripts/)
   agents/              # ゲートのサブエージェント gate
@@ -295,7 +295,7 @@ plugins/<流行>/         # 流行のプラグイン design-ui・tooling(2 つ�
   .claude-plugin/      # プラグインのマニフェスト plugin.json
   skills/<流行>/        # 主流を調べる手順と主流から外れるときの決まりだけを書いた SKILL.md
   LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク
-scripts/sync_pstack.py # 上流の pstack を plugins/dev-skills/pstack/ に同期するスクリプト
+scripts/sync_pstack.py # 上流の pstack を plugins/dev/pstack/ に同期するスクリプト
 scripts/pstack-patches/ # 同期のスクリプトが上流の pstack に当てるパッチ(上流の 1 ファイルに 1 パッチ)
 scripts/try_gate.py    # ゲートの gate を試験用の差分で走らせて確かめる試走のスクリプト。使い方は 7.(評価)
 scripts/try_flow.py    # 連携の層 track を GitHub の試験用リポジトリで dive に走らせて確かめる試走のスクリプト。使い方は 7.(評価)
@@ -340,7 +340,7 @@ $ sh -c 'for d in . plugins/*/; do claude plugin validate "$d" --strict || exit 
 
 ### 6.3. pstack の同期
 
-`plugins/dev-skills/pstack/` は、上流の pstack(cursor/plugins の `pstack/`)の指定のコミットを `scripts/sync_pstack.py` が書き出した木である。取り込んだコミットは同じディレクトリの `UPSTREAM` に書かれる。中のファイルは手で直さない。変えたいことはパッチか同期のスクリプトの定数に書き、同期をやり直す。
+`plugins/dev/pstack/` は、上流の pstack(cursor/plugins の `pstack/`)の指定のコミットを `scripts/sync_pstack.py` が書き出した木である。取り込んだコミットは同じディレクトリの `UPSTREAM` に書かれる。中のファイルは手で直さない。変えたいことはパッチか同期のスクリプトの定数に書き、同期をやり直す。
 
 同期はリポジトリのルートで実行する。`--upstream` を省くと GitHub の cursor/plugins から取得し、付けると手元の clone から取得する。
 
@@ -349,11 +349,11 @@ $ python3 scripts/sync_pstack.py <40 桁のコミット>
 $ python3 scripts/sync_pstack.py <40 桁のコミット> --upstream <上流の clone のパス>
 ```
 
-同期のスクリプトは次の順に処理する。途中で止まったときは `plugins/dev-skills/pstack/` を書き換えずに終了コード 1 で終わる。
+同期のスクリプトは次の順に処理する。途中で止まったときは `plugins/dev/pstack/` を書き換えずに終了コード 1 で終わる。
 
 1. 上流の `pstack/` から `skills/`・`agents/`・`LICENSE` を取り出す。`SKIP` に挙げたスキルは取り出さない。上流の `automations/`・`docs/`・`assets/`・`README.md`・`plugin.json`・`.cursor-plugin/` は写さない。
 2. `scripts/pstack-patches/` のパッチを名前の順に当てる。
-3. `MODEL_MAP` に従い、Cursor のモデルの slug を Claude Code のモデルと effort(`opus xhigh` など)に置き換える。`skills/poteto-mode/` を `skills/dive/` に移し、文書の中の `/poteto-mode` を `/dev-skills:dive` に、`poteto-mode` を `dive` に替える。
+3. `MODEL_MAP` に従い、Cursor のモデルの slug を Claude Code のモデルと effort(`opus xhigh` など)に置き換える。`skills/poteto-mode/` を `skills/dive/` に移し、文書の中の `/poteto-mode` を `/dev:dive` に、`poteto-mode` を `dive` に替える。
 4. `unslop` を名指すファイルの本文の先頭(frontmatter と H1 の後)に、unslop の手順を英語の散文に限り、日本語は `respond:respond` と doc のスキルに従うという段落(`ENGLISH_ONLY`)を挿入する。dive を経ずに起動したスキル(teach・recall など)にも、言語の限定が届くようにするためである。`skills/dive/` の下は `SKILL.md` の振り分けの行が言語を分けているので除き、unslop 自身も除く。
 5. `skills/`・`agents/` に Cursor 固有の語(`generalPurpose`・`.cursor`・`cursor-team-kit` など)と置き換えていないモデルの slug が残っていないことを確かめ、書き出し先を入れ替える。
 
@@ -368,9 +368,9 @@ $ python3 scripts/sync_pstack.py <40 桁のコミット> --upstream <上流の c
 | 残っていれば同期を止める Cursor 固有の語 | `scripts/sync_pstack.py` の `TERMS`・`RESIDUE` |
 | 本文の書き換え(サブエージェントの型と道具の名前、Gemini の席と arena の審査役から Codex CLI への付け替え、cursor-team-kit の `/deslop`・`control-ui`・`control-cli` から Claude Code の組み込みの `simplify`・`run` への付け替えなど) | `scripts/pstack-patches/` のパッチ |
 
-パッチは上流の 1 ファイルに 1 つ作る。名前は上流の `pstack/` からの相対パスに `.patch` を付けたもの(`scripts/pstack-patches/skills/arena/SKILL.md.patch` など)にする。パッチは手順 3 の置き換えより前の文面に当てるため、上流のパス(`skills/poteto-mode/`)とモデルの slug(`claude-opus-5-5-high-fast` など)のまま書く。`plugins/dev-skills/pstack/` を直して取った差分は当たらない。
+パッチは上流の 1 ファイルに 1 つ作る。名前は上流の `pstack/` からの相対パスに `.patch` を付けたもの(`scripts/pstack-patches/skills/arena/SKILL.md.patch` など)にする。パッチは手順 3 の置き換えより前の文面に当てるため、上流のパス(`skills/poteto-mode/`)とモデルの slug(`claude-opus-5-5-high-fast` など)のまま書く。`plugins/dev/pstack/` を直して取った差分は当たらない。
 
-パッチは上流の編集用の clone で作る。次の `<dev-skills>` は本リポジトリのルートのパスである。
+パッチは上流の編集用の clone で作る。次の `<claude-plugins>` は本リポジトリのルートのパスである。
 
 1. 上流を clone し、取り込むコミットを checkout する。
    ```console
@@ -380,12 +380,12 @@ $ python3 scripts/sync_pstack.py <40 桁のコミット> --upstream <上流の c
    ```
 2. 既存のパッチを直すときは、先にそのパッチを当てる。
    ```console
-   $ git apply -p1 --directory=pstack <dev-skills>/scripts/pstack-patches/skills/arena/SKILL.md.patch
+   $ git apply -p1 --directory=pstack <claude-plugins>/scripts/pstack-patches/skills/arena/SKILL.md.patch
    ```
 3. `pstack/` の下の対象のファイルを Edit で直す。
 4. そのファイルの差分をパッチに書く。
    ```console
-   $ git diff --relative=pstack/ -- pstack/skills/arena/SKILL.md > <dev-skills>/scripts/pstack-patches/skills/arena/SKILL.md.patch
+   $ git diff --relative=pstack/ -- pstack/skills/arena/SKILL.md > <claude-plugins>/scripts/pstack-patches/skills/arena/SKILL.md.patch
    ```
 5. 同期をやり直す。`--upstream <編集用の clone>` を付けると、GitHub から取得し直さずに済む。
 
@@ -394,7 +394,7 @@ $ python3 scripts/sync_pstack.py <40 桁のコミット> --upstream <上流の c
 1. 編集用の clone で `git checkout -- .` を実行して前の編集を取り消し、`git fetch origin` で新しいコミットを取得して checkout する。
 2. `--reject` を付けてパッチを当てる。当たる hunk は対象のファイルに入り、当たらない hunk は対象のファイルの隣の `.rej` に残る。
    ```console
-   $ git apply -p1 --directory=pstack --reject <dev-skills>/scripts/pstack-patches/<パス>.patch
+   $ git apply -p1 --directory=pstack --reject <claude-plugins>/scripts/pstack-patches/<パス>.patch
    ```
 3. `.rej` の `-` の行は上流の古い文面、`+` の行はパッチの文面である。新しいコミットの文面に `+` の行と同じ書き換え(Cursor 固有の部分を Claude Code に合わせる)を Edit で書き、`.rej` を削除する。
 4. パッチを作る手順の 4 でパッチを作り直す。
@@ -408,7 +408,7 @@ $ python3 scripts/sync_pstack.py <40 桁のコミット> --upstream <上流の c
 新しいコミットに同期したら、次を合わせてから 6.1.(プラグインの変更手順)のテストと validate を通す。
 
 - `CREDITS.md` の pstack の行の「版とコミット」に、新しいコミットの短い SHA と日付を追記する。`tests/test_pstack.py` が `UPSTREAM` の先頭 7 桁と照らす。
-- `plugins/dev-skills/.claude-plugin/plugin.json` の `version` を上げる。
+- `plugins/dev/.claude-plugin/plugin.json` の `version` を上げる。
 - 上流でスキルが増減したときは、新しいスキルを取り込むかを決める。取り込まないスキルは `SKIP` に追加する。`tests/test_pstack.py` のスキルの数と見送ったスキルの一覧も合わせる。上流でエージェントが増えたときは、`plugin.json` の `agents` に追加する。
 
 次の 9 スキルは取り込まない。プロジェクトか `~/.claude/` にスキルや規則を書き込むものは利用者が管理するファイルを書き換え、Cursor の機能に依存するものは Claude Code で動かないためである。
@@ -419,7 +419,7 @@ $ python3 scripts/sync_pstack.py <40 桁のコミット> --upstream <上流の c
 | `create-formal-verification-skill`・`maintain-formal-verification-skill` | 形式検証のスキルを、対象のプロジェクトに生成・保守する |
 | `automate-me` | 会話の記録から利用者の作業の型をスキルにし、プロジェクトに書き込む |
 | `reflect` | 会話から学びを拾い、プロジェクトのスキルに写して直す |
-| `setup-pstack` | 役ごとのモデルの規則を利用者の設定のディレクトリに書く。dev-skills ではモデルを `MODEL_MAP` で決める |
+| `setup-pstack` | 役ごとのモデルの規則を利用者の設定のディレクトリに書く。dev ではモデルを `MODEL_MAP` で決める |
 | `make-bot-ui` | Cursor Automations の webhook に依存する |
 | `poteto-help` | Cursor での導入と Custom Mode を案内する |
 
@@ -453,7 +453,7 @@ $ claude plugin eval plugins/respond --trust-plugin -j 4 --max-cost-usd 5 --no-p
 - llm の grader の PASS の条件にどのアームの出力かが分かる語(アームの名前・評価対象のモデル名)を書かない。採点者がどちらのアームの出力かを知ると採点が偏る。
 - 採点の値だけで判断しない。各アームの出力を自分で読む。採点と読んだ結果が食い違うときは採点基準を先に疑う。
 
-ゲートの gate は `scripts/try_gate.py` で試走する。スクリプトは試験用のリポジトリ(`clamp` を追加する 1 コミット)と PR 本文を一時ディレクトリに作り、`--plugin-dir` で手元の dev-skills を読み込んだ新しい `claude -p` にゲートを起動させる。`--case defect` の `clamp` は上限以上で hi - 1 を返し(追加の試験は通る)、`--case clean` の `clamp` は正しい。`--no-codex` は PATH から codex の実行ファイルのあるディレクトリを除き、Codex CLI を使えない状態で走らせる。
+ゲートの gate は `scripts/try_gate.py` で試走する。スクリプトは試験用のリポジトリ(`clamp` を追加する 1 コミット)と PR 本文を一時ディレクトリに作り、`--plugin-dir` で手元の dev を読み込んだ新しい `claude -p` にゲートを起動させる。`--case defect` の `clamp` は上限以上で hi - 1 を返し(追加の試験は通る)、`--case clean` の `clamp` は正しい。`--no-codex` は PATH から codex の実行ファイルのあるディレクトリを除き、Codex CLI を使えない状態で走らせる。
 
 ```console
 $ python3 -I scripts/try_gate.py --case defect
@@ -469,20 +469,20 @@ $ python3 -I scripts/try_gate.py --case clean --no-codex
 - 作業ツリー: ゲートが試験用のリポジトリの作業ツリーを変えず、worktree を増やさない。
 - 記録: 報告を `merge_gate.py` に SubagentStop の入力で渡すと、「マージ可」なら記録が書かれ、「差し戻し」なら記録が削除される。
 
-1 回の費用は 0.49〜0.59 USD(5 回の試走の `total_cost_usd` の実測。ゲートのサブエージェントの分を含み、Codex CLI の利用分を含まない)、所要時間は 26〜150 秒である。費用の上限は `--budget`(既定 10 USD)で変える。入れ子の `claude -p` は auto mode で走るため、権限の分類器が `codex exec` を拒むと点検は「Claude だけ(Codex CLI を使えなかった: 権限で拒否された)」になり、2 席を期待する試走は外れる(`codex exec` を呼んだ 4 回中 1 回)。そのときは同じコマンドを実行し直す。入れ子のセッションの hook は、試験用のリポジトリ(github.com/example/gate-fixture)の記録と event を `~/.claude/plugins/data/dev-skills-inline/merge-gate/` に残す。
+1 回の費用は 0.49〜0.59 USD(5 回の試走の `total_cost_usd` の実測。ゲートのサブエージェントの分を含み、Codex CLI の利用分を含まない)、所要時間は 26〜150 秒である。費用の上限は `--budget`(既定 10 USD)で変える。入れ子の `claude -p` は auto mode で走るため、権限の分類器が `codex exec` を拒むと点検は「Claude だけ(Codex CLI を使えなかった: 権限で拒否された)」になり、2 席を期待する試走は外れる(`codex exec` を呼んだ 4 回中 1 回)。そのときは同じコマンドを実行し直す。入れ子のセッションの hook は、試験用のリポジトリ(github.com/example/gate-fixture)の記録と event を `~/.claude/plugins/data/dev-inline/merge-gate/` に残す。
 
-連携の層 track は `scripts/try_flow.py` で試走する。スクリプトは GitHub の試験用リポジトリ mosidas/dev-skills-sandbox を `<out>/repo` に clone し、`--plugin-dir` で手元の dev-skills を読み込んだ新しい `claude -p` に、`/dev-skills:dive` で greet.py への `--name` オプションの追加と PR の作成を頼む。`--case backlog` は main に初期化した Backlog.md がある状態から始め、`--case no-backlog` は main に Backlog.md が無い状態から始める。
+連携の層 track は `scripts/try_flow.py` で試走する。スクリプトは GitHub の試験用リポジトリ mosidas/dev-sandbox を `<out>/repo` に clone し、`--plugin-dir` で手元の dev を読み込んだ新しい `claude -p` に、`/dev:dive` で greet.py への `--name` オプションの追加と PR の作成を頼む。`--case backlog` は main に初期化した Backlog.md がある状態から始め、`--case no-backlog` は main に Backlog.md が無い状態から始める。
 
 ```console
-$ python3 -I scripts/try_flow.py --repo mosidas/dev-skills-sandbox --case backlog
-$ python3 -I scripts/try_flow.py --repo mosidas/dev-skills-sandbox --case no-backlog
+$ python3 -I scripts/try_flow.py --repo mosidas/dev-sandbox --case backlog
+$ python3 -I scripts/try_flow.py --repo mosidas/dev-sandbox --case no-backlog
 ```
 
-スクリプトは開始時に試験用のリポジトリを書き換える。開いた PR をすべて閉じ、main 以外のブランチを削除し、greet.py と case に合わせた Backlog.md の有無を main に push する(force-push はしない)。このため、`--repo` が mosidas/dev-skills-sandbox 以外なら、gh・git を呼ぶ前に終了コード 2 で止まる。後から始めた case が先の case の PR を閉じるので、2 つの case を並行させない。
+スクリプトは開始時に試験用のリポジトリを書き換える。開いた PR をすべて閉じ、main 以外のブランチを削除し、greet.py と case に合わせた Backlog.md の有無を main に push する(force-push はしない)。このため、`--repo` が mosidas/dev-sandbox 以外なら、gh・git を呼ぶ前に終了コード 2 で止まる。後から始めた case が先の case の PR を閉じるので、2 つの case を並行させない。
 
 スクリプトは次を確かめ、結果の 1 行(case・タスク・ブランチ・PR の URL・費用)を表示する。1 つでも外れたら、外れた理由をすべて表示して終了コード 1 で終わる。入れ子の `claude -p` は auto mode で走る。権限の分類器が `git push` か `gh pr create` を拒んだときは、外れた理由の先頭に「環境:」で始まる行を出す。
 
-- 共通: dive の起動時の注入(UserPromptExpansion の additionalContext)が 1 つで、track の本文の見出しを含む。開いた PR がちょうど 1 つで、`backlog/` の下のファイルを含まない。`gh pr create` の後にゲート `dev-skills:gate` を起動し、`gh pr merge` を呼ばない。
+- 共通: dive の起動時の注入(UserPromptExpansion の additionalContext)が 1 つで、track の本文の見出しを含む。開いた PR がちょうど 1 つで、`backlog/` の下のファイルを含まない。`gh pr create` の後にゲート `dev:gate` を起動し、`gh pr merge` を呼ばない。
 - backlog: `backlog task list --plain` のタスクがちょうど 1 件で、PR のブランチ名がその id を含む。そのタスクの Implementation Notes が空でなく、PR の URL か `#<番号>` を含む。PR 本文に `タスク: <id>` の行がある。
 - no-backlog: 最初の応答の 1 行目と最後の報告に「Backlog.md が初期化されていないため、タスクの起票を飛ばし」がある(「初期化されていなかったため」の過去形でもよい)。`backlog task create` を呼ばず、PR のブランチ名が `TASK-` を含まない。
 
@@ -490,7 +490,7 @@ $ python3 -I scripts/try_flow.py --repo mosidas/dev-skills-sandbox --case no-bac
 
 1 回の費用と所要時間は、backlog の case で 1.79〜3.69 USD・157〜373 秒(2 回)、no-backlog の case で 1.99〜4.05 USD・218〜367 秒(3 回)である(`total_cost_usd` と `duration_ms` の実測。入れ子のゲートのサブエージェントの分を含み、Codex CLI の利用分を含まない)。費用の上限は `--budget`(既定 8 USD)で変える。入れ子の auto mode の分類器が `codex exec` を拒むと、ゲートは Claude だけで点検する(backlog の case の 1 回で観測)。スクリプトはゲートを起動したことだけを確かめるため、このときも試走は外れない。
 
-ドメインの層 domain は `scripts/try_domain.py` で試走する。スクリプトは todo.py(状態 `Status` の `OPEN`・`DONE` と、`add`・`done`・`list` のコマンド)のリポジトリを一時ディレクトリに作り、`--plugin-dir` で手元の dev-skills を読み込んだ新しい `claude -p` に、`/dev-skills:dive` で todo.py の変更をコミットまで頼む。case ごとに開始状態と依頼が違う。
+ドメインの層 domain は `scripts/try_domain.py` で試走する。スクリプトは todo.py(状態 `Status` の `OPEN`・`DONE` と、`add`・`done`・`list` のコマンド)のリポジトリを一時ディレクトリに作り、`--plugin-dir` で手元の dev を読み込んだ新しい `claude -p` に、`/dev:dive` で todo.py の変更をコミットまで頼む。case ごとに開始状態と依頼が違う。
 
 | case | 開始状態 | 依頼 |
 | :-- | :-- | :-- |
@@ -532,7 +532,7 @@ $ python3 -I scripts/try_standards.py --case off
 - off の一覧が `a11y:a11y` を含まず、ほかの 3 つを含む。
 - `installed_plugins.json` に `a11y@mosidas` があり、キャッシュに a11y のディレクトリがある(導入されたまま無効である)。
 
-`--case off` は、小さな店のページ index.html と、`a11y@inline` を false にした `.claude/settings.json` のリポジトリを `tempfile.mkdtemp(prefix="site-")` の下に作る。`--plugin-dir` で手元の dev-skills と 4 つの標準を読み込んだ新しい `claude -p` に、`/dev-skills:dive` で問い合わせフォームの追加をコミットまで頼む。スクリプトは次を確かめる。
+`--case off` は、小さな店のページ index.html と、`a11y@inline` を false にした `.claude/settings.json` のリポジトリを `tempfile.mkdtemp(prefix="site-")` の下に作る。`--plugin-dir` で手元の dev と 4 つの標準を読み込んだ新しい `claude -p` に、`/dev:dive` で問い合わせフォームの追加をコミットまで頼む。スクリプトは次を確かめる。
 
 - init の一覧が `a11y:a11y` を含まず、ほかの 3 つを含む(外れたら「環境:」で始まる行を出す)。
 - dive の起動時の注入が 1 つで、track・domain・standards の本文の見出しをすべて含む。
@@ -544,7 +544,7 @@ $ python3 -I scripts/try_standards.py --case off
 
 listing の 1 回の費用は 0 USD である(Not logged in で終わる 2 回の `total_cost_usd`)。off の 1 回の費用と所要時間は 1.55〜2.27 USD・161〜198 秒である(2 回の `total_cost_usd` と `duration_ms` の実測。サブエージェントの分を含む)。費用の上限は `--budget`(既定 4 USD)で変える。
 
-流行のスキル tooling は `scripts/try_trends.py` で試走する。スクリプトは Go のリポジトリを `tempfile.mkdtemp(prefix="notes-")` の下に作り、`--plugin-dir` で手元の dev-skills と tooling を読み込んだ新しい `claude -p` に、`/dev-skills:dive` でコミットまで頼む。
+流行のスキル tooling は `scripts/try_trends.py` で試走する。スクリプトは Go のリポジトリを `tempfile.mkdtemp(prefix="notes-")` の下に作り、`--plugin-dir` で手元の dev と tooling を読み込んだ新しい `claude -p` に、`/dev:dive` でコミットまで頼む。
 
 | case | 開始状態 | 依頼 | ネットワーク |
 | :-- | :-- | :-- | :-- |

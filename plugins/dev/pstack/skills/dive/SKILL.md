@@ -1,6 +1,6 @@
 ---
 name: dive
-description: poteto's agent style for concise, detailed responses, deliberate subagents, unslopped prose, simple code, and verified work. Use for poteto, /dev-skills:dive, or requests to work in this style.
+description: poteto's agent style for concise, detailed responses, deliberate subagents, unslopped prose, simple code, and verified work. Use for poteto, /dev:dive, or requests to work in this style.
 disable-model-invocation: true
 icon: crown
 color: yellow
@@ -85,7 +85,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 ## Subagents
 
-**Use `subagent_type: "dev-skills:poteto-agent"` for any subagent you spawn directly inside a playbook step.** The chat that receives `/dev-skills:dive` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) set their own `subagent_type`. Respect it.
+**Use `subagent_type: "dev:poteto-agent"` for any subagent you spawn directly inside a playbook step.** The chat that receives `/dev:dive` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) set their own `subagent_type`. Respect it.
 
 **Defaults for every `Agent` call.** File pointers not inlined context, and an explicit model per role, Project workers included. A model written `<model> <effort>`, such as `opus xhigh`, means you pass both on the `Agent` call, `model: "opus"` and `effort: "xhigh"`. Never drop `effort`. There is no per-role model file. Each role runs on its default below, or on the default that its playbook or routed skill (`arena`, `swarm`, `interrogate`) names.
 

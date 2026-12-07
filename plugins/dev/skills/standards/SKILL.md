@@ -1,6 +1,6 @@
 ---
 name: standards
-description: 有効な標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルだけを読ませる標準と流行の層。/dev-skills:dive の起動時に hook が本文を注入する。
+description: 有効な標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルだけを読ませる標準と流行の層。/dev:dive の起動時に hook が本文を注入する。
 disable-model-invocation: true
 ---
 

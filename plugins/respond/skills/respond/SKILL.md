@@ -91,7 +91,7 @@ description: 会話の応答の形を定める規範。読み手の認知負荷�
 良い例:
 ```
 TASK-024(design-ui スキルの追加)を Done にしました。PR #40(design-ui の追加)をマージしました。
-https://github.com/mosidas/dev-skills/pull/40
+https://github.com/mosidas/claude-plugins/pull/40
 ```
 
 ### 3.7. 判断と提案を返す

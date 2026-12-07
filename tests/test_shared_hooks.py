@@ -23,7 +23,7 @@ def copies() -> dict[str, list[Path]]:
 
 class SharedHookTest(unittest.TestCase):
     def test_写しのモジュールはプラグインの間でバイト列が一致する(self) -> None:
-        self.assertIn("shell_words.py", copies(), "dev-skills と doc の写しを集める")
+        self.assertIn("shell_words.py", copies(), "dev と doc の写しを集める")
         for first, *rest in copies().values():
             for other in rest:
                 with self.subTest(other=str(other.relative_to(helpers.REPO_ROOT))):

@@ -18,7 +18,7 @@ disallowedTools: Write, Edit, NotebookEdit
 1. 枠を決める。
    - `git -C <リポジトリ> rev-parse HEAD` を head、`git -C <リポジトリ> merge-base <base> HEAD` を基点とし、点検の範囲を `<基点>..<head>` の差分とする。範囲は SHA で書く。席の写しには base の ref が無いためである。
    - PR 本文とコミットのメッセージから、変更の意図を自分の言葉で 1〜3 文に言い直す。意図は利用者に約束した挙動である。
-   - `W=$(mktemp -d /tmp/dev-skills-gate.XXXXXX)` と `C=$(mktemp -d /tmp/dev-skills-gate-codex.XXXXXX)` を作る。Claude の席の写しを `git clone -q --shared --no-checkout <リポジトリ> "$W/claude"` と `git -C "$W/claude" checkout -q --detach <head>` で、Codex の席の写しを同じ手順で `"$C/repo"` に作る。Codex の席が書ける範囲に Claude の席の指摘を置かないため、置き場所を分ける。
+   - `W=$(mktemp -d /tmp/dev-gate.XXXXXX)` と `C=$(mktemp -d /tmp/dev-gate-codex.XXXXXX)` を作る。Claude の席の写しを `git clone -q --shared --no-checkout <リポジトリ> "$W/claude"` と `git -C "$W/claude" checkout -q --detach <head>` で、Codex の席の写しを同じ手順で `"$C/repo"` に作る。Codex の席が書ける範囲に Claude の席の指摘を置かないため、置き場所を分ける。
    - シェル変数は Bash の呼び出しをまたいで残らない。以後のコマンドには `$W`・`$C` と書かず、mktemp が返した絶対パスを書く。本文の `$W`・`$C` はその絶対パスを指す。
 2. Claude の席として点検する。
    - 下の席の課題に従い、`$W/claude` の中で実行して指摘を証明する。

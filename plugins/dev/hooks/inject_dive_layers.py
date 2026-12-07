@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""`/dev-skills:dive` の起動時に、Backlog.md の状態の行と、連携の層(track)・ドメインの層(domain)・標準と流行の層(standards)の本文を注入する UserPromptExpansion hook。
+"""`/dev:dive` の起動時に、Backlog.md の状態の行と、連携の層(track)・ドメインの層(domain)・標準と流行の層(standards)の本文を注入する UserPromptExpansion hook。
 
 dive の playbook は backlog のタスクと PR も、対象リポジトリのドメインの文書も、有効な標準と流行のプラグインも扱わないため、起動のたびに
 `skills/track/SKILL.md`・`skills/domain/SKILL.md`・`skills/standards/SKILL.md` の本文をこの順に併せて読ませる。
@@ -10,7 +10,7 @@ Backlog.md が使えるかは hook が `backlog task list` を走らせて決め
   標準入力  UTF-8 の UserPromptExpansion の JSON(`hook_event_name`・`command_name`・`cwd` を読む)
   exit 0    検査を終えたとき(注入するときもしないときも)。セッションを止めない
   exit 1    hook 自身の想定外の例外。標準エラーに例外の型名だけを 1 行書く
-  標準出力  `hook_event_name` が UserPromptExpansion で `command_name` が dev-skills:dive なら、
+  標準出力  `hook_event_name` が UserPromptExpansion で `command_name` が dev:dive なら、
             `{"hookSpecificOutput": {"hookEventName": "UserPromptExpansion", "additionalContext": <PREFACE・状態の行・本文>}}`
             を ASCII の JSON で書く。状態は、CLI が通れば使える、CLI が非 0 で終わったか無ければ初期化されていない、
             打ち切り・想定外の出力・cwd が使えないときは確かめられない、とする。
@@ -29,13 +29,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from inject_reread_notes import TRACK, NotListed, in_progress_tasks, log_not_listed, read_payload, work_dir  # noqa: E402
 
-# plugins/respond/hooks/inject_respond.py と同じ正規表現。respond のプラグインは dev-skills と別に導入されるので import できない
+# plugins/respond/hooks/inject_respond.py と同じ正規表現。respond のプラグインは dev と別に導入されるので import できない
 FRONTMATTER_RE = re.compile(r"^---[^\S\r\n]*\r?\n[\s\S]*?\r?\n---[^\S\r\n]*(?:\r?\n|$)")
 
 SKILLS = Path(__file__).resolve().parent.parent / "skills"
 LAYERS = (TRACK, SKILLS / "domain" / "SKILL.md", SKILLS / "standards" / "SKILL.md")
 
-PREFACE = "dev-skills: /dev-skills:dive の作業に、次の 3 つの層(連携の層 track・ドメインの層 domain・標準と流行の層 standards)を併せて適用する。\n"
+PREFACE = "dev プラグイン: /dev:dive の作業に、次の 3 つの層(連携の層 track・ドメインの層 domain・標準と流行の層 standards)を併せて適用する。\n"
 READY = "Backlog.md: 使える(`backlog task list` が通った)。1. から行う。"
 MISSING = "Backlog.md: 初期化されていない(`backlog task list` が失敗した)。1. の 1 の「初期化されていない」に当たる。"
 UNKNOWN = "Backlog.md: hook では確かめられなかった。1. の 1 を自分で行う。"
@@ -56,7 +56,7 @@ def main() -> int:
     if (
         payload is None
         or payload.get("hook_event_name") != "UserPromptExpansion"
-        or payload.get("command_name") != "dev-skills:dive"
+        or payload.get("command_name") != "dev:dive"
     ):
         return 0
     try:

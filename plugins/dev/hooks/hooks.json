@@ -43,7 +43,7 @@
     ],
     "SubagentStop": [
       {
-        "matcher": "^dev-skills:gate$",
+        "matcher": "^dev:gate$",
         "hooks": [
           {
             "type": "command",
@@ -55,7 +55,7 @@
     ],
     "UserPromptExpansion": [
       {
-        "matcher": "^dev-skills:dive$",
+        "matcher": "^dev:dive$",
         "hooks": [
           {
             "type": "command",

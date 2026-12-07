@@ -1,4 +1,4 @@
-"""上流の pstack(cursor/plugins の `pstack/`)の指定のコミットを `plugins/dev-skills/pstack/` に同期する。
+"""上流の pstack(cursor/plugins の `pstack/`)の指定のコミットを `plugins/dev/pstack/` に同期する。
 
 `KEEP` の項目から `SKIP` を除いて取り出し、`scripts/pstack-patches/` のパッチを当て、モデルの置き換えと dive への付け替えをし、
 unslop を名指すファイルの先頭に英語の散文に限る段落を挿入し、Cursor 固有の語が残っていないことを確かめてから、書き出し先を丸ごと入れ替える。
@@ -24,7 +24,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PATCHES = REPO_ROOT / "scripts" / "pstack-patches"
-TARGET = REPO_ROOT / "plugins" / "dev-skills" / "pstack"
+TARGET = REPO_ROOT / "plugins" / "dev" / "pstack"
 DEFAULT_UPSTREAM = "https://github.com/cursor/plugins.git"
 
 KEEP = ("skills", "agents", "LICENSE")
@@ -108,7 +108,7 @@ def adapt(root: Path) -> None:
         text = original = path.read_bytes().decode("utf-8")
         for slug, replacement in MODEL_MAP.items():
             text = text.replace(slug, replacement)
-        text = DIVE_NAME.sub("dive", DIVE_COMMAND.sub("/dev-skills:dive", text))
+        text = DIVE_NAME.sub("dive", DIVE_COMMAND.sub("/dev:dive", text))
         if text != original:
             path.write_bytes(text.encode("utf-8"))
 
@@ -154,7 +154,7 @@ def replace_target(staged: Path) -> None:
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="上流の pstack の指定のコミットを plugins/dev-skills/pstack/ に同期する。")
+    parser = argparse.ArgumentParser(description="上流の pstack の指定のコミットを plugins/dev/pstack/ に同期する。")
     parser.add_argument("commit", help="取り込むコミット(40 桁の 16 進)")
     parser.add_argument("--upstream", default=DEFAULT_UPSTREAM, help="上流の URL か clone のパス")
     args = parser.parse_args(argv)

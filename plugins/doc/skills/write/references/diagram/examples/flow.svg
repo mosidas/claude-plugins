@@ -23,8 +23,8 @@
   <line class="frame" x1="820" y1="20" x2="820" y2="580"/>
   <line class="frame" x1="1100" y1="20" x2="1100" y2="580"/>
   <text class="title" x="36" y="44">ユーザー</text>
-  <text class="title" x="256" y="44">統括のセッション(/dev-skills:dive)</text>
-  <text class="title" x="536" y="44">ゲート(サブエージェント dev-skills:gate):</text>
+  <text class="title" x="256" y="44">統括のセッション(/dev:dive)</text>
+  <text class="title" x="536" y="44">ゲート(サブエージェント dev:gate):</text>
   <text class="title" x="536" y="62">PR を作った後、マージの前</text>
   <text class="title" x="836" y="44">merge_gate.py(hook):</text>
   <text class="title" x="836" y="62">ゲートの報告の後、gh pr merge の前</text>

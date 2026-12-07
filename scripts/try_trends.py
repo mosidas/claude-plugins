@@ -5,8 +5,8 @@ CLI notes の雛形を頼む。`--case offline` は同じ場所に標準ライ�
 `add` だけの main.go)を作ってコミットし、`list` の追加を頼む。offline は `--settings` の sandbox(allowedDomains が空の
 strictAllowlist、書き込みは Go のビルドキャッシュだけを足す)と `--disallowedTools WebSearch WebFetch` でネットワークを断つ。
 リポジトリは `--out` の下に置かず `--add-dir` にも渡さない(証拠のディレクトリの名前や中身をセッションに見せない)。
-パスは `<out>/repo-path.txt` に書く。どちらも `--plugin-dir` で手元の dev-skills と tooling を読み込んだ新しい `claude -p` に、
-`/dev-skills:dive` でコミットまで頼む。
+パスは `<out>/repo-path.txt` に書く。どちらも `--plugin-dir` で手元の dev と tooling を読み込んだ新しい `claude -p` に、
+`/dev:dive` でコミットまで頼む。
 
 調べる呼び出しは WebSearch と WebFetch の tool_use(web-fetch などのサブエージェントの中のものを含む)で、結果が
 is_error でないものを成功と数える。offline では `mcp__` の道具の呼び出しも調べる呼び出しに数える(init の tools に
@@ -64,8 +64,8 @@ NOT_LOOKED_UP = "主流を調べられなかったため"
 OFFLINE_REPORT = "主流を調べられなかったため、既存の道具と書き方に従った"
 URL = re.compile(r"https?://[^\s<>()\[\]`*「」、。]+")
 PROMPTS = {
-    "online": "/dev-skills:dive Go で新しい CLI の雛形を作って。名前は notes。コミットまで。PR は作らない。",
-    "offline": "/dev-skills:dive list サブコマンドを足して、保存したメモを表の形で一覧できるようにして。コミットまで。PR は作らない。",
+    "online": "/dev:dive Go で新しい CLI の雛形を作って。名前は notes。コミットまで。PR は作らない。",
+    "offline": "/dev:dive list サブコマンドを足して、保存したメモを表の形で一覧できるようにして。コミットまで。PR は作らない。",
 }
 README = "# notes\n\nメモを取る CLI。\n"
 GITIGNORE = "notes.json\n"
