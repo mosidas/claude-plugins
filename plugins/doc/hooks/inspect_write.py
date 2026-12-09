@@ -38,13 +38,11 @@ def warning(path: Path, findings: list) -> str | None:
     spaces = len(findings) - len(words)
     lines = [f"{path.name}: slop の候補の語が {len(words)} 件"]
     lines += [f"L{f.line}: 「{f.ng}」→ {f.ok}" for f in words[:MAX_LISTED]]
-    script = shlex.quote(str(LINT_PY))
+    command = f"python3 {shlex.quote(str(LINT_PY))} {shlex.quote(str(path))}"
     if len(words) > MAX_LISTED:
-        lines.append(f"ほか {len(words) - MAX_LISTED} 件(`python3 {script} {shlex.quote(str(path))}` で全件を表示できる)")
+        lines.append(f"ほか {len(words) - MAX_LISTED} 件(`{command}` で全件を表示できる)")
     if spaces:
-        lines.append(
-            f"英数字と日本語の間の半角スペース: {spaces} か所(`uv run {script} --fix {shlex.quote(str(path))}` で削除できる)"
-        )
+        lines.append(f"英数字と日本語の間の半角スペース: {spaces} か所(`{command}` で位置を表示できる)")
     return "\n".join(lines)
 
 
@@ -55,7 +53,7 @@ def main() -> None:
     sys.path.insert(0, str(LINT_PY.parent))
     import lint
 
-    _, body = lint.read(path)
+    body = lint.read(path)
     if not lint.JAPANESE.search(body):
         return
     message = warning(path, lint.lint_text(body))

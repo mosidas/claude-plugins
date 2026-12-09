@@ -1,4 +1,4 @@
-"""lint.py の検出(伏せる範囲・space)と --fix と CLI のテスト。語のカタログの照合は test_phrase_catalog.py で確かめる。
+"""lint.py の検出(伏せる範囲・space)と CLI のテスト。語のカタログの照合は test_phrase_catalog.py で確かめる。
 
 Python 3 の標準ライブラリだけを使う。
 """
@@ -6,9 +6,6 @@ Python 3 の標準ライブラリだけを使う。
 from __future__ import annotations
 
 import json
-import os
-import re
-import subprocess
 import sys
 import unittest
 
@@ -20,16 +17,6 @@ LINT = SCRIPTS / "lint.py"
 sys.path.insert(0, str(SCRIPTS))
 
 import lint  # noqa: E402
-
-try:
-    import markdown_it  # noqa: F401
-
-    HAS_MARKDOWN_IT = True
-except ModuleNotFoundError:
-    HAS_MARKDOWN_IT = False
-    if os.environ.get("REQUIRE_MARKDOWN_IT"):  # CI は --fix のテストを飛ばさない
-        raise
-needs_markdown_it = unittest.skipUnless(HAS_MARKDOWN_IT, "--fix には markdown-it-py が要る")
 
 SAMPLE = """---
 title: front matter を深掘りする
@@ -56,11 +43,6 @@ echo 深掘りする abc
 
 def categories(text: str) -> list[tuple[int, str, str]]:
     return [(f.line, f.category, f.ng) for f in lint.lint_text(text)]
-
-
-def inline_and_fenced(text: str) -> list[str]:
-    """インラインコードとフェンスのコードブロックの中身を出現の順に返す。"""
-    return re.findall(r"`[^`\n]+`|```[\s\S]*?```", text)
 
 
 class MaskTest(unittest.TestCase):
@@ -115,48 +97,11 @@ class SpaceTest(unittest.TestCase):
             ],
         )
 
-    def test_行と列と抜粋を返す(self) -> None:
-        (finding,) = lint.find_spaces("一行目\n二行目の API を")[:1]
-        self.assertEqual((finding.line, finding.column, finding.category), (2, 5, "space"))
-        self.assertEqual((finding.ng, finding.ok, finding.excerpt), ("の A", "のA", "二行目の API を"))
-
-
-@needs_markdown_it
-class FixTest(unittest.TestCase):
-    def fix(self, text: str) -> str:
-        return lint.fix_spaces(text)[0]
-
-    def test_スペースだけを削除する(self) -> None:
-        self.assertEqual(
-            lint.fix_spaces("Claude Code の hook を 3 件、`x` の前後 と。"), ("Claude Codeのhookを3件、`x` の前後 と。", 5, [])
-        )
-
-    def test_空白を除くと直す前と同じ(self) -> None:
-        fixed = self.fix(SAMPLE)
-        self.assertNotEqual(fixed, SAMPLE)
-        self.assertEqual(re.sub(r"\s", "", fixed), re.sub(r"\s", "", SAMPLE))
-
-    def test_2回目は何も変えない(self) -> None:
-        once = self.fix(SAMPLE)
-        again, count, kept = lint.fix_spaces(once)
-        self.assertEqual((again, count), (once, 0))
-        self.assertEqual({f.line for f in lint.find_spaces(once)}, set(kept))  # 残る検出は、直さずに残した行のものだけ
-        self.assertEqual(lint.fix_spaces("あ A い 1 う"), ("あAい1う", 4, []))
-
-    def test_インラインコードとコードブロックの中を変えない(self) -> None:
-        text = SAMPLE + "\n`a の b` と ``x `y` z`` の後。\n~~~\nA の B\n~~~\n"
-        fixed = self.fix(text)
-        self.assertEqual(inline_and_fenced(fixed), inline_and_fenced(text))
-        self.assertIn("    字下げのコード 深掘りする abc\n", fixed)
-        self.assertIn("A の B", fixed)
-
-    def test_コードとHTMLとリンクの宛先と強調を変えない(self) -> None:
+    def test_コードとURLの中と隣は検出しない(self) -> None:
         for text in (
             "> ```text\n> API の値を使う\n> ```\n",
             ">     字下げ A のコード\n",
             "- 手順\n\n        API の値を使う\n",
-            "参照先は HTTPS://example.com の説明です。\n",
-            "参照: https://ja.wikipedia.org/wiki/ゲームボーイアドバンスSP を読む。\n",
             "## 例\n    git commit -m \"修正 v2\"\n",
             "```text\n    ```\nAPI の設計。\n```\n",
             "```markdown\n\n    ```\n    echo 完了 OK\n    ```\n```\n",
@@ -164,56 +109,27 @@ class FixTest(unittest.TestCase):
             "```\n> ```\n本文 A の行\n",
             "- 項目\n    ```\n    API の値\n本文\n```\nB の行\n",
             "- 項目\n<div>\n本文\n\n    コード A の中\n",
-            "本文\n    ```\n| 表 K | L 列 |\n```\n",
-            "- ~~~\n  code テスト x\n  ~~~\n",
-            "> - ~~~\n>   code テスト x\n>   ~~~\n",
-            "1.     code テスト x\n",
-            "``` `bad`\n本文\n```\ncode テスト x\n```\n",
-            "<pre>\ncode テスト x\n</pre>\n",
-            "[リンク](https://x.test/a \"題 A の\")\n",
+            "参照先は HTTPS://example.com の説明です。\n",
+            "参照: https://ja.wikipedia.org/wiki/ゲームボーイアドバンスSP を読む。\n",
             "詳細は www.example.com を見る。\n",
             "参照: www.example.com/日本 A。\n",
-            "[unused]: /relative \"題 A の\"\n",
-            "実行するコマンドは <code>git commit -m 日本 abc</code> である。\n",
-            "<kbd>Ctrl 押下</kbd>\n",
-            "```説明 A の\nx\n```\n",
         ):
             with self.subTest(text=text):
-                self.assertEqual(self.fix(text), text)
+                self.assertEqual(self.spaces(text), [])
 
-    def test_コードを変える行は直さず行番号を返し残りの行は直す(self) -> None:
-        text = "本文 A の行。\n1. ~~~sh\n   echo \"完了 OK\"\n   ~~~\n本文 B の行。\n"
-        self.assertEqual(
-            lint.fix_spaces(text), ("本文Aの行。\n1. ~~~sh\n   echo \"完了 OK\"\n   ~~~\n本文Bの行。\n", 4, [3])
-        )
+    def test_URLはASCIIの空白で終わる(self) -> None:
+        self.assertEqual(self.spaces("詳細は https://example.com/a\u3000日本 abc を見る。"), ["c を"])
 
-    def test_引用と箇条の続きの本文は直す(self) -> None:
-        self.assertEqual(lint.fix_spaces("> 引用 A の文。\n"), ("> 引用Aの文。\n", 2, []))
-        self.assertEqual(lint.fix_spaces("**強調** の A。\n"), ("**強調** のA。\n", 1, []))
-        self.assertEqual(lint.fix_spaces("- 項目\n\n  続きの A の段落\n"), ("- 項目\n\n  続きのAの段落\n", 2, []))
+    def test_引用と箇条の続きの本文は検出する(self) -> None:
+        self.assertEqual(self.spaces("> 引用 A の文。\n- 項目\n\n  続きの B の段落\n"), ["用 A", "A の", "の B", "B の"])
+
+    def test_行と列と抜粋を返す(self) -> None:
+        (finding,) = lint.find_spaces("一行目\n二行目の API を")[:1]
+        self.assertEqual((finding.line, finding.column, finding.category), (2, 5, "space"))
+        self.assertEqual((finding.ng, finding.ok, finding.excerpt), ("の A", "のA", "二行目の API を"))
 
 
 class CliTest(helpers.TempDirTestCase):
-    def run_without_markdown_it(self, *args: object):
-        code = (
-            "import runpy, sys; sys.modules['markdown_it'] = None; sys.argv = sys.argv[1:]; "
-            "runpy.run_path(sys.argv[0], run_name='__main__')"
-        )
-        return subprocess.run(
-            [sys.executable, "-c", code, str(LINT), *map(str, args)], capture_output=True, text=True
-        )
-
-    def test_markdown_it_pyが無くても検出しfixは何も書き換えず終了コード2(self) -> None:
-        a = self.write("a.md", "API の設計。\n")
-        b = self.write("b.md", "B の行。\n")
-        proc = self.run_without_markdown_it("--json", a)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual([f["category"] for f in json.loads(proc.stdout)["findings"]], ["space"])
-        proc = self.run_without_markdown_it("--fix", a, b)
-        self.assertEqual(proc.returncode, 2)
-        self.assertIn("markdown-it-py", proc.stderr)
-        self.assertEqual((a.read_text(encoding="utf-8"), b.read_text(encoding="utf-8")), ("API の設計。\n", "B の行。\n"))
-
     def test_jsonはファイルごとに1行で検出があっても終了コードは0(self) -> None:
         a = self.write("a.md", "原因を深掘りします。API の設計。\n")
         b = self.write("b.md", "検出の無い本文。\n")
@@ -245,22 +161,13 @@ class CliTest(helpers.TempDirTestCase):
         proc = helpers.run_script(LINT, a)
         self.assertEqual(proc.stdout.splitlines(), [f"{a}:1:4: phrase: 「深掘りする」→ {lint.find_phrases('深掘りする')[0].ok}"])
 
-    @needs_markdown_it
-    def test_fixはスペースだけを直しBOMと改行の形を保つ(self) -> None:
+    def test_BOMとCRLFの文書も行と列を返す(self) -> None:
         path = self.tmp / "a.md"
-        path.write_bytes("﻿API の設計。\r\n原因を深掘りします。\r\n`x` の値".encode("utf-8"))
-        proc = helpers.run_script(LINT, "--fix", "--json", path)
+        path.write_bytes("\ufeffAPI の設計。\r\n原因を深掘りします。\r\n".encode("utf-8"))
+        proc = helpers.run_script(LINT, "--json", path)
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(path.read_bytes(), "﻿APIの設計。\r\n原因を深掘りします。\r\n`x` の値".encode("utf-8"))
-        self.assertEqual([f["category"] for f in json.loads(proc.stdout)["findings"]], ["phrase"])
-
-    @needs_markdown_it
-    def test_直す箇所が無ければ書き戻さない(self) -> None:
-        path = self.write("a.md", "APIの設計。\n")
-        before = path.stat().st_mtime_ns
-        proc = helpers.run_script(LINT, "--fix", path)
-        self.assertEqual((proc.returncode, proc.stderr), (0, ""))
-        self.assertEqual(path.stat().st_mtime_ns, before)
+        found = [(f["line"], f["column"], f["category"]) for f in json.loads(proc.stdout)["findings"]]
+        self.assertEqual(found, [(1, 4, "space"), (2, 4, "phrase")])  # BOM は列に数えない
 
 
 if __name__ == "__main__":

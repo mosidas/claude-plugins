@@ -18,11 +18,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 --version
-      # doc の lint.py --fix のテストは markdown-it-py が要る。版は lint.py の依存の宣言から読み、REQUIRE_MARKDOWN_IT でテストを飛ばさせない
-      - run: python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install "$(sed -n 's/^# dependencies = \["\(.*\)"\]$/\1/p' plugins/doc/skills/write/scripts/lint.py)"
-      - run: sh -c 'for d in tests plugins/*/tests; do "$RUNNER_TEMP/venv/bin/python" -m unittest discover -s "$d" -t "$d" || exit 1; done'
-        env:
-          REQUIRE_MARKDOWN_IT: "1"
+      - run: sh -c 'for d in tests plugins/*/tests; do python3 -m unittest discover -s "$d" -t "$d" || exit 1; done'
 
   validate:
     runs-on: ubuntu-latest
