@@ -111,11 +111,9 @@ class MarketplaceTest(unittest.TestCase):
             ("SessionStart", "", "inject_respond.py", 10),
             ("SessionStart", "compact", "inject_reread_notes.py", 10),
             ("PreToolUse", "Bash", "guard_session_url.py", 10),
-            ("PreToolUse", "Bash", "guard_md_rewrite.py", 10),
             ("PreToolUse", "Bash", "merge_gate.py", 40),
-            ("PostToolUse", "Write|Edit|MultiEdit|NotebookEdit", "inspect_write.py", 150),
+            ("PostToolUse", "Write|Edit|MultiEdit", "inspect_write.py", 10),
             ("PostToolUse", "SubagentHandback", "merge_gate.py", 20),
-            ("Stop", "", "inspect_stop.py", 150),
             ("Stop", "", "guard_next_line.py", 10),
             ("Stop", "", "guard_reader_context.py", 10),
             ("SubagentStop", "^dev:gate$", "merge_gate.py", 20),
@@ -153,13 +151,13 @@ class MarketplaceTest(unittest.TestCase):
                 self.assertTrue(path.is_file(), f"{path} が無い")
                 self.assertTrue(path.is_relative_to(root), f"{path} が {root} の外にある")
 
-    def test_docのプラグインが文書の5スキルと原則の葉と3つのhookを持つ(self) -> None:
+    def test_docのプラグインが文書の5スキルと原則の葉と1つのhookを持つ(self) -> None:
         skills = component_names("doc", "スキル")
         self.assertEqual(
             [s for s in skills if not s.startswith("principle-")], ["draw-diagram", "write", "write-message", "write-page", "write-pr-body"]
         )
         self.assertEqual(len([s for s in skills if s.startswith("principle-")]), 10)
-        self.assertEqual(component_names("doc", "hook"), ["guard_md_rewrite.py", "inspect_stop.py", "inspect_write.py"])
+        self.assertEqual(component_names("doc", "hook"), ["inspect_write.py"])
 
     def test_respondのプラグインがrespondのスキルと応答の3つのhookを持つ(self) -> None:
         self.assertEqual(component_names("respond", "スキル"), ["respond"])

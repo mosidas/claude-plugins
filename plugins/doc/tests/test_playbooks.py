@@ -12,16 +12,12 @@ from __future__ import annotations
 
 import itertools
 import re
-import sys
 import unittest
 from pathlib import Path
 
 import helpers
 
-sys.path.insert(0, str(helpers.PLUGIN_ROOT / "hooks"))
-
-import inspect_lib as lib  # noqa: E402
-
+RULES_REL = "skills/write/references/rules.md"
 SKILLS = helpers.PLUGIN_ROOT / "skills"
 WRITE = SKILLS / "write"
 PLAYBOOKS = WRITE / "playbooks"
@@ -54,7 +50,7 @@ def assert_procedure(case: unittest.TestCase, lines: list[str]) -> None:
 
 
 def rules_by_number() -> dict[int, str]:
-    parts = re.split(r"^(\d{3})\. ", (helpers.PLUGIN_ROOT / lib.RULES_REL).read_text(encoding="utf-8"), flags=re.M)
+    parts = re.split(r"^(\d{3})\. ", (helpers.PLUGIN_ROOT / RULES_REL).read_text(encoding="utf-8"), flags=re.M)
     return dict(zip(map(int, parts[1::2]), parts[2::2]))
 
 

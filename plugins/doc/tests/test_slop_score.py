@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -74,14 +75,21 @@ class ParserTest(unittest.TestCase):
     def test_doc_lint_の出力を検出にする(self) -> None:
         stdout = json.dumps({
             "file": "a.md",
-            "stats": {},
-            "findings": [{"line": 3, "category": "low_burstiness", "excerpt": "burstiness=-0.654", "severity": "warn"}],
-            "paragraphs": [],
-        })
+            "findings": [{"line": 3, "column": 5, "category": "phrase", "excerpt": "原因を深掘りする", "ng": "深掘りする", "ok": "例"}],
+        }, ensure_ascii=False) + "\n"
         self.assertEqual(
             score.parse_doc_lint(stdout, Path("a.md"), ""),
-            [score.Finding("a.md", 3, "low_burstiness", "burstiness=-0.654")],
+            [score.Finding("a.md", 3, "phrase", "原因を深掘りする")],
         )
+
+    def test_doc_lint_を本物の_lint_py_で動かす(self) -> None:
+        path = helpers.PLUGIN_ROOT / "evals" / "slop" / "corpus" / "slop" / "claude-spec.md"
+        detector = score.REGISTRY["doc-lint"]
+        proc = subprocess.run(detector.command(path), capture_output=True, encoding="utf-8")
+        self.assertIn(proc.returncode, detector.ok_exit, proc.stderr)
+        findings = detector.parse(proc.stdout, path, path.read_text(encoding="utf-8"))
+        self.assertTrue(findings)
+        self.assertLessEqual({f.category for f in findings}, {"phrase", "space"})
 
     def test_doc_lint_の出力に_findings_が無ければ例外(self) -> None:
         with self.assertRaises(KeyError):
@@ -231,6 +239,14 @@ class ScoreTest(helpers.TempDirTestCase):
     def test_抜き出しに_seed_と出力先が無ければ拒む(self) -> None:
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             self.run_json("--sample", "2")
+
+    def test_検出器を起動できなくても暖機で止まらず失敗に数える(self) -> None:
+        detector = score.Detector(command=lambda path: [str(self.tmp / "no-such-command")], parse=score.parse_doc_lint, ok_exit=frozenset({0}))
+        with mock.patch.dict(score.REGISTRY, {"stub": detector}):
+            code, report = self.run_json()
+        self.assertEqual(code, 1)
+        self.assertEqual(len(report["failures"]), 4)
+        self.assertTrue(all(f["reason"] == "実行できない: FileNotFoundError" for f in report["failures"]))
 
     def test_既定の出力は表(self) -> None:
         code, out = self.run_main("--detector", "stub", "--slop", self.tmp / "slop", "--clean", self.tmp / "clean")
