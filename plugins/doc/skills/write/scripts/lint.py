@@ -53,7 +53,7 @@ _INLINE = [
     re.compile(r"!\[[^\]\n]*\]\([^)\n]*\)"),  # 画像
     re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>\n]*)?/?>"),  # HTML のタグ
     re.compile(r"(?<=\]\()[^)\n]*(?=\))"),  # リンクの宛先
-    re.compile(r"(?i:https?)://[^\s<>]+"),  # URL。GFM の自動リンクと同じく空白まで
+    re.compile(r"(?i:https?://|www\.)[^\s<>]+"),  # URL。GFM の自動リンクと同じく http(s):// か www. から空白まで
 ]
 _QUOTED = re.compile(r"「[^」\n]*」|『[^』\n]*』")
 
@@ -305,14 +305,14 @@ def _parser():
     return MarkdownIt("commonmark").enable(["table", "strikethrough"])  # GitHub と同じく表と取り消し線も読む
 
 
-_BARE_URL = re.compile(r"(?i)https?://[^\s<>]+")
+_BARE_URL = re.compile(r"(?i)(?:https?://|www\.)[^\s<>]+")
 
 
 def structure(text: str) -> list[tuple]:
     """CommonMark のパーサー(GFM の表と取り消し線を足す)が読んだ構造を、本文の文字の空白を除いて返す。
 
     本文の文字(text のトークン)は空白を除き、その中の裸の URL(GFM では自動リンクになる)はそのまま残す。
-    ほかのトークンは、種類・タグ・info・属性・中身をそのまま残す。空白の削除がコード・HTML・リンク・強調の範囲を
+    ほかのトークンは、種類・タグ・info・属性・中身をそのまま残す。参照リンクの定義(宛先と title)も残す。空白の削除がコード・HTML・リンク・強調の範囲を
     変えると、この値が変わる。
     """
     out: list[tuple] = []
@@ -325,7 +325,9 @@ def structure(text: str) -> list[tuple]:
                 out.append((t.type, t.tag, t.info, sorted(t.attrs.items()), "" if t.type == "inline" else t.content))
             walk(t.children or [])
 
-    walk(_parser().parse(text))
+    env: dict = {}
+    walk(_parser().parse(text, env))
+    out.append(("references", sorted((k, sorted(v.items())) for k, v in env.get("references", {}).items())))
     return out
 
 

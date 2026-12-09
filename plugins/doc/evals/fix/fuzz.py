@@ -30,10 +30,10 @@ FRAGMENTS = [
     "```text", "- 項目 D の行", "1. 手順 E", "   続き F の行", "> 引用 G の行", ">     引用コード H", "> ```",
     "## 見出し I", "<div>", "</div>", "<!-- 注 J -->", "`x` と Y の値", "| 表 K | L 列 |", "| - | - |",
     "\t タブ M の行", "---", "* 星 N", "- ~~~", "1.     code O の行", "``` `bad`", "<pre>", "</pre>",
-    "[リンク P](https://x.test/a) と Q", "https://x.test/ページ R の説明", "**強調** の S",
+    "[リンク P](https://x.test/a) と Q", "https://x.test/ページ R の説明", "**強調** の S", "www.example.com/ページ U の説明", "詳細は www.example.com を見る", "[参照 V]: /v \"題 W の\"",
 ]
 GFM = MarkdownIt("gfm-like")
-GFM.linkify.set({"fuzzy_link": False})  # GitHub と同じく http(s):// と www. で始まるものだけを自動リンクにする
+GITHUB_AUTOLINK = ("http://", "https://", "www.")  # GitHub が自動リンクにするのは、これで始まるものだけ
 
 
 def codes(text: str) -> list[str]:
@@ -41,9 +41,12 @@ def codes(text: str) -> list[str]:
     for token in GFM.parse(text):
         if token.type in ("fence", "code_block", "html_block"):
             out.append(token.content)
-        for child in token.children or []:
+        children = token.children or []
+        for i, child in enumerate(children):
             if child.type in ("code_inline", "html_inline"):
                 out.append(child.content)
+            if child.type == "link_open" and child.markup == "linkify" and not children[i + 1].content.lower().startswith(GITHUB_AUTOLINK):
+                continue  # linkify-it-py は AGENTS.md も自動リンクにするが、GitHub はしない
             out += [str(child.attrs[key]) for key in ("href", "src") if key in child.attrs]
     return out
 

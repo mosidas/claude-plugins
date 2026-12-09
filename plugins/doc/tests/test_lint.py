@@ -170,6 +170,9 @@ class FixTest(unittest.TestCase):
             "``` `bad`\n本文\n```\ncode テスト x\n```\n",
             "<pre>\ncode テスト x\n</pre>\n",
             "[リンク](https://x.test/a \"題 A の\")\n",
+            "詳細は www.example.com を見る。\n",
+            "参照: www.example.com/日本 A。\n",
+            "[unused]: /relative \"題 A の\"\n",
             "```説明 A の\nx\n```\n",
         ):
             with self.subTest(text=text):
