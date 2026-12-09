@@ -7,7 +7,7 @@
 Markdown の断片を無作為に組み合わせた文書に fix_spaces を当て、2 つを数える。
 
 - コードかリンクが変わった文書: markdown-it-py の gfm-like(表と自動リンクを読む)で読んだコード・HTML・
-  リンクと画像の宛先が、前後で変わった文書。fix_spaces が守りに使う lint.structure()と
+  リンクと画像の宛先と、描画した HTML のコードの要素(code・kbd・pre など)の中身が、前後で変わった文書。fix_spaces が守りに使う lint.structure()と
   別の物差し(自動リンクを linkify-it-py で読む)で確かめる。0 件になるはずである。
 - 直さずに残した行を持つ文書: 検出の伏せる範囲の判定が CommonMark と食い違い、fix_spaces が直さなかった頻度。
 
@@ -17,6 +17,7 @@ Markdown の断片を無作為に組み合わせた文書に fix_spaces を当�
 from __future__ import annotations
 
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -30,9 +31,11 @@ FRAGMENTS = [
     "```text", "- 項目 D の行", "1. 手順 E", "   続き F の行", "> 引用 G の行", ">     引用コード H", "> ```",
     "## 見出し I", "<div>", "</div>", "<!-- 注 J -->", "`x` と Y の値", "| 表 K | L 列 |", "| - | - |",
     "\t タブ M の行", "---", "* 星 N", "- ~~~", "1.     code O の行", "``` `bad`", "<pre>", "</pre>",
-    "[リンク P](https://x.test/a) と Q", "https://x.test/ページ R の説明", "**強調** の S", "www.example.com/ページ U の説明", "詳細は www.example.com を見る", "[参照 V]: /v \"題 W の\"",
+    "[リンク P](https://x.test/a) と Q", "https://x.test/ページ R の説明", "**強調** の S", "www.example.com/ページ U の説明", "詳細は www.example.com を見る", "[参照 V]: /v \"題 W の\"", "<code>git X の</code> と Y", "<kbd>Ctrl Z 押下</kbd>",
 ]
 GFM = MarkdownIt("gfm-like")
+_CODE_ELEMENT = re.compile(r"<(code|kbd|pre|samp|tt|var)\b[^>]*>(.*?)</\1>", re.DOTALL | re.IGNORECASE)
+_BLOCK_TAG = re.compile(r"</?(?:p|blockquote|ul|ol|li|h[1-6]|table|div)\b", re.IGNORECASE)
 GITHUB_AUTOLINK = ("http://", "https://", "www.")  # GitHub が自動リンクにするのは、これで始まるものだけ
 
 
@@ -48,6 +51,9 @@ def codes(text: str) -> list[str]:
             if child.type == "link_open" and child.markup == "linkify" and not children[i + 1].content.lower().startswith(GITHUB_AUTOLINK):
                 continue  # linkify-it-py は AGENTS.md も自動リンクにするが、GitHub はしない
             out += [str(child.attrs[key]) for key in ("href", "src") if key in child.attrs]
+    for m in _CODE_ELEMENT.finditer(GFM.render(text)):  # 描画した HTML のコードの要素の中身
+        if not _BLOCK_TAG.search(m.group(2)):  # 閉じていない生の <pre> から段落をまたいだ一致は数えない
+            out.append(m.group(2))
     return out
 
 

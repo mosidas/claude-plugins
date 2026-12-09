@@ -312,18 +312,21 @@ def structure(text: str) -> list[tuple]:
     """CommonMark のパーサー(GFM の表と取り消し線を足す)が読んだ構造を、本文の文字の空白を除いて返す。
 
     本文の文字(text のトークン)は空白を除き、その中の裸の URL(GFM では自動リンクになる)はそのまま残す。
-    ほかのトークンは、種類・タグ・info・属性・中身をそのまま残す。参照リンクの定義(宛先と title)も残す。空白の削除がコード・HTML・リンク・強調の範囲を
+    ほかのトークンは、種類・タグ・info・属性・中身をそのまま残す。参照リンクの定義(宛先と title)も残す。
+    行の中に HTML のタグがある段落は、本文の文字も空白ごと残す(タグの間の文字がコードのことがあるため)。空白の削除がコード・HTML・リンク・強調の範囲を
     変えると、この値が変わる。
     """
     out: list[tuple] = []
 
-    def walk(tokens) -> None:
+    def walk(tokens, exact: bool = False) -> None:
         for t in tokens:
             if t.type == "text":
-                out.append(("text", re.sub(r"\s", "", t.content), *_BARE_URL.findall(t.content)))
+                content = t.content if exact else re.sub(r"\s", "", t.content)
+                out.append(("text", content, *_BARE_URL.findall(t.content)))
             else:
                 out.append((t.type, t.tag, t.info, sorted(t.attrs.items()), "" if t.type == "inline" else t.content))
-            walk(t.children or [])
+            children = t.children or []
+            walk(children, any(c.type == "html_inline" for c in children))  # <code> などの中の文字を守るため
 
     env: dict = {}
     walk(_parser().parse(text, env))

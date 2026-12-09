@@ -138,8 +138,9 @@ class FixTest(unittest.TestCase):
 
     def test_2回目は何も変えない(self) -> None:
         once = self.fix(SAMPLE)
-        self.assertEqual(lint.fix_spaces(once), (once, 0, []))
-        self.assertEqual(lint.find_spaces(once), [])
+        again, count, kept = lint.fix_spaces(once)
+        self.assertEqual((again, count), (once, 0))
+        self.assertEqual({f.line for f in lint.find_spaces(once)}, set(kept))  # 残る検出は、直さずに残した行のものだけ
         self.assertEqual(lint.fix_spaces("あ A い 1 う"), ("あAい1う", 4, []))
 
     def test_インラインコードとコードブロックの中を変えない(self) -> None:
@@ -173,6 +174,8 @@ class FixTest(unittest.TestCase):
             "詳細は www.example.com を見る。\n",
             "参照: www.example.com/日本 A。\n",
             "[unused]: /relative \"題 A の\"\n",
+            "実行するコマンドは <code>git commit -m 日本 abc</code> である。\n",
+            "<kbd>Ctrl 押下</kbd>\n",
             "```説明 A の\nx\n```\n",
         ):
             with self.subTest(text=text):
