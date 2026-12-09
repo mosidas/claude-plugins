@@ -433,11 +433,11 @@ $ python3 scripts/sync_pstack.py <40 桁のコミット> --upstream <上流の c
 | `write-report` | doc | 調査レポートの依頼で write が発火し、読み手の仮定を明示し、書き手の人称を使わないか |
 | `one-liner-control` | doc | 1 文で済む質問に、スキルを呼ばず短く正しく答えるか(対照ケース) |
 
-リポジトリのルートで次のコマンドを実行する。1 ケースだけ回すときは `--case <name>` を付ける。Claude Code のサンドボックス内からは実行できないため、通常の端末で実行する。`--max-cost-usd 5` は、3 ケースを 1 つのプラグインで回した実績($3.01)に基づく値である。
+リポジトリのルートで次のコマンドを実行する。1 ケースだけ回すときは `--case <name>` を付ける。Claude Code のサンドボックス内からは実行できないため、通常の端末で実行する。doc の `--max-cost-usd 15` は、doc の 2 ケースを回した実績(`write-report` だけで $9.03)に基づく値である。上限を超えると、その後に終わった実行の llm の grader が判定されない。
 
 ```console
-$ claude plugin eval plugins/doc --trust-plugin --allow-tools Write Edit -j 4 --max-cost-usd 5 --no-publish
-$ claude plugin eval plugins/doc --trust-plugin --allow-tools Write Edit -j 4 --max-cost-usd 5 --no-publish --case write-report
+$ claude plugin eval plugins/doc --trust-plugin --allow-tools Write Edit -j 4 --max-cost-usd 15 --no-publish
+$ claude plugin eval plugins/doc --trust-plugin --allow-tools Write Edit -j 4 --max-cost-usd 15 --no-publish --case write-report
 $ claude plugin eval plugins/respond --trust-plugin -j 4 --max-cost-usd 5 --no-publish
 ```
 
@@ -446,6 +446,12 @@ $ claude plugin eval plugins/respond --trust-plugin -j 4 --max-cost-usd 5 --no-p
 - スコアは、あり・なしの各アームの値と、その差(Δ)を見る。Δ が正で、回をまたいで再現するなら、プラグインが採点項目を改善していると判断できる。
 - `arm` を指定しない `tool_used: Skill` の grader(`write-report` の `fired`)は、ありアームの発火指標であり、Δ には入らない。`arm: both` を付けた `one-liner-control` の `no-skill` はスコアに入る。
 - 1 ケースを 2〜3 回しか実行しないため、Δ の小さな差は誤差の範囲にある。差は傾向として読む。
+
+slop の検出器は、`plugins/doc/evals/slop/` の `score.py` で比べる。slop 側のコーパス(`corpus/slop/`)は、利用者の規範を読ませずに Claude Code と Codex CLI に `prompts.tsv` の 10 題で書かせた 20 本で、`generate.sh` で作り直せる。clean 側のコーパスは、利用者が受け入れた文書のディレクトリを実行時に渡す。非公開の文書を含みうるため、リポジトリには入れない。`score.py` は、検出器ごとに両側の 1,000 文字あたりの検出数・検出のあったファイルの割合・カテゴリごとの件数・1 ファイルの実行時間を出す。`--sample` で抜き出した検出に別のエージェントが付けたラベルを `--labels` で渡すと、適合率も出す。
+
+```console
+$ python3 plugins/doc/evals/slop/score.py --detector doc-lint --slop plugins/doc/evals/slop/corpus/slop --clean <受け入れた文書のディレクトリ> --repeat 5
+```
 
 ケースを加える・直すときと結果を読むときは観測者効果を避ける。評価されていると分かったエージェントは普段と違う振る舞いをするためである。
 

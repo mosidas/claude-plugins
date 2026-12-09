@@ -1,6 +1,57 @@
 # evals の結果
 
-`claude plugin eval` の実行結果を、新しい回を上にして 1 回ずつ記録する。ケースの内容と表の読み方は README の「7. 評価」にある。
+`claude plugin eval` と slop の検出器の評価(`slop/score.py`)の実行結果を、新しい回を上にして 1 回ずつ記録する。ケースの内容と表の読み方は README の「7. 評価」で説明する。
+
+## 2026-12-08: slop の検出器の比較(score.py)
+
+- 対象: doc 3.5.3 の `lint.py`(`doc-lint`)と、textlint 16.1.4 と textlint-rule-preset-ai-writing 1.1.0(`textlint-ai`)
+- slop 側: `slop/corpus/slop/` の 20 本(Claude Code 2.1.339 の既定のモデルと Codex CLI の既定のモデル gpt-6-astra が 10 本ずつ)。本文 27,745 文字
+- clean 側: 利用者が受け入れた非公開の文書 11 本。本文 13,726 文字
+- 実行時間: 測らない暖機の実行を 1 回した後、各ファイルを 5 回ずつ実行した 155 回の値。`uv run` と `npx` の起動の時間を含む
+- 適合率: 両側の検出から抜き出した `doc-lint` の 50 件と `textlint-ai` の全 31 件を、検出器と出どころを伏せて、Sonnet のエージェント 1 体が判定した。判定の基準は「書き直すべき表現か」で、AI の文章に特有の型・意味が曖昧になる和語の動詞・IT の文脈で使わない名詞・直訳の構文を書き直すべき表現とした。81 件のうち 21 件は判定役が「迷い」と記した
+
+| 値 | doc-lint | textlint-ai |
+| :-- | --: | --: |
+| slop 側の 1,000 文字あたりの検出数 | 1.41 | 1.12 |
+| clean 側の 1,000 文字あたりの検出数 | 0.95 | 0.00 |
+| slop 側の検出のあったファイルの割合 | 0.85 | 0.45 |
+| clean 側の検出のあったファイルの割合 | 0.36 | 0.00 |
+| 適合率 | 0.44(22/50) | 0.32(10/31) |
+| 1 ファイルの実行時間の中央値(秒) | 0.115(0.102〜0.218) | 0.355(0.332〜2.693) |
+| 失敗したファイル | 0 | 0 |
+
+カテゴリごとの適合率(判定した件数が 2 件以上のもの):
+
+| カテゴリ | 検出器 | slop / 判定 |
+| :-- | :-- | --: |
+| `forbidden_phrase` | doc-lint | 20 / 29 |
+| `ai-tech-writing-guideline` | textlint-ai | 6 / 10 |
+| `no-ai-list-formatting` | textlint-ai | 4 / 20 |
+| `low_burstiness` | doc-lint | 2 / 11 |
+| `missing_blank_line` | doc-lint | 0 / 3 |
+| `high_bold_density` | doc-lint | 0 / 2 |
+
+### 読み方
+
+- 今のモデルの文章には、前置きと締めの定型句・誇張語・対比の型がほとんど出ない。どちらの検出器も、これらのカテゴリの検出は 0〜1 件だった。
+- doc-lint の検出のうち書き直すべきと判定されたものは、語のカタログ(`forbidden_phrase`)にほぼ集まる。中身は「版」「担う」「起きる」「落ちる」「入れる」「整える」である。clean 側の 13 件のうち 11 件も、同じ判定で書き直すべき表現だった(多くは「版」)。
+- 文の長さの統計(`low_burstiness`・`low_sentence_variance`)と書式(`missing_blank_line`・`high_bold_density`・`heading_comma`)の検出は、判定した 18 件のうち 2 件しか書き直すべき表現でなかった。
+- textlint-ai は clean 側で 0 件だが、slop 側の検出の 20 件が太字の見出し語の箇条(`- **日時**:`)で、議事録の項目欄のような正当な使い方を含む。書き直すべきと判定したのは 4 件だった。「必要に応じて」「適切な」のような何を指すか決まらない語(`ai-tech-writing-guideline`)は 10 件中 6 件だった。
+- 判定役は 1 体で、21 件に迷いを記した。迷った件をすべて反対に倒すと、全体の適合率は 0.32〜0.69 の範囲で動く。差は傾向として読む。
+
+## 2026-12-08: doc 3.5.2 の基準(claude plugin eval・Claude Code 2.1.339)
+
+- 実行コマンド: `claude plugin eval . --trust-plugin --allow-tools Write Edit -j 4 --max-cost-usd 5 --no-publish` と、`write-report` だけを `--max-cost-usd 15` で回し直した回
+- 理由: 1 回目は費用の上限 $5 を超え、`write-report` のありの 2 回で `reader-checked` が判定されなかった。2 回目は全 6 回が判定された。表の `write-report` は 2 回目の値である
+- 結果: `evals/results/2026-12-08T13-55-00-325Z/` と `evals/results/2026-12-08T14-01-56-373Z/`(git 管理外)
+
+| ケース | あり | なし | Δ | 1 回の費用(あり) | 1 回の費用(なし) | 1 回の時間(あり) | 1 回の時間(なし) |
+| :-- | --: | --: | --: | :-- | :-- | :-- | :-- |
+| `write-report` | 1.00 | 0.50 | **+0.50** | $2.12〜3.48 | $0.17〜0.20 | 378〜506 秒 | 49〜56 秒 |
+| `one-liner-control` | 1.00 | 1.00 | 0 | $0.06〜0.07 | $0.05 | 10〜12 秒 | 8〜11 秒 |
+
+- `write-report` の差は `reader-checked` から生じた。ありは判定した 4 回(1 回目の 1 回と 2 回目の 3 回)がすべて PASS、なしは 6 回すべて FAIL だった。`no-author-voice` は両アームとも全回 PASS だった。
+- ありの `write-report` は、なしの約 12 倍の費用と約 7 倍の時間がかかった。ターン数はありが 4〜28、なしが 2〜3 だった。
 
 ## 2026-10-01(1 回目): 全ケース(claude plugin eval、Claude Code 2.1.284)
 
