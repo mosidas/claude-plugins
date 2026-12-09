@@ -138,6 +138,14 @@ class FixTest(unittest.TestCase):
             ">     字下げ A のコード\n",
             "- 手順\n\n        API の値を使う\n",
             "参照先は HTTPS://example.com の説明です。\n",
+            "## 例\n    git commit -m \"修正 v2\"\n",
+            "```text\n    ```\nAPI の設計。\n```\n",
+            "```markdown\n\n    ```\n    echo 完了 OK\n    ```\n```\n",
+            "    ```\n    字下げ A のコード\n本文\n",
+            "```\n> ```\n本文 A の行\n",
+            "- 項目\n    ```\n    API の値\n本文\n```\nB の行\n",
+            "- 項目\n<div>\n本文\n\n    コード A の中\n",
+            "本文\n    ```\n| 表 K | L 列 |\n```\n",
         ):
             with self.subTest(text=text):
                 self.assertEqual(lint.fix_spaces(text), (text, 0))

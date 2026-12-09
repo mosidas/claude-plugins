@@ -31,8 +31,15 @@ _FRONT_MATTER = re.compile(r"^---\s*$")
 _FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 _LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])(?:\s|$)")
 _QUOTE_PREFIX = re.compile(r"^ {0,3}(?:> ?)+")
+# CommonMark の HTML ブロック(種類 6)の開始。空行までの行はフェンスも箇条も解釈しない
+_HTML_BLOCK = re.compile(
+    r"^ {0,3}</?(?:address|article|aside|blockquote|body|details|dialog|div|dl|dt|dd|fieldset|figure|footer|form|h[1-6]"
+    r"|header|hr|li|main|nav|ol|p|pre|section|summary|table|tbody|td|th|thead|tr|ul)(?:\s|/?>|$)",
+    re.IGNORECASE,
+)
+# インラインコード。同じ長さの ` の列で閉じ、空行をまたがずに行をまたぐ
+_CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`)((?:(?!\n[ \t]*\n).)*?)(?<!`)\1(?!`)", re.DOTALL)
 _INLINE = [
-    re.compile(r"``(?:[^`\n]|`(?!`))+``|`[^`\n]+`"),  # インラインコード
     re.compile(r"!\[[^\]\n]*\]\([^)\n]*\)"),  # 画像
     re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>\n]*)?/?>"),  # HTML のタグ
     re.compile(r"(?<=\]\()[^)\n]*(?=\))"),  # リンクの宛先
@@ -135,13 +142,21 @@ def mask(text: str, fill: str, quotes: bool) -> str:
     """
     out = []
     fence: str | None = None
-    in_front = in_comment = in_list = in_indented = False
-    list_indent = 0  # 箇条の本文の字下げ。箇条の中の字下げのコードはこれより 4 以上深い
-    prev_blank = True
+    fence_indent = 0
+    fence_in_quote = False
+    fence_list_indent = 0  # 箇条の中で開いたフェンスなら、その箇条の本文の字下げ
+    in_front = in_comment = in_list = in_html = False
+    list_indent = 0  # 箇条の本文の字下げ
     for i, line in enumerate(text.split("\n")):
         quote = _QUOTE_PREFIX.match(line)
         body = line[quote.end():] if quote else line  # ブロックの判定は引用の記号を除いて行う
-        blank = not body.strip()
+        indent = _indent(body)
+        if quote and _indent(line) == 0:
+            in_list = False  # 行頭の引用は箇条を終える
+        if fence is not None and (
+            (fence_in_quote and not quote) or (body.strip() and indent < fence_list_indent)
+        ):
+            fence = None  # 引用か箇条の中で開いたフェンスは、その引用か箇条が終わる行で終わる
         whole = True
         if i == 0 and _FRONT_MATTER.match(line):
             in_front = True
@@ -149,20 +164,31 @@ def mask(text: str, fill: str, quotes: bool) -> str:
             in_front = not _FRONT_MATTER.match(line)
         elif fence is not None:
             m = _FENCE.match(body)
-            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not body[m.end():].strip():
+            if (
+                m
+                and bool(quote) == fence_in_quote
+                and indent <= fence_indent + 3
+                and m.group(1)[0] == fence[0]
+                and len(m.group(1)) >= len(fence)
+                and not body[m.end():].strip()
+            ):
                 fence = None
+        elif in_html or ((not in_list or indent < list_indent) and _HTML_BLOCK.match(body)):
+            whole = False
+            in_html = bool(body.strip())
+            in_list = in_list and indent >= list_indent
+        elif body.strip() and indent >= (list_indent if in_list and not quote else 0) + 4:
+            pass  # 字下げのコードかもしれない行は、段落の続きでも伏せる(--fix でコードを書き換えないため)
         elif m := _FENCE.match(body):
-            fence = m.group(1)
-            in_list = in_list and _indent(body) > 0
-        elif not blank and _indent(body) >= (list_indent if in_list else 0) + 4 and (prev_blank or in_indented):
-            in_indented = True
+            fence, fence_indent, fence_in_quote = m.group(1), indent, bool(quote)
+            in_list = in_list and indent > 0
+            fence_list_indent = list_indent if in_list else 0
         else:
             whole = False
-            if not blank:
-                in_indented = False
+            if body.strip():
                 if m := _LIST_ITEM.match(body):
                     in_list, list_indent = True, len(m.group().expandtabs(4))
-                elif _indent(body) == 0:
+                elif indent == 0:
                     in_list = False
         if whole:
             out.append(fill * len(line))
@@ -171,8 +197,14 @@ def mask(text: str, fill: str, quotes: bool) -> str:
             for rx in _INLINE + ([_QUOTED] if quotes else []):
                 line = rx.sub(lambda m: fill * len(m.group()), line)
             out.append(line)
-        prev_blank = blank
-    return "\n".join(out)
+    # インラインコードは元の本文でも探し、伏せる範囲に足す(行の判定で伏せた ` から始まる範囲を落とさないため)
+    masked = list("\n".join(out))
+    for src in (text, "".join(masked)):
+        for m in _CODE_SPAN.finditer(src):
+            for k in range(*m.span()):
+                if masked[k] != "\n":
+                    masked[k] = fill
+    return "".join(masked)
 
 
 def _excerpt(line: str, start: int, end: int) -> str:

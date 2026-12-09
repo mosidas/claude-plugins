@@ -433,6 +433,12 @@ slop の検出器は、`plugins/doc/evals/slop/` の `score.py` で比べる。s
 $ python3 plugins/doc/evals/slop/score.py --detector doc-lint --slop plugins/doc/evals/slop/corpus/slop --clean <受け入れた文書のディレクトリ> --repeat 5
 ```
 
+`lint.py --fix` がコードを書き換えないかは、`plugins/doc/evals/fix/fuzz.py` で確かめる。Markdown の断片を無作為に組み合わせた文書に `--fix` を当て、markdown-it-py(CommonMark)が読むコードブロック・フェンス・インラインコードの中身が前後で変わった文書の数を出す。箇条の中のフェンスが字下げの無い段落の続きの後にあるときは、読み違える。
+
+```console
+$ uv run --with markdown-it-py python plugins/doc/evals/fix/fuzz.py 1
+```
+
 ケースを加える・直すときと結果を読むときは観測者効果を避ける。評価されていると分かったエージェントは普段と違う振る舞いをするためである。
 
 - `prompt.md` の依頼文に評価の場と分かる語(「評価」「テスト」)を書かない。普段の依頼と同じ文面にする。
