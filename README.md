@@ -54,7 +54,7 @@ respond は、会話の応答の形を定めるスキル respond を提供し、
 
 ## 2. 前提
 
-- `python3` が使えること。hooks と `lint.py` は標準ライブラリだけで動く。
+- `python3` が使えること。hooks と `lint.py` の検出は標準ライブラリだけで動く。`lint.py --fix` は markdown-it-py を使うので、`uv run` で実行する。
 - 図の playbook が使う `plugins/doc/skills/write/scripts/render.py` による PNG 出力は Google Chrome を必要とする(パスは環境変数 `CHROME_BIN` で変更できる)。Chrome が無い環境では `--png` を付けずに実行し、照合と検査だけを行う。Claude Code のサンドボックス内では Chrome が起動できないため、PNG 出力はサンドボックス外で実行する。
 - dive の Babysit と Shipping の playbook が使う PR の見張り(`plugins/dev/pstack/skills/dive/scripts/watch-pr/watch-pr`)は Bun を必要とし、初めて実行するときに `bun install --frozen-lockfile` で依存の commander を取得する。Bun が無い環境では `env: bun: No such file or directory` を表示し、終了コード 127 で止まる。そのときは見張りの代わりに `gh pr checks <番号> --watch` と `gh pr view <番号>` で CI とレビューの状態を読む。
 
@@ -113,7 +113,7 @@ hooks はセッション開始時に読み込まれるため、有効化した�
 
 doc 3.0.0 で `write-slide` を削除した。スライドの依頼は入口の `write` が受けるので、`/doc:write-slide` を呼んでいた箇所は `/doc:write` に置き換える。
 
-doc 4.0.0 で、Stop の hook・`.md` の書き換えを止める hook・検査の設定・`lint.py` の統計と形態素解析の検出器・`--baseline`・`--genre`・`--experimental`・段落の一覧の出力を削除した。`lint.py` は `uv run` でなく `python3` で実行する。利用側の `.claude/doc-inspection.json` は読まないので削除してよい。
+doc 4.0.0 で、Stop の hook・`.md` の書き換えを止める hook・検査の設定・`lint.py` の統計と形態素解析の検出器・`--baseline`・`--genre`・`--experimental`・段落の一覧の出力を削除した。`lint.py` の検出は `python3` で、`--fix` は `uv run` で実行する。利用側の `.claude/doc-inspection.json` は読まないので削除してよい。
 
 ## 4. hooks
 
@@ -225,9 +225,9 @@ CLI が 3 秒以内に応答しないときと、出力が想定の形でない�
 `inspect_write.py`(PostToolUse)は、Write・Edit・MultiEdit で書いた `.md` のうち、日本語の文字を 1 字でも含むファイルを検査する。`plugins/doc/skills/write/scripts/lint.py` を同じプロセスで import して呼ぶので、`uv` も別のプロセスも使わない。`lint.py` は次の 2 つのカテゴリを検出する。
 
 - `phrase`: 語のカタログ(`plugins/doc/skills/write/scripts/forbidden_phrases.json`)の語。活用形も照合する。
-- `space`: 英数字と日本語の間の半角スペース(`doc プラグイン`・`3 件`)。`--fix` で削除できる。
+- `space`: 英数字と日本語の間の半角スペース(`doc プラグイン`・`3 件`)。`uv run lint.py --fix <ファイル>` で削除できる。`--fix` は、markdown-it-py(CommonMark のパーサーで、GFM の表と取り消し線も読む設定)で直す前と後を読み比べ、本文の空白より多く(コード・HTML・リンクの宛先・強調の範囲・裸の URL)を変える行は直さずに残し、その行の番号を標準エラーに書く。
 
-照合の前に、front matter・コードブロック(フェンスと字下げ)・インラインコード・URL・リンクの宛先・HTML のタグとコメントを伏せる。`phrase` は「」『』の中も照合しない。`space` は伏せた範囲に隣り合うスペースを検出しないので、インラインコードの前後のスペースは残る。
+照合の前に、front matter・コードブロック(フェンスと字下げ)・インラインコード・URL・リンクの宛先・HTML のタグとコメントを伏せる。`phrase` は「」『』の中も照合しない。`space` は伏せた範囲に隣り合うスペースを検出しないので、インラインコードの前後のスペースは残る。伏せる範囲は手書きの判定で決めるので、珍しい形のコードの中も警告することがある。警告は書き換えないので、誤っても警告が 1 件増えるだけである。
 
 検出があれば、警告を `hookSpecificOutput.additionalContext` で返す。警告は 1 行目にファイル名と `phrase` の件数、続いて `phrase` の検出を 5 件まで 1 件 1 行(行番号・語・言い換えの例)で書き、`space` の検出は件数と `--fix` のコマンドを 1 行にまとめる。`decision: block` は使わないので、書き込みも完了も止めない。検出が無いときは何も返さない。標準入力の JSON は、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らず UTF-8 として読み、出力は ASCII の JSON で書く。
 
@@ -294,7 +294,7 @@ CREDITS.md             # 取り込んだ外部の資料の出典
 
 ### 6.1. プラグインの変更手順
 
-テストは標準ライブラリの `unittest` だけで動く。ルートの `tests/` と各プラグインの `tests/` を順に実行する。lefthook の pre-push と GitHub Actions(`.github/workflows/ci.yml`)が同じコマンドを実行する。
+テストは標準ライブラリの `unittest` で動く。ルートの `tests/` と各プラグインの `tests/` を順に実行する。lefthook の pre-push と GitHub Actions(`.github/workflows/ci.yml`)が同じコマンドを実行する。doc の `lint.py --fix` のテストは markdown-it-py が無ければ飛ばすので、pre-push では飛び、CI では markdown-it-py 4.3.0 をインストールして実行する。
 
 ```console
 $ sh -c 'for d in tests plugins/*/tests; do python3 -m unittest discover -s "$d" -t "$d" || exit 1; done'
@@ -433,10 +433,10 @@ slop の検出器は、`plugins/doc/evals/slop/` の `score.py` で比べる。s
 $ python3 plugins/doc/evals/slop/score.py --detector doc-lint --slop plugins/doc/evals/slop/corpus/slop --clean <受け入れた文書のディレクトリ> --repeat 5
 ```
 
-`lint.py --fix` がコードを書き換えないかは、`plugins/doc/evals/fix/fuzz.py` で確かめる。Markdown の断片を無作為に組み合わせた文書に `--fix` を当て、markdown-it-py(CommonMark)が読むコードブロック・フェンス・インラインコードの中身が前後で変わった文書の数を出す。箇条の中のフェンスが字下げの無い段落の続きの後にあるときは、読み違える。
+`lint.py --fix` がコードを書き換えないかは、`plugins/doc/evals/fix/fuzz.py` で確かめる。Markdown の断片を無作為に組み合わせた文書に `--fix` を当て、2 つの数を出す。1 つ目は、markdown-it-py の gfm-like の preset と linkify-it-py で読んだコード・HTML・リンクと画像の宛先が、前後で変わった文書の数である。`--fix` の守りと別の物差しで確かめ、0 件になるはずである。2 つ目は、直さずに残した行を持つ文書の数で、検出の伏せる範囲の判定が CommonMark と食い違う頻度を表す。
 
 ```console
-$ uv run --with markdown-it-py python plugins/doc/evals/fix/fuzz.py 1
+$ uv run plugins/doc/evals/fix/fuzz.py 1
 ```
 
 ケースを加える・直すときと結果を読むときは観測者効果を避ける。評価されていると分かったエージェントは普段と違う振る舞いをするためである。

@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
-"""日本語の文書から slop の候補を検出する lint。標準ライブラリだけで動く。
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["markdown-it-py==4.3.0"]
+# ///
+"""日本語の文書から slop の候補を検出する lint。検出は標準ライブラリだけで動く。
 
 使い方:
-    python3 lint.py [--json] [--fix] FILE...
+    python3 lint.py [--json] FILE...
+    uv run lint.py --fix FILE...
+
+--fix は markdown-it-py(CommonMark のパーサー)で直す前と後を読み比べ、本文の空白より多く
+(コード・HTML・リンクの宛先・強調の範囲・裸の URL)を変える行は直さずに残す。
+検出は手書きの判定で照合しない範囲を決めるので、珍しい形のコードの中も警告することがある。
 
 カテゴリ:
     phrase  語のカタログ(forbidden_phrases.json)の語
@@ -16,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import functools
 import json
 import re
 import sys
@@ -43,7 +53,7 @@ _INLINE = [
     re.compile(r"!\[[^\]\n]*\]\([^)\n]*\)"),  # 画像
     re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>\n]*)?/?>"),  # HTML のタグ
     re.compile(r"(?<=\]\()[^)\n]*(?=\))"),  # リンクの宛先
-    re.compile(r"(?i:https?)://[A-Za-z0-9\-._~:/?#@!$&'*+,;=%]+"),  # URL
+    re.compile(r"(?i:https?)://[^\s<>]+"),  # URL。GFM の自動リンクと同じく空白まで
 ]
 _QUOTED = re.compile(r"「[^」\n]*」|『[^』\n]*』")
 
@@ -178,7 +188,7 @@ def mask(text: str, fill: str, quotes: bool) -> str:
             in_html = bool(body.strip())
             in_list = in_list and indent >= list_indent
         elif body.strip() and indent >= (list_indent if in_list and not quote else 0) + 4:
-            pass  # 字下げのコードかもしれない行は、段落の続きでも伏せる(--fix でコードを書き換えないため)
+            pass  # 字下げのコードかもしれない行は、段落の続きでも伏せる(コードの中を警告しないため)
         elif m := _FENCE.match(body):
             fence, fence_indent, fence_in_quote = m.group(1), indent, bool(quote)
             in_list = in_list and indent > 0
@@ -288,15 +298,78 @@ def lint_text(text: str) -> list[Finding]:
     return sorted(findings, key=lambda f: (f.line, f.column, f.category, f.ng))
 
 
-def fix_spaces(text: str) -> tuple[str, int]:
-    """space の検出と同じ範囲を削除した本文と、削除した箇所の数を返す。"""
-    spans = space_spans(text)
+@functools.cache
+def _parser():
+    from markdown_it import MarkdownIt  # --fix だけが使う。検出は標準ライブラリだけで動かす
+
+    return MarkdownIt("commonmark").enable(["table", "strikethrough"])  # GitHub と同じく表と取り消し線も読む
+
+
+_BARE_URL = re.compile(r"(?i)https?://[^\s<>]+")
+
+
+def structure(text: str) -> list[tuple]:
+    """CommonMark のパーサー(GFM の表と取り消し線を足す)が読んだ構造を、本文の文字の空白を除いて返す。
+
+    本文の文字(text のトークン)は空白を除き、その中の裸の URL(GFM では自動リンクになる)はそのまま残す。
+    ほかのトークンは、種類・タグ・info・属性・中身をそのまま残す。空白の削除がコード・HTML・リンク・強調の範囲を
+    変えると、この値が変わる。
+    """
+    out: list[tuple] = []
+
+    def walk(tokens) -> None:
+        for t in tokens:
+            if t.type == "text":
+                out.append(("text", re.sub(r"\s", "", t.content), *_BARE_URL.findall(t.content)))
+            else:
+                out.append((t.type, t.tag, t.info, sorted(t.attrs.items()), "" if t.type == "inline" else t.content))
+            walk(t.children or [])
+
+    walk(_parser().parse(text))
+    return out
+
+
+def _delete(text: str, spans: list[tuple[int, int]]) -> str:
     out, prev = [], 0
     for start, end in spans:
         out.append(text[prev:start])
         prev = end
     out.append(text[prev:])
-    return "".join(out), len(spans)
+    return "".join(out)
+
+
+def fix_spaces(text: str) -> tuple[str, int, list[int]]:
+    """space の検出と同じ範囲を削除した本文・削除した箇所の数・直さずに残した行の番号を返す。
+
+    削除で structure() が変わる行は直さない。行の集合を半分に分けて試し、変えない行を積んでいく。
+    """
+    spans = space_spans(text)
+    if not spans:
+        return text, 0, []
+    groups: list[tuple[int, list[tuple[int, int]]]] = []  # (行番号, その行の範囲)。行の順に並ぶ
+    line, prev = 1, 0
+    for span in spans:
+        line, prev = line + text.count("\n", prev, span[0]), span[0]
+        if groups and groups[-1][0] == line:
+            groups[-1][1].append(span)
+        else:
+            groups.append((line, [span]))
+    before = structure(text)
+    accepted: list[tuple[int, int]] = []
+    kept: list[int] = []
+
+    def visit(part: list[tuple[int, list[tuple[int, int]]]]) -> None:
+        trial = accepted + [s for _, line_spans in part for s in line_spans]  # accepted は part より前の行だけを持つ
+        if structure(_delete(text, trial)) == before:
+            accepted[:] = trial
+        elif len(part) == 1:
+            kept.append(part[0][0])
+        else:
+            visit(part[: len(part) // 2])
+            visit(part[len(part) // 2 :])
+
+    visit(groups)
+    return _delete(text, accepted), len(accepted), kept
 
 
 def read(path: Path) -> tuple[bool, str]:
@@ -312,15 +385,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fix", action="store_true", help="英数字と日本語の間の半角スペースを削除して書き戻す")
     args = parser.parse_args(argv)
 
+    if args.fix:
+        try:
+            _parser()
+        except ModuleNotFoundError:
+            print("エラー: --fix には markdown-it-py が要る。`uv run lint.py --fix FILE` で実行する", file=sys.stderr)
+            return 2
+
     failed = False
     for path in args.files:
         try:
             bom, body = read(path)
             if args.fix:
-                body, count = fix_spaces(body)
+                body, count, kept = fix_spaces(body)
                 if count:
                     path.write_bytes((("﻿" if bom else "") + body).encode("utf-8"))
                     print(f"{path}: 半角スペースを {count} か所削除した", file=sys.stderr)
+                if kept:
+                    lines = ", ".join(map(str, kept))
+                    print(f"{path}: コードかリンクの宛先を変えるので直さなかった行: {lines}", file=sys.stderr)
         except (OSError, UnicodeDecodeError) as exc:
             print(f"エラー: {path} を読み書きできない({type(exc).__name__}: {exc})", file=sys.stderr)
             failed = True

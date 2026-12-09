@@ -1,10 +1,17 @@
-"""lint.py の --fix がコードを書き換えないかを、CommonMark のパーサーと突き合わせて確かめる。
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["markdown-it-py[linkify]==4.3.0"]
+# ///
+"""lint.py の --fix がコードとリンクを書き換えないかを確かめ、直さずに残す行がどれだけ出るかを数える。
 
-Markdown の断片を無作為に組み合わせた文書に fix_spaces を当て、markdown-it-py が読むコードブロック・
-フェンス・インラインコードの中身が前後で変わった文書を数える。front matter で始まる文書は、
-CommonMark に無い約束なので比べない。
+Markdown の断片を無作為に組み合わせた文書に fix_spaces を当て、2 つを数える。
 
-使い方: uv run --with markdown-it-py python fuzz.py [シード] [文書の数]
+- コードかリンクが変わった文書: markdown-it-py の gfm-like(表と自動リンクを読む)で読んだコード・HTML・
+  リンクと画像の宛先が、前後で変わった文書。fix_spaces が守りに使う lint.structure()と
+  別の物差し(自動リンクを linkify-it-py で読む)で確かめる。0 件になるはずである。
+- 直さずに残した行を持つ文書: 検出の伏せる範囲の判定が CommonMark と食い違い、fix_spaces が直さなかった頻度。
+
+使い方: uv run plugins/doc/evals/fix/fuzz.py [シード] [文書の数]
 """
 
 from __future__ import annotations
@@ -21,35 +28,40 @@ import lint  # noqa: E402
 FRAGMENTS = [
     "本文 A の行。", "", "    コード A の中", "  二字下げ B の行", "        八字下げ C", "```", "~~~", "    ```",
     "```text", "- 項目 D の行", "1. 手順 E", "   続き F の行", "> 引用 G の行", ">     引用コード H", "> ```",
-    "## 見出し I", "<div>", "</div>", "<!-- 注 J -->", "`x` と Y の値", "| 表 K | L 列 |", "\t タブ M の行",
-    "---", "* 星 N",
+    "## 見出し I", "<div>", "</div>", "<!-- 注 J -->", "`x` と Y の値", "| 表 K | L 列 |", "| - | - |",
+    "\t タブ M の行", "---", "* 星 N", "- ~~~", "1.     code O の行", "``` `bad`", "<pre>", "</pre>",
+    "[リンク P](https://x.test/a) と Q", "https://x.test/ページ R の説明", "**強調** の S",
 ]
-
-MD = MarkdownIt("commonmark")
+GFM = MarkdownIt("gfm-like")
+GFM.linkify.set({"fuzzy_link": False})  # GitHub と同じく http(s):// と www. で始まるものだけを自動リンクにする
 
 
 def codes(text: str) -> list[str]:
     out = []
-    for token in MD.parse(text):
-        if token.type in ("code_block", "fence"):
+    for token in GFM.parse(text):
+        if token.type in ("fence", "code_block", "html_block"):
             out.append(token.content)
-        out += [c.content for c in token.children or [] if c.type == "code_inline"]
+        for child in token.children or []:
+            if child.type in ("code_inline", "html_inline"):
+                out.append(child.content)
+            out += [str(child.attrs[key]) for key in ("href", "src") if key in child.attrs]
     return out
 
 
 def main() -> int:
     rng = random.Random(int(sys.argv[1]) if len(sys.argv) > 1 else 0)
     count = int(sys.argv[2]) if len(sys.argv) > 2 else 20000
-    changed = 0
+    changed = kept = 0
     for _ in range(count):
         text = "\n".join(rng.choice(FRAGMENTS) for _ in range(rng.randint(2, 8))) + "\n"
-        if text.startswith("---"):
-            continue
-        if codes(lint.fix_spaces(text)[0]) != codes(text):
+        fixed, _count, kept_lines = lint.fix_spaces(text)
+        kept += bool(kept_lines)
+        if codes(fixed) != codes(text):
             changed += 1
             if changed <= 3:
                 print(repr(text))
-    print(f"コードの中身が変わった文書: {changed} / {count}")
+    print(f"コードかリンクが変わった文書: {changed} / {count}")
+    print(f"直さずに残した行を持つ文書: {kept} / {count}")
     return 0
 
 

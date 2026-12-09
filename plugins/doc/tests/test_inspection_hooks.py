@@ -91,7 +91,7 @@ class InspectWriteTest(helpers.TempDirTestCase):
         self.assertEqual(len(lines), 3)
         self.assertEqual(
             lines[2],
-            f"英数字と日本語の間の半角スペース: 3 か所(`python3 {LINT} --fix '{path}'` で削除できる)",
+            f"英数字と日本語の間の半角スペース: 3 か所(`uv run {LINT} --fix '{path}'` で削除できる)",
         )
 
     def test_警告に規則の番号と台帳と直すか残すかの指示を書かない(self) -> None:
