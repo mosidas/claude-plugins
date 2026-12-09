@@ -30,12 +30,13 @@ JAPANESE = re.compile(f"[{JAPANESE_CHARS}]")
 _FRONT_MATTER = re.compile(r"^---\s*$")
 _FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 _LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])(?:\s|$)")
+_QUOTE_PREFIX = re.compile(r"^ {0,3}(?:> ?)+")
 _INLINE = [
     re.compile(r"``(?:[^`\n]|`(?!`))+``|`[^`\n]+`"),  # インラインコード
     re.compile(r"!\[[^\]\n]*\]\([^)\n]*\)"),  # 画像
     re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>\n]*)?/?>"),  # HTML のタグ
     re.compile(r"(?<=\]\()[^)\n]*(?=\))"),  # リンクの宛先
-    re.compile(r"https?://[A-Za-z0-9\-._~:/?#@!$&'*+,;=%]+"),  # URL
+    re.compile(r"(?i:https?)://[A-Za-z0-9\-._~:/?#@!$&'*+,;=%]+"),  # URL
 ]
 _QUOTED = re.compile(r"「[^」\n]*」|『[^』\n]*』")
 
@@ -135,30 +136,33 @@ def mask(text: str, fill: str, quotes: bool) -> str:
     out = []
     fence: str | None = None
     in_front = in_comment = in_list = in_indented = False
+    list_indent = 0  # 箇条の本文の字下げ。箇条の中の字下げのコードはこれより 4 以上深い
     prev_blank = True
     for i, line in enumerate(text.split("\n")):
-        blank = not line.strip()
+        quote = _QUOTE_PREFIX.match(line)
+        body = line[quote.end():] if quote else line  # ブロックの判定は引用の記号を除いて行う
+        blank = not body.strip()
         whole = True
         if i == 0 and _FRONT_MATTER.match(line):
             in_front = True
         elif in_front:
             in_front = not _FRONT_MATTER.match(line)
         elif fence is not None:
-            m = _FENCE.match(line)
-            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not line[m.end():].strip():
+            m = _FENCE.match(body)
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not body[m.end():].strip():
                 fence = None
-        elif m := _FENCE.match(line):
+        elif m := _FENCE.match(body):
             fence = m.group(1)
-            in_list = in_list and _indent(line) > 0
-        elif not blank and _indent(line) >= 4 and (prev_blank or in_indented) and not in_list:
+            in_list = in_list and _indent(body) > 0
+        elif not blank and _indent(body) >= (list_indent if in_list else 0) + 4 and (prev_blank or in_indented):
             in_indented = True
         else:
             whole = False
             if not blank:
                 in_indented = False
-                if _LIST_ITEM.match(line):
-                    in_list = True
-                elif _indent(line) == 0:
+                if m := _LIST_ITEM.match(body):
+                    in_list, list_indent = True, len(m.group().expandtabs(4))
+                elif _indent(body) == 0:
                     in_list = False
         if whole:
             out.append(fill * len(line))

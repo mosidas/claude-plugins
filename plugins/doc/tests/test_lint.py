@@ -132,6 +132,21 @@ class FixTest(unittest.TestCase):
         self.assertIn("A の B", fixed)
 
 
+    def test_引用と箇条の中のコードと大文字のURLの隣を変えない(self) -> None:
+        for text in (
+            "> ```text\n> API の値を使う\n> ```\n",
+            ">     字下げ A のコード\n",
+            "- 手順\n\n        API の値を使う\n",
+            "参照先は HTTPS://example.com の説明です。\n",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(lint.fix_spaces(text), (text, 0))
+
+    def test_引用と箇条の続きの本文は直す(self) -> None:
+        self.assertEqual(lint.fix_spaces("> 引用 A の文。\n"), ("> 引用Aの文。\n", 2))
+        self.assertEqual(lint.fix_spaces("- 項目\n\n  続きの A の段落\n"), ("- 項目\n\n  続きのAの段落\n", 2))
+
+
 class CliTest(helpers.TempDirTestCase):
     def test_jsonはファイルごとに1行で検出があっても終了コードは0(self) -> None:
         a = self.write("a.md", "原因を深掘りします。API の設計。\n")
