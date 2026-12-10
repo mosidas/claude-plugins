@@ -154,9 +154,11 @@ def mask(text: str, fill: str, quotes: bool) -> str:
         """その字下げの行が属する箇条の本文の字下げ。箇条の外なら 0。"""
         return max((c for c in lists if c <= indent), default=0)
 
+    prev_blank = False
     for i, line in enumerate(text.split("\n")):
-        quote = _QUOTE_PREFIX.match(line)
-        body = line[quote.end():] if quote else line  # ブロックの判定は引用の記号を除いて行う
+        # ブロックの判定は引用の記号を除いて行う。引用の外で開いたフェンスの中の > は、コードの文字である
+        quote = None if fence is not None and not fence_in_quote else _QUOTE_PREFIX.match(line)
+        body = line[quote.end():] if quote else line
         indent = _indent(body)
         if quote and _indent(line) == 0:
             lists.clear()  # 行頭の引用は箇条を終える
@@ -197,6 +199,9 @@ def mask(text: str, fill: str, quotes: bool) -> str:
                     lists = [c for c in lists if c <= indent] + [len(m.group().expandtabs(4))]
                 elif indent == 0:
                     lists = []
+                elif prev_blank:
+                    lists = [c for c in lists if c <= indent]  # 空行の後の浅い段落は、外の箇条に戻る
+        prev_blank = not line.strip()
         if whole:
             out.append(fill * len(line))
         else:

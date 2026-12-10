@@ -433,6 +433,12 @@ slop の検出器は、`plugins/doc/evals/slop/` の `score.py` で比べる。s
 $ python3 plugins/doc/evals/slop/score.py --detector doc-lint --slop plugins/doc/evals/slop/corpus/slop --clean <受け入れた文書のディレクトリ> --repeat 5
 ```
 
+`lint.py` がよくある形のコードの中を検出しないかは、`plugins/doc/evals/mask/wellformed.py` で確かめる。正しく閉じたブロック(段落・フェンス・箇条の中のフェンス・字下げのコード・引用の中のフェンス・表)を無作為に組み合わせた文書に `lint.py` を当て、markdown-it-py がコードブロックと読む行に検出が出た文書の数を出す。0 件になるはずである。
+
+```console
+$ uv run plugins/doc/evals/mask/wellformed.py 1
+```
+
 ケースを加える・直すときと結果を読むときは観測者効果を避ける。評価されていると分かったエージェントは普段と違う振る舞いをするためである。
 
 - `prompt.md` の依頼文に評価の場と分かる語(「評価」「テスト」)を書かない。普段の依頼と同じ文面にする。
