@@ -1,7 +1,7 @@
 {
   "name": "http-api",
   "description": "RFC 9110・RFC 9457・OpenAPI 3.1 に準拠するための確かめ方を示すスキル(http-api)。HTTP API のメソッド・ステータスコード・再試行・エラー応答・契約の文書を確かめて報告する。",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "license": "MIT",
   "author": {
     "name": "mosidas"

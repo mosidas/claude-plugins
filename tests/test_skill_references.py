@@ -14,10 +14,6 @@ from pathlib import Path
 
 from helpers import REPO_ROOT, TempDirTestCase
 
-(WRITE,) = REPO_ROOT.glob("plugins/*/skills/write")
-WRITE_REFERENCES = WRITE / "references"
-
-REFERENCE_PATH = re.compile(r"write/references/([\w/.-]+?\.md)")
 # スキル名もディレクトリも付かない SKILL.md・README.md は、どのスキルのものか決まらない。
 UNQUALIFIED_NAMES = {"SKILL.md", "README.md"}
 IGNORED_NAMES = {
@@ -77,7 +73,7 @@ def relative_reference_problems(root: Path) -> list[str]:
     relative_reference = re.compile(
         r"(?<![A-Za-z0-9_./-])(?:\.\./)*"
         rf"(?:(?:{'|'.join(map(re.escape, sorted({p.name for p in skill_dirs})))})/)?"
-        r"(?:playbooks/|references/)?(?:format/|message/|diagram/|templates/)?(?:[a-z][\w-]*|SKILL|README)\.md"
+        r"(?:playbooks/|references/)?(?:format/|message/|diagram/|templates/)?(?:[a-z][A-Za-z0-9_-]*|SKILL|README)\.md"
     )
     targets = sorted(write.rglob("*"))
     for skill in skill_dirs:
@@ -108,16 +104,6 @@ def relative_reference_problems(root: Path) -> list[str]:
 
 
 class SkillReferencesTest(unittest.TestCase):
-    def test_writeのreferencesへのパスが実在する(self) -> None:
-        missing = [
-            f"{_rel(path)}: {ref}"
-            for path in _repo_files()
-            for ref in REFERENCE_PATH.findall(_read(path))
-            if not (WRITE_REFERENCES / ref).is_file()
-        ]
-        if missing:
-            self.fail("存在しない write の references への参照:\n" + "\n".join(missing))
-
     def test_相対参照が実在する(self) -> None:
         problems = relative_reference_problems(REPO_ROOT)
         if problems:

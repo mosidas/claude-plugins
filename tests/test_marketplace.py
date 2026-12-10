@@ -89,7 +89,7 @@ def readme_components() -> tuple[set[tuple[str, str, str]], int]:
         names = re.findall(r"`([^`]+)`", component)
         if kind.startswith("スキル・サブエージェント"):
             components |= {(plugin, "サブエージェント", name) for name in names}
-            pstack_count = int(re.search(r"(\d+) スキル", component).group(1))
+            pstack_count = int(re.search(r"(\d+) ?スキル", component).group(1))
         elif kind.startswith("hook"):
             components |= {(plugin, "hook", Path(name).name) for name in names}
         elif kind.startswith("スキル"):
@@ -151,12 +151,8 @@ class MarketplaceTest(unittest.TestCase):
                 self.assertTrue(path.is_file(), f"{path} が無い")
                 self.assertTrue(path.is_relative_to(root), f"{path} が {root} の外にある")
 
-    def test_docのプラグインが文書の5スキルと原則の葉と1つのhookを持つ(self) -> None:
-        skills = component_names("doc", "スキル")
-        self.assertEqual(
-            [s for s in skills if not s.startswith("principle-")], ["draw-diagram", "write", "write-message", "write-page", "write-pr-body"]
-        )
-        self.assertEqual(len([s for s in skills if s.startswith("principle-")]), 10)
+    def test_docのプラグインが文書の3スキルと1つのhookを持つ(self) -> None:
+        self.assertEqual(component_names("doc", "スキル"), ["draw-diagram", "write", "write-page"])
         self.assertEqual(component_names("doc", "hook"), ["inspect_write.py"])
 
     def test_respondのプラグインがrespondのスキルと応答の3つのhookを持つ(self) -> None:
@@ -173,7 +169,7 @@ class MarketplaceTest(unittest.TestCase):
                 text = (roots[name] / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
                 for standard in standards:
                     self.assertIn(standard, text)
-                self.assertIn("## 3. 準拠と言うために確かめること", text.splitlines())
+                self.assertIn("## 3. 準拠と言うために確認すること", text.splitlines())
 
     def test_流行のプラグインが同名のスキルを1つだけ持ちSKILL_mdの2節だけで構成される(self) -> None:
         roots = dict(plugins())

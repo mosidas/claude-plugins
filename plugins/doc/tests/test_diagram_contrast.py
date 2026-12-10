@@ -10,7 +10,7 @@ import unittest
 
 import helpers
 
-DIAGRAM = helpers.PLUGIN_ROOT / "skills" / "write" / "references" / "diagram"
+DIAGRAM = helpers.PLUGIN_ROOT / "skills" / "draw-diagram" / "references"
 SVG_MD_TEXT = (DIAGRAM / "svg.md").read_text(encoding="utf-8")
 
 # svg.md 3. は、主体の塗り(--actor-*-bg)と --callout-bg の上の文字を --fg にすると決めている。

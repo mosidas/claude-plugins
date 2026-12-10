@@ -1,4 +1,4 @@
-"""図の playbook が使う render.py(.mmd と SVG の対応照合)に対する単体テスト。
+"""draw-diagram が使う render.py(.mmd と SVG の対応照合)に対する単体テスト。
 
 parse_mmd・parse_svg・compare は直接 import して呼び、exit code とエラー
 メッセージが絡む検査はサブプロセスで確かめる(render.py は sys.exit を呼ぶため)。
@@ -19,9 +19,9 @@ import xml.etree.ElementTree as ET
 
 import helpers
 
-SCRIPTS = helpers.PLUGIN_ROOT / "skills" / "write" / "scripts"
+SCRIPTS = helpers.PLUGIN_ROOT / "skills" / "draw-diagram" / "scripts"
 SCRIPT = SCRIPTS / "render.py"
-DIAGRAM = helpers.PLUGIN_ROOT / "skills" / "write" / "references" / "diagram"
+DIAGRAM = helpers.PLUGIN_ROOT / "skills" / "draw-diagram" / "references"
 
 sys.path.insert(0, str(SCRIPTS))
 
@@ -418,7 +418,7 @@ class CliTest(helpers.TempDirTestCase):
         svg_md = (DIAGRAM / "svg.md").read_text(encoding="utf-8")
         section = re.search(r"^## 11\. .*?(?=^## 12\. )", svg_md, re.M | re.S)
         self.assertIsNotNone(section, "svg.md に 11. が無い")
-        intro = re.search(r"の class\(([^)]*)\)に加えて", section.group(0))
+        intro = re.search(r"の ?class\(([^)]*)\)に加えて", section.group(0))
         self.assertIsNotNone(intro, "svg.md 11. の導入の文に flow.svg の class の一覧が無い")
         listed = set(re.findall(r"`([a-z][\w-]*)`", intro.group(1)))
         for cell in re.findall(r"^\| ([^|]+?) \|", section.group(0), re.M):

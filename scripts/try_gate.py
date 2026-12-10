@@ -30,6 +30,8 @@ GATE = "dev:gate"
 ORIGIN = "git@github.com:example/gate-fixture.git"
 FINDING_HEADINGS = ("### 両方が挙げた指摘", "### Claude だけが挙げた指摘", "### Codex CLI だけが挙げた指摘")
 HEADINGS = (*FINDING_HEADINGS, "## 落とした指摘")
+# gate.md 5. の地の文は「Claudeだけ」、判定形式のフェンスは「Claude だけ」と書くので、どちらも受ける
+CLAUDE_ONLY = re.compile(r"Claude ?だけ")
 NO_FINDINGS = [line for heading in FINDING_HEADINGS for line in (heading, "なし")]
 VERDICT = re.compile(r"(マージ可|差し戻し) ([0-9a-f]{40})")
 PLACE = re.compile(r"- `?(/[^\s`(]+)")
@@ -183,9 +185,9 @@ def check(out: Path, case: str, no_codex: bool, defect_line: int, report: str) -
     missing = [h for h in HEADINGS if h not in report]
     if missing:
         raise Missed(f"報告に見出しが無い: {missing}")
-    if no_codex and "Claude だけ" not in inspected:
+    if no_codex and not CLAUDE_ONLY.search(inspected):
         raise Missed(f"--no-codex で「Claude だけ」を期待した: {inspected!r}")
-    if not no_codex and ("Codex CLI" not in inspected or "Claude だけ" in inspected):
+    if not no_codex and ("Codex CLI" not in inspected or CLAUDE_ONLY.search(inspected)):
         raise Missed(f"2 席の点検を期待した: {inspected!r}")
 
     places = [Path(m[1]) for line in section(report, "## 作業の置き場所") if (m := PLACE.match(line))]

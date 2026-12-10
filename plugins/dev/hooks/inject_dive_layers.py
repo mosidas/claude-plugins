@@ -13,7 +13,7 @@ Backlog.md が使えるかは hook が `backlog task list` を走らせて決め
   標準出力  `hook_event_name` が UserPromptExpansion で `command_name` が dev:dive なら、
             `{"hookSpecificOutput": {"hookEventName": "UserPromptExpansion", "additionalContext": <PREFACE・状態の行・本文>}}`
             を ASCII の JSON で書く。状態は、CLI が通れば使える、CLI が非 0 で終わったか無ければ初期化されていない、
-            打ち切り・想定外の出力・cwd が使えないときは確かめられない、とする。
+            打ち切り・想定外の出力・cwd が使えないときは確認できない、とする。
             ほかの起動・読めない入力・3 つの層の SKILL.md のどれかが読めないときは何も書かず、CLI も呼ばない
   標準エラー 状態を使えるにしなかった理由と、SKILL.md が読めなかったことを `error.type` 付きの 1 行で書く
 """
@@ -38,7 +38,7 @@ LAYERS = (TRACK, SKILLS / "domain" / "SKILL.md", SKILLS / "standards" / "SKILL.m
 PREFACE = "dev プラグイン: /dev:dive の作業に、次の 3 つの層(連携の層 track・ドメインの層 domain・標準と流行の層 standards)を併せて適用する。\n"
 READY = "Backlog.md: 使える(`backlog task list` が通った)。1. から行う。"
 MISSING = "Backlog.md: 初期化されていない(`backlog task list` が失敗した)。1. の 1 の「初期化されていない」に当たる。"
-UNKNOWN = "Backlog.md: hook では確かめられなかった。1. の 1 を自分で行う。"
+UNKNOWN = "Backlog.md: hook では確認できなかった。1. の 1 を自分で行う。"
 MISSING_ERRORS = frozenset({"backlog_exit", "backlog_not_found"})
 
 

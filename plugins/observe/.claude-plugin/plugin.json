@@ -1,7 +1,7 @@
 {
   "name": "observe",
   "description": "OpenTelemetry semantic conventions 1.45.0 に準拠するための確かめ方を示すスキル(observe)。計装の名前と属性が規約と一致することを確かめて報告する。",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "license": "MIT",
   "author": {
     "name": "mosidas"

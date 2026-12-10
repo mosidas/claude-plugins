@@ -35,7 +35,7 @@ sys.exit(out.get("code", 0))
 PREFACE = "dev プラグイン: /dev:dive の作業に、次の 3 つの層(連携の層 track・ドメインの層 domain・標準と流行の層 standards)を併せて適用する。"
 READY = "Backlog.md: 使える(`backlog task list` が通った)。1. から行う。"
 MISSING = "Backlog.md: 初期化されていない(`backlog task list` が失敗した)。1. の 1 の「初期化されていない」に当たる。"
-UNKNOWN = "Backlog.md: hook では確かめられなかった。1. の 1 を自分で行う。"
+UNKNOWN = "Backlog.md: hook では確認できなかった。1. の 1 を自分で行う。"
 TRACK_HEADINGS = ("## 1. タスクを決める", "## 2. 経過を書く", "## 3. ブランチ・PR・ゲート・マージ", "## 4. 再開する")
 DOMAIN_HEADINGS = (
     "## 1. 読む",
@@ -90,7 +90,7 @@ class DiveLayersCase(helpers.TempDirTestCase):
     def assertLayerBodies(self, ctx: str) -> None:
         for heading in TRACK_HEADINGS + DOMAIN_HEADINGS + STANDARDS_HEADINGS:
             self.assertIn(heading, ctx.splitlines())
-        self.assertLess(ctx.index("# backlog と GitHub flow との連携"), ctx.index("# ドメインの層"), "track を domain より前に置く")
+        self.assertLess(ctx.index("# backlogとGitHub flowとの連携"), ctx.index("# ドメインの層"), "track を domain より前に置く")
         self.assertLess(ctx.index("# ドメインの層"), ctx.index("# 標準と流行の層"), "domain を standards より前に置く")
         self.assertNotIn("disable-model-invocation", ctx, "frontmatter を除く")
 
@@ -129,7 +129,7 @@ class InjectTest(DiveLayersCase):
         self.assertEqual(ctx.splitlines()[:2], [PREFACE, MISSING])
         self.assertLogged(proc, "backlog_not_found")
 
-    def test_確かめられなければUNKNOWNの行を注入する(self) -> None:
+    def test_確認できなければUNKNOWNの行を注入する(self) -> None:
         cases = {
             "3 秒を超える": (EMPTY_LIST, 30, None, "backlog_timeout"),
             "出力が想定の形でない": ("TASK-1 一覧", 0, None, "backlog_output_invalid"),
