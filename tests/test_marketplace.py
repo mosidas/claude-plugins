@@ -169,7 +169,7 @@ class MarketplaceTest(unittest.TestCase):
                 text = (roots[name] / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
                 for standard in standards:
                     self.assertIn(standard, text)
-                self.assertIn("## 3. 準拠と言うために確かめること", text.splitlines())
+                self.assertIn("## 3. 準拠と言うために確認すること", text.splitlines())
 
     def test_流行のプラグインが同名のスキルを1つだけ持ちSKILL_mdの2節だけで構成される(self) -> None:
         roots = dict(plugins())

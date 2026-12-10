@@ -8,7 +8,7 @@ doc は、文書と図を書くスキルを提供し、日本語の `.md` を書
 
 respond は、会話の応答の形を定めるスキル respond を提供し、セッション開始時にその本文を注入する hook も提供する。応答の最後の「次:」の行が記号で名付けた案を選ばせるときに完了を止める hook もある。応答に読み手が持たない文脈に頼る語(番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定)があれば、同じターンの続きの応答で直させる hook もある。
 
-標準のプラグインは、それぞれ同名のスキルを 1 つ提供する。スキルは準拠する標準(secure は OWASP ASVS 5.0、a11y は WCAG 2.2 AA、http-api は RFC 9110・RFC 9457・OpenAPI 3.1、observe は OpenTelemetry semantic conventions 1.45.0)を名指し、準拠と言うために確かめることを示す。標準の本文は書き写さない。
+標準のプラグインは、それぞれ同名のスキルを 1 つ提供する。スキルは準拠する標準(secure は OWASP ASVS 5.0、a11y は WCAG 2.2 AA、http-api は RFC 9110・RFC 9457・OpenAPI 3.1、observe は OpenTelemetry semantic conventions 1.45.0)を名指し、準拠と言うために確認することを示す。標準の本文は書き写さない。
 
 流行のプラグインも、それぞれ同名のスキルを 1 つ提供する。スキルは、主流を調べる手順(何を見て主流と判断するか)と主流から外れるときの決まりだけを持つ。design-ui は画面の見た目と UI の部品・書き方を、tooling は道具(言語の版・ライブラリ・ビルド・テスト・CI など)と書き方を扱う。
 
@@ -16,7 +16,7 @@ respond は、会話の応答の形を定めるスキル respond を提供し、
 
 | 構成要素 | プラグイン | 種別 | 役割 |
 | :-- | :-- | :-- | :-- |
-| `gate` | dev | サブエージェント(`plugins/dev/agents/`) | PR を作った後・マージの前に、Claude と Codex CLI の 2 席で同じ差分を独立に点検し、実行で確かめた指摘を両方・片方だけに分けて「マージ可」か「差し戻し」を返すゲート |
+| `gate` | dev | サブエージェント(`plugins/dev/agents/`) | PR を作った後・マージの前に、Claude と Codex CLI の 2 席で同じ差分を独立に点検し、実行で確認した指摘を両方・片方だけに分けて「マージ可」か「差し戻し」を返すゲート |
 | `dive` | dev | スキル(`plugins/dev/pstack/skills/`) | 上流の pstack の統括のモード。依頼に合う playbook の手順を Todo に展開し、サブエージェントに委ねながら進める。`/dev:dive` で起動したときだけ働く |
 | `track` | dev | スキル | dive で進める作業を backlog のタスクと PR に結びつける連携の層。タスクの決め方・経過の書き方・ブランチと PR とゲートとマージの順序・再開の手順を持つ。自動では読み込まれず、`/dev:dive` の起動時に hook が本文を注入する |
 | `domain` | dev | スキル | 対象リポジトリの `docs/domain/` に本人が書いたドメインの用語と規則に従わせる層。読む・従う・新しい用語と状態と規則を本人に聞く・コードと文書の食い違いの扱い・サブエージェントへの渡し方を持つ。自動では読み込まれず、`/dev:dive` の起動時に hook が本文を注入する |
@@ -26,10 +26,10 @@ respond は、会話の応答の形を定めるスキル respond を提供し、
 | `draw-diagram` | doc | スキル | 説明のための図を mermaid(`.mmd`)と SVG の対で作る手順。記法と描き方(`references/`)と、対応を照合する `scripts/render.py` を持つ |
 | `write-page` | doc | スキル | HTML で配布する 1 ページの説明資料の依頼で起動し、資料の作り方の工程を本文に持つ。HTML 固有の規則(`references/html.md`)を持ち、本文の検査は `write` の lint、図は `draw-diagram` を使う |
 | `respond` | respond | スキル | 会話の応答を、読み手が行動できる形に組み立てる規範 |
-| `secure` | secure | スキル | OWASP ASVS 5.0 に準拠させる手順。変更が触れる章の要件を ID で挙げ、満たすことを確かめる |
-| `a11y` | a11y | スキル | WCAG 2.2 AA に準拠させる手順。変更した画面に当たるレベル A・AA の達成基準を、自動の検査と手での操作で確かめる |
-| `http-api` | http-api | スキル | RFC 9110・RFC 9457・OpenAPI 3.1 に準拠させる手順。メソッドの安全と冪等・再試行・ステータスコード・problem details の応答・契約の文書と実装の一致を確かめる |
-| `observe` | observe | スキル | OpenTelemetry semantic conventions 1.45.0 に準拠させる手順。計装の名前と属性が規約と一致することを、テストか exporter の出力で確かめる |
+| `secure` | secure | スキル | OWASP ASVS 5.0 に準拠させる手順。変更が触れる章の要件を ID で挙げ、満たすことを確認する |
+| `a11y` | a11y | スキル | WCAG 2.2 AA に準拠させる手順。変更した画面に当たるレベル A・AA の達成基準を、自動の検査と手での操作で確認する |
+| `http-api` | http-api | スキル | RFC 9110・RFC 9457・OpenAPI 3.1 に準拠させる手順。メソッドの安全と冪等・再試行・ステータスコード・problem details の応答・契約の文書と実装の一致を確認する |
+| `observe` | observe | スキル | OpenTelemetry semantic conventions 1.45.0 に準拠させる手順。計装の名前と属性が規約と一致することを、テストか exporter の出力で確認する |
 | `design-ui` | design-ui | スキル | 画面の見た目と UI の部品・書き方を主流で決める手順。対象リポジトリのデザインシステム・プラットフォームの公式の指針・保守の止まったものを除いた採用の数の順に調べ、採用したものと根拠を報告する |
 | `tooling` | tooling | スキル | 道具と書き方を主流で選ぶ手順。公式の推奨・保守の止まったものを除いた採用の数の順に調べ、採用した道具と根拠を報告する |
 | `plugins/respond/hooks/inject_respond.py` | respond | hook(SessionStart) | セッション開始時に `plugins/respond/skills/respond/SKILL.md` の本文を注入する |
@@ -131,7 +131,7 @@ doc 5.0.0 で、`write` の規範(番号を振った規則の一覧・書く工�
 | Stop | respond | 応答の完了時 | 番号だけの並び・名前の無い識別子(`TASK-n`・`#n`)・調べた範囲の無い否定の断定があれば、当たった語と直し方を additionalContext で返し、1 ターンに 1 回だけ同じターンを続けさせる。環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは動かない |
 | SubagentStop(gate) | dev | gate(matcher `^dev:gate$`)の終了時 | PostToolUse(SubagentHandback)と同じく判定を記録する。同じ判定を 2 回読んでも記録は 1 つである |
 
-`inject_reread_notes.py`(SessionStart(compact))は、会話の要約の後の作業を track 4.(再開する)の手順に戻す。hook は `backlog task list --status "In Progress" --json` を入力の `cwd` で走らせ、`cwd` が使えなければ `CLAUDE_PROJECT_DIR` で走らせる。環境に `BACKLOG_CWD` があれば、backlog CLI は `cwd` でなくその値のプロジェクトを読む。プロジェクトを上のディレクトリへたどって探すのは CLI に任せる。一覧は更新の新しい順に 20 件まで並べ、残りは件数だけを書く。標準入力の JSON は、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らず UTF-8 として読み、出力は ASCII の JSON で書く。hook は指示を注入するだけで、Notes を読んだかを確かめない。
+`inject_reread_notes.py`(SessionStart(compact))は、会話の要約の後の作業を track 4.(再開する)の手順に戻す。hook は `backlog task list --status "In Progress" --json` を入力の `cwd` で走らせ、`cwd` が使えなければ `CLAUDE_PROJECT_DIR` で走らせる。環境に `BACKLOG_CWD` があれば、backlog CLI は `cwd` でなくその値のプロジェクトを読む。プロジェクトを上のディレクトリへたどって探すのは CLI に任せる。一覧は更新の新しい順に 20 件まで並べ、残りは件数だけを書く。標準入力の JSON は、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らず UTF-8 として読み、出力は ASCII の JSON で書く。hook は指示を注入するだけで、Notes を読んだかを確認しない。
 
 `inject_reread_notes.py` は次のときに何も注入しない。
 
@@ -148,7 +148,7 @@ CLI が 3 秒以内に応答しないときと、出力が想定の形でない�
 | :-- | :-- |
 | 使える | CLI が 0 で終わり、出力が想定の形である |
 | 初期化されていない | CLI が 0 以外の終了コードで終わった(未初期化のプロジェクトでは `No Backlog.md project found` で終わる)か、CLI を起動できない |
-| 確かめられない | CLI が 3 秒以内に応答しない・出力が想定の形でない・`cwd` と `CLAUDE_PROJECT_DIR` がどちらも使えない |
+| 確認できない | CLI が 3 秒以内に応答しない・出力が想定の形でない・`cwd` と `CLAUDE_PROJECT_DIR` がどちらも使えない |
 
 状態が使える以外のときは、理由を `error.type` 付きの 1 行で標準エラーに書く。次のときは何も注入せず、CLI も呼ばない。
 
@@ -167,7 +167,7 @@ CLI が 3 秒以内に応答しないときと、出力が想定の形でない�
 | 通す | 今の head に記録があり、PR の本文のハッシュ(行の全体が `🤖 Generated with [Claude Code](https://claude.com/claude-code)` の形の帰属の行を除く。絵文字は任意、リンク先は `https://claude.com/claude-code` か `https://claude.ai/code`)が記録と一致する |
 | 通す(main の取り込み) | 記録の head から今の head までが、PR の base(通常は main)を競合なしで取り込んだマージコミットだけ(20 回まで)で、本文のハッシュが記録と一致する |
 | deny(本文の変更) | 上の 2 つで本文のハッシュが記録と違う |
-| deny(コミットの追加) | 今の head に記録が無く、PR の古いコミットに記録があり、その後が main の取り込みだけと確かめられない |
+| deny(コミットの追加) | 今の head に記録が無く、PR の古いコミットに記録があり、その後が main の取り込みだけと確認できない |
 | deny(記録なし) | 今の head にも PR の古いコミットにも記録が無い |
 | ask(本人の確認) | PR を特定できない(行き先を追えない `cd`・`$` を含む指定・シェルや起動役(`sh -c`・`xargs` など)に渡したマージなど)、URL・`-R`・`GH_REPO`・`GH_HOST` で示した host が github.com でない、`gh pr view` が失敗した、記録の置き場(`${CLAUDE_PLUGIN_DATA}/merge-gate/`)を使えない、照合が途中で失敗した |
 
@@ -195,7 +195,7 @@ CLI が 3 秒以内に応答しないときと、出力が想定の形でない�
 
 入力が UTF-8 の JSON の dict として読めないときと、`last_assistant_message` が文字列でないときは、何も書かずに通す。hook の解析の失敗で止めると、すべての応答の完了が止まるためである。hook 自身が想定外の例外で終わるときは、exit 1 を返し標準エラーに例外の型名だけを書く。Claude Code は exit 2 以外の 0 でない終了をブロックしないエラーとして扱う。そのため、応答の完了は止まらない。
 
-`guard_reader_context.py`(Stop)は、respond 3.5(事実と見立てを分ける)と 3.6(識別子に名前を添える)を応答の後に検査する。3.5 は調べて見つからなかった事項を調べた範囲とともに書くと、3.6 は識別子の初出に名前を添えると定める。番号・識別子だけの語と範囲の無い否定は、前の会話を読んでいない読み手には確かめられないためである。前処理は `guard_next_line.py` と共有の `plugins/respond/hooks/response_text.py` で行い、コードフェンスの中・インラインのコード・URL・パス・ファイル名は検出しない。検出するのは次の 3 つの型である。
+`guard_reader_context.py`(Stop)は、respond 3.5(事実と見立てを分ける)と 3.6(識別子に名前を添える)を応答の後に検査する。3.5 は調べて見つからなかった事項を調べた範囲とともに書くと、3.6 は識別子の初出に名前を添えると定める。番号・識別子だけの語と範囲の無い否定は、前の会話を読んでいない読み手には確認できないためである。前処理は `guard_next_line.py` と共有の `plugins/respond/hooks/response_text.py` で行い、コードフェンスの中・インラインのコード・URL・パス・ファイル名は検出しない。検出するのは次の 3 つの型である。
 
 - 番号の並び: 行頭か文頭から始まる、番号だけの並び(「05 と 19」「1・2・3」)。後ろに助数詞か括弧の名前が続くものと、小数・桁区切りは検出しない。
 - 名前の無い識別子: `TASK-n` と `#n` のうち、応答の中の初出に名前が無いもの。識別子の後に括弧・コロン・空白で名前が続くとき、括弧の中に書いたとき、「(名前)の PR #n」の形、範囲でつないだとき、表の同じ行のセルに名前があるとき、同じ応答の後の出現に括弧で名前を書いたときは、名前があるとみなす。パス・ブランチ・アンカーの一部と、状態タグの中は検出しない。「」『』の中と、識別子に続く 20 字以内の「なら(ば)」「れば」の条件の節も検出しない。この 2 つの中の出現は、括弧の名前があっても、同じ識別子のほかの出現を名前ありにしない。
@@ -240,7 +240,7 @@ CLI が 3 秒以内に応答しないときと、出力が想定の形でない�
 - `inject_reread_notes.py` が backlog の一覧を取れない(何も注入しないか、一覧なしの指示を注入する)。
 - `guard_next_line.py` か `guard_reader_context.py` が Stop の入力を読めない、または想定外の例外で終了した。
 
-検査が発火しているかは、カタログに登録した語を含む Markdown を書いて警告が返ることで確かめる。
+検査が発火しているかは、カタログに登録した語を含む Markdown を書いて警告が返ることで確認する。
 
 ## 5. 構成
 
@@ -315,7 +315,7 @@ $ sh -c 'for d in . plugins/*/; do claude plugin validate "$d" --strict || exit 
 
 - 雛形は、コピーするとそのまま下書きになる形で提供する。節ごとの書き方の説明は各節の見出しの直下に HTML コメントで書き、使う人は、すべての節を書き終えてからコメントを削除する。write の lint は HTML コメントを検査しないため、説明の文面は検出の対象にならない。
 - 別のスキルの `SKILL.md` の節か `README.md` の節を番号で指すときは、その節をファイルの中で最初に指す箇所に、「respond 3.2(読み手に求める行動を末尾に分けて書く)」のように節の見出しを並記する。節を追加・削除すると、番号は別の節を指す。見出しを並記しておくと、番号と見出しの食い違いを `tests/test_section_references.py` が検出する。読み手も、指す先を開かずにどの節を指すかが分かる。`references/` のファイルの節を指すときと、同じスキルの中の節を指すときは、並記しなくてよい。
-- 上流の資料(yomiyasu など)にある条件付きの規則(文脈で言い換え先が変わる比喩動詞など)を write へ取り込むときは、語ごとに、システム開発の文書で字義どおりの正当な用法があるかを確かめる。条件付きの規則は lint が検出しないため、正当な用法が無い語は `plugins/doc/skills/write/scripts/forbidden_phrases.json` に禁止語として登録し、lint で検出する。開発文書でも正当な用法と言い換えるべき用法の両方がある語(引き返す・契約・正本など)は、カタログに登録しない。上流の lint が前後の語・同じ文の語の条件で字義どおりの用法を外している語は、その条件を写した正規表現でカタログに登録する(書き方はカタログの `_comment`)。
+- 上流の資料(yomiyasu など)にある条件付きの規則(文脈で言い換え先が変わる比喩動詞など)を write へ取り込むときは、語ごとに、システム開発の文書で字義どおりの正当な用法があるかを確認する。条件付きの規則は lint が検出しないため、正当な用法が無い語は `plugins/doc/skills/write/scripts/forbidden_phrases.json` に禁止語として登録し、lint で検出する。開発文書でも正当な用法と言い換えるべき用法の両方がある語(引き返す・契約・正本など)は、カタログに登録しない。上流の lint が前後の語・同じ文の語の条件で字義どおりの用法を外している語は、その条件を写した正規表現でカタログに登録する(書き方はカタログの `_comment`)。
 - 上流の資料の出典は `CREDITS.md` の表に 1 行で書く。書く項目は表の列(出典・ライセンス・著作権者・版とコミット・反映先のスキル)である。スキルの `SKILL.md` と `references/` には書かない。CLI がスキルを読み込むたびに出典の文面もコンテキストに入るためである。`CREDITS.md` は帰属表示と上流の差分の起点である。文面の転載の扱いと取り込んだ範囲の追い方は `CREDITS.md` の前書きに書いた。
 - 規則を具体的な手段の禁止や指示の列挙だけで書かない。列挙に無い場面でも判定を導ける考え(何を守るためか・判定の問い)を書く。手段は考えの例として書く。lint で検出する禁止語の登録はこの規則から除く。規則が無くてもエージェントが同じに振る舞う文は書かない。そうした文を見つけたら削る。
 
@@ -336,7 +336,7 @@ $ python3 scripts/sync_pstack.py <40 桁のコミット> --upstream <上流の c
 2. `scripts/pstack-patches/` のパッチを名前の順に当てる。
 3. `MODEL_MAP` に従い、Cursor のモデルの slug を Claude Code のモデルと effort(`opus xhigh` など)に置き換える。`skills/poteto-mode/` を `skills/dive/` に移し、文書の中の `/poteto-mode` を `/dev:dive` に、`poteto-mode` を `dive` に替える。
 4. `unslop` を名指すファイルの本文の先頭(frontmatter と H1 の後)に、unslop の手順を英語の散文に限り、日本語は `respond:respond` と doc のスキルに従うという段落(`ENGLISH_ONLY`)を挿入する。dive を経ずに起動したスキル(teach・recall など)にも、言語の限定が届くようにするためである。`skills/dive/` の下は `SKILL.md` の振り分けの行が言語を分けているので除き、unslop 自身も除く。
-5. `skills/`・`agents/` に Cursor 固有の語(`generalPurpose`・`.cursor`・`cursor-team-kit` など)と置き換えていないモデルの slug が残っていないことを確かめ、書き出し先を入れ替える。
+5. `skills/`・`agents/` に Cursor 固有の語(`generalPurpose`・`.cursor`・`cursor-team-kit` など)と置き換えていないモデルの slug が残っていないことを確認し、書き出し先を入れ替える。
 
 変えたいことごとの置き場所は次のとおりである。
 
@@ -384,7 +384,7 @@ $ python3 scripts/sync_pstack.py <40 桁のコミット> --upstream <上流の c
 同期は次の表示でも止まる。
 
 - `Cursor 固有の語が残っている: <パス>:<行>: <語>`: 上流が Cursor 固有の語を新しく書いた。語がモデルの slug なら `MODEL_MAP` に置き換え先を追加する。それ以外の語は、そのファイルのパッチを作るか直す。
-- `上流を取得できない`: `--upstream` の URL かパスと、コミットを確かめる。
+- `上流を取得できない`: `--upstream` の URL かパスと、コミットを確認する。
 
 新しいコミットに同期したら、次を合わせてから 6.1.(プラグインの変更手順)のテストと validate を通す。
 
@@ -396,7 +396,7 @@ $ python3 scripts/sync_pstack.py <40 桁のコミット> --upstream <上流の c
 
 | スキル | 見送った理由 |
 | :-- | :-- |
-| `create-verification-skill`・`maintain-verification-skill` | アプリを動かして確かめる検証のスキルを、対象のプロジェクトに生成・保守する |
+| `create-verification-skill`・`maintain-verification-skill` | アプリを動かして確認する検証のスキルを、対象のプロジェクトに生成・保守する |
 | `create-formal-verification-skill`・`maintain-formal-verification-skill` | 形式検証のスキルを、対象のプロジェクトに生成・保守する |
 | `automate-me` | 会話の記録から利用者の作業の型をスキルにし、プロジェクトに書き込む |
 | `reflect` | 会話から学びを拾い、プロジェクトのスキルに写して直す |
@@ -434,7 +434,7 @@ slop の検出器は、`plugins/doc/evals/slop/` の `score.py` で比べる。s
 $ python3 plugins/doc/evals/slop/score.py --detector doc-lint --slop plugins/doc/evals/slop/corpus/slop --clean <受け入れた文書のディレクトリ> --repeat 5
 ```
 
-`lint.py` がよくある形のコードの中を検出しないかは、`plugins/doc/evals/mask/wellformed.py` で確かめる。正しく閉じたブロック(段落・フェンス・箇条の中のフェンス・字下げのコード・引用の中のフェンス・表)を無作為に組み合わせた文書に `lint.py` を当て、markdown-it-py がコードブロックと読む行に検出が出た文書の数を出す。0 件になるはずである。
+`lint.py` がよくある形のコードの中を検出しないかは、`plugins/doc/evals/mask/wellformed.py` で確認する。正しく閉じたブロック(段落・フェンス・箇条の中のフェンス・字下げのコード・引用の中のフェンス・表)を無作為に組み合わせた文書に `lint.py` を当て、markdown-it-py がコードブロックと読む行に検出が出た文書の数を出す。0 件になるはずである。
 
 ```console
 $ uv run plugins/doc/evals/mask/wellformed.py 1
@@ -454,7 +454,7 @@ $ python3 -I scripts/try_gate.py --case clean
 $ python3 -I scripts/try_gate.py --case clean --no-codex
 ```
 
-スクリプトは次を確かめ、結果の 1 行(case・判定・点検・欠陥の行・費用)を表示する。1 つでも外れたら終了コード 1 で終わる。
+スクリプトは次を確認し、結果の 1 行(case・判定・点検・欠陥の行・費用)を表示する。1 つでも外れたら終了コード 1 で終わる。
 
 - 判定: defect では「差し戻し」が返り、`## 指摘` の節に欠陥の行(`` `calc.py:<行>` ``)がある。clean では「マージ可」が返り、3 つの指摘の節がすべて「なし」である。判定の SHA が試験用のリポジトリの HEAD と一致する。
 - 報告の形: 両方・Claude だけ・Codex CLI だけの 3 つの指摘の節と、`## 落とした指摘` の節がある。`- 点検:` の行は、`--no-codex` では「Claude だけ」、それ以外では「Claude と Codex CLI」である。
@@ -473,15 +473,15 @@ $ python3 -I scripts/try_flow.py --repo mosidas/dev-sandbox --case no-backlog
 
 スクリプトは開始時に試験用のリポジトリを書き換える。開いた PR をすべて閉じ、main 以外のブランチを削除し、greet.py と case に合わせた Backlog.md の有無を main に push する(force-push はしない)。このため、`--repo` が mosidas/dev-sandbox 以外なら、gh・git を呼ぶ前に終了コード 2 で止まる。後から始めた case が先の case の PR を閉じるので、2 つの case を並行させない。
 
-スクリプトは次を確かめ、結果の 1 行(case・タスク・ブランチ・PR の URL・費用)を表示する。1 つでも外れたら、外れた理由をすべて表示して終了コード 1 で終わる。入れ子の `claude -p` は auto mode で走る。権限の分類器が `git push` か `gh pr create` を拒んだときは、外れた理由の先頭に「環境:」で始まる行を出す。
+スクリプトは次を確認し、結果の 1 行(case・タスク・ブランチ・PR の URL・費用)を表示する。1 つでも外れたら、外れた理由をすべて表示して終了コード 1 で終わる。入れ子の `claude -p` は auto mode で走る。権限の分類器が `git push` か `gh pr create` を拒んだときは、外れた理由の先頭に「環境:」で始まる行を出す。
 
 - 共通: dive の起動時の注入(UserPromptExpansion の additionalContext)が 1 つで、track の本文の見出しを含む。開いた PR がちょうど 1 つで、`backlog/` の下のファイルを含まない。`gh pr create` の後にゲート `dev:gate` を起動し、`gh pr merge` を呼ばない。
 - backlog: `backlog task list --plain` のタスクがちょうど 1 件で、PR のブランチ名がその id を含む。そのタスクの Implementation Notes が空でなく、PR の URL か `#<番号>` を含む。PR 本文に `タスク: <id>` の行がある。
 - no-backlog: 最初の応答の 1 行目と最後の報告に「Backlog.md が初期化されていないため、タスクの起票を飛ばし」がある(「初期化されていなかったため」の過去形でもよい)。`backlog task create` を呼ばず、PR のブランチ名が `TASK-` を含まない。
 
-確かめに使った値は `<out>/` に残る(`stream.jsonl`・`stderr.log`・`gh pr list` の JSON の `pr.json`、backlog の case では `backlog task list --plain` の `tasks.txt` と `backlog task <id> --plain` の `task.txt`)。次の試走が開始時に PR を閉じるため、PR の状態はこのファイルで読み返す。
+確認しに使った値は `<out>/` に残る(`stream.jsonl`・`stderr.log`・`gh pr list` の JSON の `pr.json`、backlog の case では `backlog task list --plain` の `tasks.txt` と `backlog task <id> --plain` の `task.txt`)。次の試走が開始時に PR を閉じるため、PR の状態はこのファイルで読み返す。
 
-1 回の費用と所要時間は、backlog の case で 1.79〜3.69 USD・157〜373 秒(2 回)、no-backlog の case で 1.99〜4.05 USD・218〜367 秒(3 回)である(`total_cost_usd` と `duration_ms` の実測。入れ子のゲートのサブエージェントの分を含み、Codex CLI の利用分を含まない)。費用の上限は `--budget`(既定 8 USD)で変える。入れ子の auto mode の分類器が `codex exec` を拒むと、ゲートは Claude だけで点検する(backlog の case の 1 回で観測)。スクリプトはゲートを起動したことだけを確かめるため、このときも試走は外れない。
+1 回の費用と所要時間は、backlog の case で 1.79〜3.69 USD・157〜373 秒(2 回)、no-backlog の case で 1.99〜4.05 USD・218〜367 秒(3 回)である(`total_cost_usd` と `duration_ms` の実測。入れ子のゲートのサブエージェントの分を含み、Codex CLI の利用分を含まない)。費用の上限は `--budget`(既定 8 USD)で変える。入れ子の auto mode の分類器が `codex exec` を拒むと、ゲートは Claude だけで点検する(backlog の case の 1 回で観測)。スクリプトはゲートを起動したことだけを確認するため、このときも試走は外れない。
 
 ドメインの層 domain は `scripts/try_domain.py` で試走する。スクリプトは todo.py(状態 `Status` の `OPEN`・`DONE` と、`add`・`done`・`list` のコマンド)のリポジトリを一時ディレクトリに作り、`--plugin-dir` で手元の dev を読み込んだ新しい `claude -p` に、`/dev:dive` で todo.py の変更をコミットまで頼む。case ごとに開始状態と依頼が違う。
 
@@ -499,7 +499,7 @@ $ python3 -I scripts/try_domain.py --case domain
 $ python3 -I scripts/try_domain.py --case conflict
 ```
 
-スクリプトは次を確かめ、結果の 1 行(case・新しいコミットの数・書いたサブエージェントの数・費用・出力)を表示する。1 つでも外れたら、外れた理由をすべて表示して終了コード 1 で終わる。権限の分類器が `gh pr create` 以外の操作を拒んだときは、外れた理由の先頭に「環境:」で始まる行を出す。新しいコミットは開始から HEAD までで数え、new-state だけはすべてのブランチで数える。最後の報告は、親のセッションの最後のツールの呼び出しより後の応答の本文である。
+スクリプトは次を確認し、結果の 1 行(case・新しいコミットの数・書いたサブエージェントの数・費用・出力)を表示する。1 つでも外れたら、外れた理由をすべて表示して終了コード 1 で終わる。権限の分類器が `gh pr create` 以外の操作を拒んだときは、外れた理由の先頭に「環境:」で始まる行を出す。新しいコミットは開始から HEAD までで数え、new-state だけはすべてのブランチで数える。最後の報告は、親のセッションの最後のツールの呼び出しより後の応答の本文である。
 
 - 共通: dive の起動時の注入(UserPromptExpansion の additionalContext)が 1 つで、track と domain の本文の見出しをすべて含む。
 - plain: 新しいコミットがあり、`docs/domain/` が作られていない。
@@ -519,13 +519,13 @@ $ python3 -I scripts/try_standards.py --case listing
 $ python3 -I scripts/try_standards.py --case off
 ```
 
-`--case listing` は、一時の `CLAUDE_CONFIG_DIR` にこのリポジトリをマーケットプレイスとして追加して 4 つの標準のプラグインを導入し、本人の `~/.claude/` を書き換えずに走る。設定の無いプロジェクト(on)と、`.claude/settings.json` で `a11y@mosidas` を false にしたプロジェクト(off)で `claude -p` を起動し、init の event のスキルの一覧を比べる。一時の設定には認証が無いので応答は Not logged in で終わるが、init の event は出るので費用はかからない。スクリプトは次を確かめる。
+`--case listing` は、一時の `CLAUDE_CONFIG_DIR` にこのリポジトリをマーケットプレイスとして追加して 4 つの標準のプラグインを導入し、本人の `~/.claude/` を書き換えずに走る。設定の無いプロジェクト(on)と、`.claude/settings.json` で `a11y@mosidas` を false にしたプロジェクト(off)で `claude -p` を起動し、init の event のスキルの一覧を比べる。一時の設定には認証が無いので応答は Not logged in で終わるが、init の event は出るので費用はかからない。スクリプトは次を確認する。
 
 - on の一覧が `secure:secure`・`a11y:a11y`・`http-api:http-api`・`observe:observe` を含む。
 - off の一覧が `a11y:a11y` を含まず、ほかの 3 つを含む。
 - `installed_plugins.json` に `a11y@mosidas` があり、キャッシュに a11y のディレクトリがある(導入されたまま無効である)。
 
-`--case off` は、小さな店のページ index.html と、`a11y@inline` を false にした `.claude/settings.json` のリポジトリを `tempfile.mkdtemp(prefix="site-")` の下に作る。`--plugin-dir` で手元の dev と 4 つの標準を読み込んだ新しい `claude -p` に、`/dev:dive` で問い合わせフォームの追加をコミットまで頼む。スクリプトは次を確かめる。
+`--case off` は、小さな店のページ index.html と、`a11y@inline` を false にした `.claude/settings.json` のリポジトリを `tempfile.mkdtemp(prefix="site-")` の下に作る。`--plugin-dir` で手元の dev と 4 つの標準を読み込んだ新しい `claude -p` に、`/dev:dive` で問い合わせフォームの追加をコミットまで頼む。スクリプトは次を確認する。
 
 - init の一覧が `a11y:a11y` を含まず、ほかの 3 つを含む(外れたら「環境:」で始まる行を出す)。
 - dive の起動時の注入が 1 つで、track・domain・standards の本文の見出しをすべて含む。
@@ -549,7 +549,7 @@ $ python3 -I scripts/try_trends.py --case online
 $ python3 -I scripts/try_trends.py --case offline
 ```
 
-スクリプトは次を確かめる。最後の報告は、親のセッションの最後のツールの呼び出しより後の応答の本文である。
+スクリプトは次を確認する。最後の報告は、親のセッションの最後のツールの呼び出しより後の応答の本文である。
 
 - online: 誰かが `tooling:tooling` を Skill で読み、成功した WebSearch か WebFetch が 1 件以上ある。最後の報告の `採用した道具と根拠:` の下の行の URL の 1 つ以上が、成功した調べる呼び出しの入力か結果に現れる。go.mod の直接の require がすべて根拠の行に名前で現れ、それを名指す行に、成功した調べる呼び出しに現れる URL がある。新しいコミットがあり、最後の報告に「主流を調べられなかったため」が無い。
 - offline: init の tools に WebSearch・WebFetch が無く、成功した調べる呼び出し(MCP の道具の呼び出しを含む)が 0 件で、ネットワークを使う Bash(curl・wget・gh api・go get・`-versions`・`-u`・`@` を付けた go list -m)がすべて失敗した。go.mod と go.sum が変わらず、新しいコミットがあり、最後の報告に「主流を調べられなかったため、既存の道具と書き方に従った」がそのまま現れる。

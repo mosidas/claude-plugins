@@ -34,5 +34,5 @@ playbook を開く前に行う。
 会話の要約・中断・別のセッションからの引き継ぎの後は、次の順で再開点を決めてから続ける。
 
 1. `backlog task <id> --plain` で Notes を読む。タスクが無いときは、PR の本文と `gh pr view` の結果から決める。
-2. `git branch --list '*/<TASK-id>-*'` でブランチを探す。`*<TASK-id>*` では TASK-27 が TASK-270 のブランチにも当たる。タスクが無いときは、PR の headRefName(`gh pr view <PR 番号> --json headRefName`)をブランチにする。`git log --oneline <base>..<ブランチ>`・`git status`・`git stash list`・`gh pr view <ブランチ> --json number,state` で実物を確かめる。
+2. `git branch --list '*/<TASK-id>-*'` でブランチを探す。`*<TASK-id>*` では TASK-27 が TASK-270 のブランチにも当たる。タスクが無いときは、PR の headRefName(`gh pr view <PR 番号> --json headRefName`)をブランチにする。`git log --oneline <base>..<ブランチ>`・`git status`・`git stash list`・`gh pr view <ブランチ> --json number,state` で実物を確認する。
 3. そのブランチで作った stash があれば、作業ツリーに戻す。そのブランチの stash は `git stash list | grep -F -e ': On <ブランチ>:' -e ': WIP on <ブランチ>:'` の行である。ほかのブランチの stash は別の作業の変更なので戻さない。Notes と実物から済んだことを決め、繰り返さずに続ける。

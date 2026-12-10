@@ -1,7 +1,7 @@
 {
   "name": "tooling",
   "description": "道具と書き方をその時点の主流で選ぶスキル(tooling)。主流を調べる手順(何を見て主流と判断するか)と主流から外れるときの決まりを示し、採用した道具と根拠を報告させる。",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "license": "MIT",
   "author": {
     "name": "mosidas"
