@@ -270,7 +270,7 @@ plugins/respond/       # respond プラグイン(marketplace.json の source)
   LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク
 plugins/<標準>/         # 標準のプラグイン secure・a11y・http-api・observe(4 つとも同じ構成。marketplace.json の source)
   .claude-plugin/      # プラグインのマニフェスト plugin.json
-  skills/<標準>/        # 準拠する標準と、準拠と言うために確かめることを書いた SKILL.md
+  skills/<標準>/        # 準拠する標準と、準拠と言うために確認することを書いた SKILL.md
   LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク
 plugins/<流行>/         # 流行のプラグイン design-ui・tooling(2 つとも同じ構成。marketplace.json の source)
   .claude-plugin/      # プラグインのマニフェスト plugin.json
