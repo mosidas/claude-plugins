@@ -109,6 +109,8 @@ class SpaceTest(unittest.TestCase):
             "```\n> ```\n本文 A の行\n",
             "- 項目\n    ```\n    API の値\n本文\n```\nB の行\n",
             "- 項目\n<div>\n本文\n\n    コード A の中\n",
+            "- 親の項目\n  - 子の項目\n  ```sh\n  # 依存を入れる\n  npm install 依存\n\n  npm run dev で起動\n  ```\n",
+            "1. 準備する\n   - 注意: 先に読む\n\n   ```powershell\n   Set-Location C:\\work\n\n   Write-Host OK 完了\n   ```\n",
             "参照先は HTTPS://example.com の説明です。\n",
             "参照: https://ja.wikipedia.org/wiki/ゲームボーイアドバンスSP を読む。\n",
             "詳細は www.example.com を見る。\n",

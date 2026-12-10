@@ -147,14 +147,19 @@ def mask(text: str, fill: str, quotes: bool) -> str:
     fence_indent = 0
     fence_in_quote = False
     fence_list_indent = 0  # 箇条の中で開いたフェンスなら、その箇条の本文の字下げ
-    in_front = in_comment = in_list = in_html = False
-    list_indent = 0  # 箇条の本文の字下げ
+    in_front = in_comment = in_html = False
+    lists: list[int] = []  # 開いている箇条の本文の字下げ。外の箇条から順に並ぶ
+
+    def item_indent(indent: int) -> int:
+        """その字下げの行が属する箇条の本文の字下げ。箇条の外なら 0。"""
+        return max((c for c in lists if c <= indent), default=0)
+
     for i, line in enumerate(text.split("\n")):
         quote = _QUOTE_PREFIX.match(line)
         body = line[quote.end():] if quote else line  # ブロックの判定は引用の記号を除いて行う
         indent = _indent(body)
         if quote and _indent(line) == 0:
-            in_list = False  # 行頭の引用は箇条を終える
+            lists.clear()  # 行頭の引用は箇条を終える
         if fence is not None and (
             (fence_in_quote and not quote) or (body.strip() and indent < fence_list_indent)
         ):
@@ -175,23 +180,23 @@ def mask(text: str, fill: str, quotes: bool) -> str:
                 and not body[m.end():].strip()
             ):
                 fence = None
-        elif in_html or ((not in_list or indent < list_indent) and _HTML_BLOCK.match(body)):
+        elif in_html or ((not lists or indent < lists[-1]) and _HTML_BLOCK.match(body)):
             whole = False
             in_html = bool(body.strip())
-            in_list = in_list and indent >= list_indent
-        elif body.strip() and indent >= (list_indent if in_list and not quote else 0) + 4:
+            lists = [c for c in lists if c <= indent]
+        elif body.strip() and indent >= (0 if quote else item_indent(indent)) + 4:
             pass  # 字下げのコードかもしれない行は、段落の続きでも伏せる
         elif m := _FENCE.match(body):
             fence, fence_indent, fence_in_quote = m.group(1), indent, bool(quote)
-            in_list = in_list and indent > 0
-            fence_list_indent = list_indent if in_list else 0
+            lists = lists if indent > 0 else []
+            fence_list_indent = item_indent(indent)
         else:
             whole = False
             if body.strip():
                 if m := _LIST_ITEM.match(body):
-                    in_list, list_indent = True, len(m.group().expandtabs(4))
+                    lists = [c for c in lists if c <= indent] + [len(m.group().expandtabs(4))]
                 elif indent == 0:
-                    in_list = False
+                    lists = []
         if whole:
             out.append(fill * len(line))
         else:
