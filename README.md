@@ -22,10 +22,9 @@ respond は、会話の応答の形を定めるスキル respond を提供し、
 | `domain` | dev | スキル | 対象リポジトリの `docs/domain/` に本人が書いたドメインの用語と規則に従わせる層。読む・従う・新しい用語と状態と規則を本人に聞く・コードと文書の食い違いの扱い・サブエージェントへの渡し方を持つ。自動では読み込まれず、`/dev:dive` の起動時に hook が本文を注入する |
 | `standards` | dev | スキル | 標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルのうち、セッションのスキルの一覧にある(有効な)ものだけを dive の統括に読ませ、書くサブエージェントにも渡させる標準と流行の層。自動では読み込まれず、`/dev:dive` の起動時に hook が本文を注入する |
 | pstack の 49 スキル・`poteto-agent`・`comment-sicko` | dev | スキル・サブエージェント(`plugins/dev/pstack/`) | 上流の pstack から英語の本文のまま取り込んだ原則ごとのスキル・状況スキルと、dive と no-comments が起動するサブエージェント。スキルは自動では読み込まれず、dive が手順の中で読むか、`/dev:<名前>` で呼んだときに働く。取り込み方と見送ったスキルは 6.3.(pstack の同期)にある |
-| `write` | doc | スキル | 日本語の文書の依頼を受ける入口。場面ごとに読む資料・文書の原則の索引・種類の決め方と種類ごとの playbook(`playbooks/`。13 種類)を持ち、規則は固定の番号を振った一覧(`references/rules.md`)で引く |
-| `principle-decide-the-reader`・`principle-one-type-per-document`・`principle-agree-on-the-outline`・`principle-lead-with-the-conclusion`・`principle-stay-within-the-evidence`・`principle-one-place-per-fact`・`principle-preserve-meaning-when-revising`・`principle-review-with-fresh-eyes`・`principle-test-with-the-reader`・`principle-write-only-the-current-state` | doc | スキル | 文書の原則の葉。説明文では起動せず(`disable-model-invocation: true`)、`write` の原則の索引からパスで読む |
-| `write-message`・`draw-diagram`・`write-pr-body` | doc | スキル | 他者へ送る短いメッセージ・説明のための図・PR 本文とコミットメッセージの依頼で起動し、`write` の該当する playbook へ送る薄いスキル。本文は説明文と送り先だけを持つ。`draw-diagram` と `write-pr-body` は入口の `write` を読ませず、playbook(`diagram.md`・`pr-body.md`)を直接指す |
-| `write-page` | doc | スキル | HTML で配布する 1 ページの説明資料の依頼で起動し、資料の作り方の工程を本文に持つ。規則と検査のスクリプトは `write` のもの(`references/`・`scripts/`)を使い、入口の `write` からは HTML の資料の手順としてこのスキルの本文を指す |
+| `write` | doc | スキル | 日本語の文書の依頼を受ける入口。3 つの原則(読み手を決める・結論から書く・根拠の範囲で書く)、lint(`scripts/lint.py`)の実行、テンプレートの探し方(利用側のリポジトリが示す場所)、別のエージェントによる推敲を定める |
+| `draw-diagram` | doc | スキル | 説明のための図を mermaid(`.mmd`)と SVG の対で作る手順。記法と描き方(`references/`)と、対応を照合する `scripts/render.py` を持つ |
+| `write-page` | doc | スキル | HTML で配布する 1 ページの説明資料の依頼で起動し、資料の作り方の工程を本文に持つ。HTML 固有の規則(`references/html.md`)を持ち、本文の検査は `write` の lint、図は `draw-diagram` を使う |
 | `respond` | respond | スキル | 会話の応答を、読み手が行動できる形に組み立てる規範 |
 | `secure` | secure | スキル | OWASP ASVS 5.0 に準拠させる手順。変更が触れる章の要件を ID で挙げ、満たすことを確かめる |
 | `a11y` | a11y | スキル | WCAG 2.2 AA に準拠させる手順。変更した画面に当たるレベル A・AA の達成基準を、自動の検査と手での操作で確かめる |
@@ -55,7 +54,7 @@ respond は、会話の応答の形を定めるスキル respond を提供し、
 ## 2. 前提
 
 - `python3` が使えること。hooks と `lint.py` は標準ライブラリだけで動く。
-- 図の playbook が使う `plugins/doc/skills/write/scripts/render.py` による PNG 出力は Google Chrome を必要とする(パスは環境変数 `CHROME_BIN` で変更できる)。Chrome が無い環境では `--png` を付けずに実行し、照合と検査だけを行う。Claude Code のサンドボックス内では Chrome が起動できないため、PNG 出力はサンドボックス外で実行する。
+- draw-diagram が使う `plugins/doc/skills/draw-diagram/scripts/render.py` による PNG 出力は Google Chrome を必要とする(パスは環境変数 `CHROME_BIN` で変更できる)。Chrome が無い環境では `--png` を付けずに実行し、照合と検査だけを行う。Claude Code のサンドボックス内では Chrome が起動できないため、PNG 出力はサンドボックス外で実行する。
 - dive の Babysit と Shipping の playbook が使う PR の見張り(`plugins/dev/pstack/skills/dive/scripts/watch-pr/watch-pr`)は Bun を必要とし、初めて実行するときに `bun install --frozen-lockfile` で依存の commander を取得する。Bun が無い環境では `env: bun: No such file or directory` を表示し、終了コード 127 で止まる。そのときは見張りの代わりに `gh pr checks <番号> --watch` と `gh pr view <番号>` で CI とレビューの状態を読む。
 
 ## 3. 導入
@@ -114,6 +113,8 @@ hooks はセッション開始時に読み込まれるため、有効化した�
 doc 3.0.0 で `write-slide` を削除した。スライドの依頼は入口の `write` が受けるので、`/doc:write-slide` を呼んでいた箇所は `/doc:write` に置き換える。
 
 doc 4.0.0 で、Stop の hook・`.md` の書き換えを止める hook・検査の設定・`lint.py` の統計と形態素解析の検出器・`--baseline`・`--genre`・`--experimental`・段落の一覧の出力を削除した。`lint.py` は `uv run` でなく `python3` で実行する。利用側の `.claude/doc-inspection.json` は読まないので削除してよい。
+
+doc 5.0.0 で、`write` の規範(番号を振った規則の一覧・書く工程・点検・宛先の決まり・雛形)・種類ごとの playbook・原則の葉の 10 スキル・`write-message`・`write-pr-body` を削除した。文書の種類ごとの骨組みは、利用側のリポジトリにテンプレートを置き、AGENTS.md か docs でその場所を示す。`/doc:write-message` と `/doc:write-pr-body` を呼んでいた箇所は `/doc:write` に置き換える。規則の番号(「規則 702」など)を引いていた利用側の文書は、その規則の中身を書くか参照を削除する。図の資料と `render.py` は `draw-diagram` へ、HTML の規則は `write-page` へ移した。
 
 ## 4. hooks
 
@@ -312,9 +313,9 @@ $ sh -c 'for d in . plugins/*/; do claude plugin validate "$d" --strict || exit 
 
 スキルの `SKILL.md` と `references/` のファイルを書くときは、次の規則に従う。
 
-- 雛形は、コピーするとそのまま下書きになる形で提供する。節ごとの書き方の説明は各節の見出しの直下に HTML コメントで書き、使う人は、すべての節を書き終えてからコメントを削除する。write の lint は HTML コメントを検査しないため、説明の文面は検出の対象にならない。例は `plugins/doc/skills/write/references/templates/readme.md` である。
+- 雛形は、コピーするとそのまま下書きになる形で提供する。節ごとの書き方の説明は各節の見出しの直下に HTML コメントで書き、使う人は、すべての節を書き終えてからコメントを削除する。write の lint は HTML コメントを検査しないため、説明の文面は検出の対象にならない。
 - 別のスキルの `SKILL.md` の節か `README.md` の節を番号で指すときは、その節をファイルの中で最初に指す箇所に、「respond 3.2(読み手に求める行動を末尾に分けて書く)」のように節の見出しを並記する。節を追加・削除すると、番号は別の節を指す。見出しを並記しておくと、番号と見出しの食い違いを `tests/test_section_references.py` が検出する。読み手も、指す先を開かずにどの節を指すかが分かる。`references/` のファイルの節を指すときと、同じスキルの中の節を指すときは、並記しなくてよい。
-- 上流の資料(yomiyasu など)にある条件付きの規則(文脈で言い換え先が変わる比喩動詞など)を write へ取り込むときは、語ごとに、システム開発の文書で字義どおりの正当な用法があるかを確かめる。条件付きの規則は lint が検出しないため、正当な用法が無い語は `plugins/doc/skills/write/scripts/forbidden_phrases.json` に禁止語として登録し、lint で検出する。開発文書でも正当な用法と言い換えるべき用法の両方がある語(引き返す・契約・正本など)だけを、`plugins/doc/skills/write/references/rules.md` の語の群(規則 113・126 など)に条件付きの規則として書く。上流の lint が前後の語・同じ文の語の条件で字義どおりの用法を外している語は、その条件を写した正規表現でカタログに登録する(書き方はカタログの `_comment`)。
+- 上流の資料(yomiyasu など)にある条件付きの規則(文脈で言い換え先が変わる比喩動詞など)を write へ取り込むときは、語ごとに、システム開発の文書で字義どおりの正当な用法があるかを確かめる。条件付きの規則は lint が検出しないため、正当な用法が無い語は `plugins/doc/skills/write/scripts/forbidden_phrases.json` に禁止語として登録し、lint で検出する。開発文書でも正当な用法と言い換えるべき用法の両方がある語(引き返す・契約・正本など)は、カタログに登録しない。上流の lint が前後の語・同じ文の語の条件で字義どおりの用法を外している語は、その条件を写した正規表現でカタログに登録する(書き方はカタログの `_comment`)。
 - 上流の資料の出典は `CREDITS.md` の表に 1 行で書く。書く項目は表の列(出典・ライセンス・著作権者・版とコミット・反映先のスキル)である。スキルの `SKILL.md` と `references/` には書かない。CLI がスキルを読み込むたびに出典の文面もコンテキストに入るためである。`CREDITS.md` は帰属表示と上流の差分の起点である。文面の転載の扱いと取り込んだ範囲の追い方は `CREDITS.md` の前書きに書いた。
 - 規則を具体的な手段の禁止や指示の列挙だけで書かない。列挙に無い場面でも判定を導ける考え(何を守るためか・判定の問い)を書く。手段は考えの例として書く。lint で検出する禁止語の登録はこの規則から除く。規則が無くてもエージェントが同じに振る舞う文は書かない。そうした文を見つけたら削る。
 

@@ -1,4 +1,4 @@
-"""図の playbook が使う render.py(.mmd と SVG の対応照合)に対する単体テスト。
+"""draw-diagram が使う render.py(.mmd と SVG の対応照合)に対する単体テスト。
 
 parse_mmd・parse_svg・compare は直接 import して呼び、exit code とエラー
 メッセージが絡む検査はサブプロセスで確かめる(render.py は sys.exit を呼ぶため)。
@@ -19,9 +19,9 @@ import xml.etree.ElementTree as ET
 
 import helpers
 
-SCRIPTS = helpers.PLUGIN_ROOT / "skills" / "write" / "scripts"
+SCRIPTS = helpers.PLUGIN_ROOT / "skills" / "draw-diagram" / "scripts"
 SCRIPT = SCRIPTS / "render.py"
-DIAGRAM = helpers.PLUGIN_ROOT / "skills" / "write" / "references" / "diagram"
+DIAGRAM = helpers.PLUGIN_ROOT / "skills" / "draw-diagram" / "references"
 
 sys.path.insert(0, str(SCRIPTS))
 

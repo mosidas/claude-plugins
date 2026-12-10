@@ -151,12 +151,8 @@ class MarketplaceTest(unittest.TestCase):
                 self.assertTrue(path.is_file(), f"{path} が無い")
                 self.assertTrue(path.is_relative_to(root), f"{path} が {root} の外にある")
 
-    def test_docのプラグインが文書の5スキルと原則の葉と1つのhookを持つ(self) -> None:
-        skills = component_names("doc", "スキル")
-        self.assertEqual(
-            [s for s in skills if not s.startswith("principle-")], ["draw-diagram", "write", "write-message", "write-page", "write-pr-body"]
-        )
-        self.assertEqual(len([s for s in skills if s.startswith("principle-")]), 10)
+    def test_docのプラグインが文書の3スキルと1つのhookを持つ(self) -> None:
+        self.assertEqual(component_names("doc", "スキル"), ["draw-diagram", "write", "write-page"])
         self.assertEqual(component_names("doc", "hook"), ["inspect_write.py"])
 
     def test_respondのプラグインがrespondのスキルと応答の3つのhookを持つ(self) -> None:

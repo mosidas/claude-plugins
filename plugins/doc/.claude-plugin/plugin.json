@@ -1,7 +1,7 @@
 {
   "name": "doc",
-  "description": "文書のスキル集。日本語の文書の入口(write。場面ごとに読む資料・原則の索引・種類の決め方と種類ごとの playbook(README・手順書・仕様書と規約・議事録・調査レポート・技術記事・企画書と PRD・ADR・設計書・スライド・短いメッセージ・PR 本文とコミットメッセージ・図)と、固定の番号を振った規則の一覧)と文書の原則の葉(principle-*)、短いメッセージ・図・PR 本文とコミットメッセージの依頼を入口の playbook へ送る薄いスキル(write-message・draw-diagram・write-pr-body)、HTML の資料の工程を本文に持つ write-page、日本語の .md の書き込み直後に slop の候補(語のカタログの語と、英数字と日本語の間の半角スペース)を警告する hook。",
-  "version": "4.0.0",
+  "description": "文書のスキル集。日本語の文書の入口 write(3つの原則・lint の実行・テンプレートの探し方・別のエージェントによる推敲)、mermaid と SVG で図を作る draw-diagram、HTML の資料の工程を本文に持つ write-page と、日本語の .md の書き込み直後に slop の候補(語のカタログの語と、英数字と日本語の間の半角スペース)を警告する hook。",
+  "version": "5.0.0",
   "license": "MIT",
   "author": {
     "name": "mosidas"

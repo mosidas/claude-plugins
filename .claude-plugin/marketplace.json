@@ -14,7 +14,7 @@
     },
     {
       "name": "doc",
-      "description": "文書のスキル集(日本語の文書の入口 write と種類ごとの playbook・原則の葉、入口の playbook へ送る薄いスキル write-message・draw-diagram・write-pr-body、HTML の資料の工程を本文に持つ write-page)と、書き込み直後に slop の候補を警告する hook。",
+      "description": "文書のスキル集(日本語の文書の入口 write、図を作る draw-diagram、HTML の資料の工程を本文に持つ write-page)と、書き込み直後に slop の候補を警告する hook。",
       "source": "./plugins/doc",
       "category": "productivity"
     },
