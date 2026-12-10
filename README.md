@@ -4,7 +4,7 @@ Claude Code の 9 つのプラグイン(dev・doc・respond と、標準のプ�
 
 dev は、開発作業で使うスキルとサブエージェントを提供し、`/dev:dive` の起動時に Backlog.md の状態と backlog・GitHub flow との連携の層とドメインの層を注入し、会話の要約の後に In Progress のタスクの Notes を読み直す指示を注入し、コミットと PR 本文のセッション URL を拒否する hooks も提供する。ゲート(gate)の判定を記録し、`gh pr merge` の前にゲートの記録と照合する hook もある。
 
-doc は、文書と図を書くスキルを提供し、日本語 Markdown を書き込むたびに検査し、sed・perl・python のコマンドで .md を書き換える前に止める hooks も提供する。
+doc は、文書と図を書くスキルを提供し、日本語の `.md` を書き込むたびに slop の候補を検査して警告を返す hook も提供する。
 
 respond は、会話の応答の形を定めるスキル respond を提供し、セッション開始時にその本文を注入する hook も提供する。応答の最後の「次:」の行が記号で名付けた案を選ばせるときに完了を止める hook もある。応答に読み手が持たない文脈に頼る語(番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定)があれば、同じターンの続きの応答で直させる hook もある。
 
@@ -37,9 +37,7 @@ respond は、会話の応答の形を定めるスキル respond を提供し、
 | `plugins/dev/hooks/inject_reread_notes.py` | dev | hook(SessionStart の compact) | 会話の要約の後に、In Progress のタスクの一覧と、要約に書かれたタスクの Implementation Notes を読み直す指示を注入する |
 | `plugins/dev/hooks/inject_dive_layers.py` | dev | hook(UserPromptExpansion) | `/dev:dive` の起動時に、Backlog.md の状態の行と `plugins/dev/skills/track/SKILL.md`・`plugins/dev/skills/domain/SKILL.md`・`plugins/dev/skills/standards/SKILL.md` の本文を注入する |
 | `plugins/dev/hooks/guard_session_url.py` | dev | hook(PreToolUse) | コミットと PR 本文に入るセッション URL を実行前に止める |
-| `plugins/doc/hooks/guard_md_rewrite.py` | doc | hook(PreToolUse) | sed・perl・python のコマンドで `.md`・`.markdown` を書き換える操作を実行前に止め、Edit か Write で直すよう返す |
-| `plugins/doc/hooks/inspect_write.py` | doc | hook(PostToolUse) | 日本語 Markdown の書き込み直後に `lint.py` を実行し、検出があれば書き直しを促す警告を、見出しが 10 を超える文書では推敲の分担の通知を返す(通知は同じファイルに対して状態ファイルが削除されるまで初回だけ出す。Stop は重大カテゴリの検出が残っていない完了のときに状態ファイルを削除するので、通常は 1 回の応答につき初回だけになる。検出が残ったままブロックの上限に達すると、重大カテゴリの検出がすべて解消された完了(状態ファイルの削除)まで再び出ない) |
-| `plugins/doc/hooks/inspect_stop.py` | doc | hook(Stop) | セッション完了時に再検査し、重大カテゴリの検出が残るあいだ完了を差し戻す |
+| `plugins/doc/hooks/inspect_write.py` | doc | hook(PostToolUse) | 日本語の `.md` の書き込み直後に `lint.py` で検査し、slop の候補があれば警告をモデルの文脈に返す。書き込みも完了も止めない |
 | `plugins/respond/hooks/guard_next_line.py` | respond | hook(Stop) | 応答の最後の「次:」の行が記号で名付けた案を選ばせていれば完了を止め、選択肢ごとに中身を書いた「次:」の行への書き直しを求める |
 | `plugins/respond/hooks/guard_reader_context.py` | respond | hook(Stop) | 応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定を検出し、同じターンの続きの応答で直した文だけを書かせる |
 | `plugins/dev/hooks/merge_gate.py` | dev | hook(PreToolUse・PostToolUse・SubagentStop) | ゲート(gate)の判定を記録し、`gh pr merge` の前に PR の head と本文を記録と照合する |
@@ -50,15 +48,13 @@ respond は、会話の応答の形を定めるスキル respond を提供し、
 - 会話の要約の後
 - `/dev:dive` の起動
 - `git commit`・`gh pr create`・`gh pr edit`・`gh pr merge` の実行前
-- sed・perl・python で .md を書き換えるコマンドの実行前
 - ゲート(gate)の報告の受け取り
 - 日本語 Markdown の書き込み
 - セッション完了
 
 ## 2. 前提
 
-- `uv` が使えること。`lint.py` は形態素解析に sudachipy を使い、依存は `uv run` がスクリプト先頭の宣言から解決する。`uv` が無い環境では hooks は検査を行わず、スキルは規範に沿って目視で点検する。
-- `semantic.py`(文埋め込みで話題の平板さを検出する opt-in の検出器)だけは torch と sentence-transformers に依存し、初めて実行するときにモデル約 1GB をダウンロードする。hooks からは呼ばない。
+- `python3` が使えること。hooks と `lint.py` は標準ライブラリだけで動く。
 - 図の playbook が使う `plugins/doc/skills/write/scripts/render.py` による PNG 出力は Google Chrome を必要とする(パスは環境変数 `CHROME_BIN` で変更できる)。Chrome が無い環境では `--png` を付けずに実行し、照合と検査だけを行う。Claude Code のサンドボックス内では Chrome が起動できないため、PNG 出力はサンドボックス外で実行する。
 - dive の Babysit と Shipping の playbook が使う PR の見張り(`plugins/dev/pstack/skills/dive/scripts/watch-pr/watch-pr`)は Bun を必要とし、初めて実行するときに `bun install --frozen-lockfile` で依存の commander を取得する。Bun が無い環境では `env: bun: No such file or directory` を表示し、終了コード 127 で止まる。そのときは見張りの代わりに `gh pr checks <番号> --watch` と `gh pr view <番号>` で CI とレビューの状態を読む。
 
@@ -117,6 +113,8 @@ hooks はセッション開始時に読み込まれるため、有効化した�
 
 doc 3.0.0 で `write-slide` を削除した。スライドの依頼は入口の `write` が受けるので、`/doc:write-slide` を呼んでいた箇所は `/doc:write` に置き換える。
 
+doc 4.0.0 で、Stop の hook・`.md` の書き換えを止める hook・検査の設定・`lint.py` の統計と形態素解析の検出器・`--baseline`・`--genre`・`--experimental`・段落の一覧の出力を削除した。`lint.py` は `uv run` でなく `python3` で実行する。利用側の `.claude/doc-inspection.json` は読まないので削除してよい。
+
 ## 4. hooks
 
 | hook | プラグイン | 発火 | 動作 |
@@ -125,11 +123,9 @@ doc 3.0.0 で `write-slide` を削除した。スライドの依頼は入口の 
 | SessionStart(compact) | dev | 会話の要約の後 | In Progress のタスクの一覧と、要約に書かれたタスクの Implementation Notes を読んで再開点を決めてから続ける指示を注入する |
 | UserPromptExpansion(`^dev:dive$`) | dev | `/dev:dive` の起動時 | Backlog.md の状態の行と track・domain・standards の本文を注入する |
 | PreToolUse(Bash) | dev | `git commit`・`gh pr create`・`gh pr edit` の実行前 | セッション URL か `Claude-Session:` の行があれば exit 2 で止め、理由を 1 行で返す |
-| PreToolUse(Bash) | doc | sed・perl・python で `.md`・`.markdown` を書き換えるコマンドの実行前 | exit 2 で止め、前後の文を読んで Edit で 1 か所ずつ直すか、直した全文を Write で書くよう 1 行で返す |
 | PreToolUse(Bash) | dev | `gh pr merge` の実行前 | PR の head と本文をゲート(gate)の判定の記録と照合する。記録どおりなら何も返さずに通し、記録が無いか、ゲートの後に本文を変えたかコミットを追加したなら deny してゲートでの点検のやり直しを求め、照合できなければ本人の確認(ask)を求める |
 | PostToolUse(SubagentHandback) | dev | ゲート(gate)が SubagentHandback で報告を返した直後 | 報告の「## 判定」を読み、「マージ可」なら記録を書き、「差し戻し」なら同じ SHA の記録を削除する |
-| PostToolUse(Write / Edit / MultiEdit / NotebookEdit) | doc | 日本語 Markdown の書き込み直後 | `lint.py` を `--json` で実行し、検出があるか、`lint.py` が分担の通知を出したとき(見出しが 10 を超える文書)に警告を返す。通知は同じファイルに対して状態ファイルが削除されるまで初回だけ出す。Stop は重大カテゴリの検出が残っていない完了のときに状態ファイルを削除するので、通常は 1 回の応答につき初回だけになる。検出が残ったままブロックの上限に達すると、重大カテゴリの検出がすべて解消された完了(状態ファイルの削除)まで再び出ない。書き込みは取り消さない |
-| Stop | doc | セッション完了時 | そのセッションで検査したファイルを再検査し、重大カテゴリの検出が残るあいだ完了をブロックする |
+| PostToolUse(Write / Edit / MultiEdit) | doc | 日本語を含む `.md` の書き込み直後 | `lint.py` で検査し、検出があれば警告を additionalContext で返す。書き込みは取り消さず、完了も止めない |
 | Stop | respond | 応答の完了時 | 最後の「次:」の行が記号で名付けた案を選ばせていれば、1 ターンに 1 回だけ完了をブロックし、中身を書いた「次:」の行への書き直しを求める |
 | Stop | respond | 応答の完了時 | 番号だけの並び・名前の無い識別子(`TASK-n`・`#n`)・調べた範囲の無い否定の断定があれば、当たった語と直し方を additionalContext で返し、1 ターンに 1 回だけ同じターンを続けさせる。環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは動かない |
 | SubagentStop(gate) | dev | gate(matcher `^dev:gate$`)の終了時 | PostToolUse(SubagentHandback)と同じく判定を記録する。同じ判定を 2 回読んでも記録は 1 つである |
@@ -163,24 +159,6 @@ CLI が 3 秒以内に応答しないときと、出力が想定の形でない�
 
 `guard_session_url.py` は、対象と判定したコマンドを、本文が読めないときや検査に失敗したときも止める(fail-closed)。同じコマンドで作ったファイルや `cd` のあとの相対パスも止まるため、先に作って絶対パスで渡す。標準入力の JSON は、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らず UTF-8 として読む。
 
-`guard_md_rewrite.py`(PreToolUse(Bash))は、`.md`・`.markdown`(大文字と小文字を区別しない)を書き換える Bash のコマンドを実行前に止める。`inspect_write.py` の検査は Edit と Write の書き込みにだけ掛かり、コマンドでの書き換えは検査を通らないためである。止めるときは exit 2 を返し、Edit で 1 か所ずつ直すか、直した全文を Write で書くよう 1 行で返す。対象は次の 3 つの形である。
-
-- `sed -i`(`gsed` を含む)と `perl -i` の引数に、`.md`・`.markdown` で終わる語がある。`-i ''`・`-i.bak`・`--in-place`・`-Ei`・`-pi`・`-0pi` の書き方も読む。
-- `find` の `-exec`・`-execdir`・`-ok`・`-okdir` と `xargs` が実行する `sed -i`・`perl -i` が `.md` を受け取る。書き込み先は、sed・perl の引数と、`-exec` を持つ find の始点と `-name`・`-path` などの値と、`xargs` より前の段の `find`・`git ls-files`・`ls`・`fd` の引数から探す。
-- `python -c` の引数か、標準入力(ヒアドキュメント・here-string)で渡した python のコードが、`.md` に `write_text`・`write_bytes` するか、書き込みのモードで `open` する。コードは ast で読み、実行しない。
-
-python 以外に渡したヒアドキュメントの本文と、引用符の中の字面(コミットメッセージ・`--append-notes` の文)はコマンドとして読まない。hook を避けるために組んだコマンドは対象の外とし、次の形も読まずに通す。
-
-- スクリプトのファイル(`python3 fix.py README.md`)・`bash -c` と `sh -c` の中・パイプで python に渡したコード・`uv run python -c`
-- リダイレクトと `tee` での書き込み
-- 書き込み先が変数かコマンド置換の sed・perl(`for f in *.md; do sed -i ... "$f"; done`)と、`grep -l` で選んだファイルを受け取る `xargs sed -i`
-
-逆に、`.md` のパスから作った別の拡張子のパスへの書き込み(`Path("a.md").with_suffix(".json").write_text(...)`)と、`sed -i -f fix.md a.py` のように `.md` で終わるスクリプトのファイルを渡す形は、`.md` を書き換えなくても止める。読まない形と誤って止める形をすべて確かめるときは、`plugins/doc/hooks/guard_md_rewrite.py` の `shortcut:` のコメントを読む。
-
-hook は検査の設定(`inspection.config.json`)を読まず、`uv` も使わない。そのため、日本語文字の数・除外パターン・文書種別に依らず、すべての `.md`・`.markdown` が対象になる。
-
-閉じない引用符のシェル・構文エラーの python・hook の想定外の例外のように検査できない入力は、止めずに通し(fail-open)、`error.type=<種類>`(`shell_unparsed`・`python_unparsed`・例外の型名)の 1 行を標準エラーに書く。この hook は直し方の誘導であって安全の境界ではなく、誤って止める費用のほうが高いためである。構文エラーの python は python 自身も実行しない。止めた行と `error.type` の行にはコマンドの中身を書かない。標準入力の JSON は、環境の符号化に依らず UTF-8 として読み、読めなければ何も書かずに通す。
-
 `merge_gate.py` の照合は、ゲートを通していない PR のマージと、ゲートの後の変更を判定の取り直しなしにマージすることを止める。対象は Bash のコマンドの中の `gh pr merge` である。PR は URL・番号・ブランチ名で指定するか、指定を省いて作業ツリーのブランチで決める。URL・`-R`・`GH_REPO` でリポジトリを示さない指定は、hook の `cwd` とコマンドの `cd`・`pushd` の行き先の作業ツリーで PR を引く。hook は `gh pr view` で PR の head・本文・コミットを取り、(リポジトリ, head) の記録と次のように照らす。
 
 | 判定 | 条件 |
@@ -212,7 +190,7 @@ hook は検査の設定(`inspection.config.json`)を読まず、`uv` も使わ�
 
 `guard_next_line.py`(Stop)は、respond 3.2(読み手に求める行動を末尾に分けて書く)の「次:」の行を検査する。「次:」の行は 3.2 では任意である。検査するのは、コードフェンスの外にある最後の空でない行が「次:」で始まるときだけである。止めるのは「案 A」「B 案」「第 2 案」「(a) か (b)」のように記号で名付けた案を選ばせる形である。記号は前の本文を読んだ読み手にしか意味が通らないため、選択肢ごとに中身を書いた「次:」の行を返し直させる。インラインコード・URL・パス・ファイル名の中の記号と、「案 3 件」のように数の後に助数詞が続く語は止めない。
 
-止めるのは 1 ターンに 1 回だけである。hook は Stop の入力の `stop_hook_active` が true なら検査せずに通し、止めた応答の書き直しを再び止めない。`stop_hook_active` はターン全体の値であり、ほかの Stop の hook が先に止めたターンでも true になる。そのため、`inspect_stop.py` などが先に止めたターンでは、書き直した応答の「次:」の行を検査しない。
+止めるのは 1 ターンに 1 回だけである。hook は Stop の入力の `stop_hook_active` が true なら検査せずに通し、止めた応答の書き直しを再び止めない。`stop_hook_active` はターン全体の値であり、ほかの Stop の hook が先に止めたターンでも true になる。そのため、ほかの Stop の hook が先に止めたターンでは、書き直した応答の「次:」の行を検査しない。
 
 入力が UTF-8 の JSON の dict として読めないときと、`last_assistant_message` が文字列でないときは、何も書かずに通す。hook の解析の失敗で止めると、すべての応答の完了が止まるためである。hook 自身が想定外の例外で終わるときは、exit 1 を返し標準エラーに例外の型名だけを書く。Claude Code は exit 2 以外の 0 でない終了をブロックしないエラーとして扱う。そのため、応答の完了は止まらない。
 
@@ -224,7 +202,7 @@ hook は検査の設定(`inspection.config.json`)を読まず、`uv` も使わ�
 
 当たった語は型ごとに先頭の 3 件まで、1 件 40 字までで書く。否定の断定は当たった語の前を切り、最後の 40 字を書く。出力は `decision: block` でなく `hookSpecificOutput.additionalContext` である。どちらも同じターンを続けさせるが、additionalContext は会話に hook のエラーとしてでなく「Stop hook feedback」として出る。判定は形だけで行うので、誤検知が残る。そのため続きの応答では前の本文を繰り返させず、直した文だけを書かせ、直す点が無ければ何も書かせない。前の応答の末尾が「次:」の 1 行なら、直した文の後にその行を末尾として書かせる。同じ応答で `guard_next_line.py` がその行の書き直しを求めたときは、書き直した行を書かせる。末尾が問いの一覧なら、問いを繰り返させず、答えを待っていることを 1 文で書かせる。
 
-続けさせるのは 1 ターンに 1 回だけである。`stop_hook_active` はほかの Stop の hook と共有するため、`inspect_stop.py` か `guard_next_line.py` が先に止めたターンでは、続きの応答を検査しない。同じ応答に 2 つの hook が当たれば、両方の指示が同じ続きの応答に届く。
+続けさせるのは 1 ターンに 1 回だけである。`stop_hook_active` はほかの Stop の hook と共有するため、`guard_next_line.py` が先に止めたターンでは、続きの応答を検査しない。同じ応答に 2 つの hook が当たれば、両方の指示が同じ続きの応答に届く。
 
 環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは検査しない。最後の応答を本人が読まない `claude -p` を反復して起動する呼び出し側は、その環境にこの値を渡す。本人が読まない応答では、続きの応答は費用だけを増やすためである。
 
@@ -244,17 +222,19 @@ hook は検査の設定(`inspection.config.json`)を読まず、`uv` も使わ�
 - コミット SHA は対象にしない。
 - 環境変数を渡さない `claude -p` では、当たった応答の後の続きの応答が結果になる。`-p` は最後の応答だけを結果として出すためである。
 
-`inspect_write.py`(PostToolUse)と `inspect_stop.py`(Stop)は日本語文書の検査を行う。発火するのは、拡張子が `.md` / `.markdown` で、日本語文字が 30 文字以上あり、除外パターンに一致しないファイルへの書き込みに限る。警告には、検出の一覧、検出箇所を含む文をカテゴリ別の指針に従って直すか、直さない理由を台帳に残す指示(指針が残すとする文は残す)、語ごとの言い換え例と例外(カタログの `note`)、カテゴリ別の指針と、見出しが 10 を超える文書では分担の通知が入る。通知は同じファイルに対して状態ファイルが削除されるまで初回だけ出す。Stop は重大カテゴリの検出が残っていない完了のときに状態ファイルを削除するので、通常は 1 回の応答につき初回だけになる。検出が残ったままブロックの上限に達すると、重大カテゴリの検出がすべて解消された完了(状態ファイルの削除)まで再び出ない。状態ファイルは、一時ディレクトリの中の利用者ごとのディレクトリ(所有者だけが読み書きできる)に置き、シンボリックリンクをたどらずに読み書きする。ディレクトリがリンクか他人の所有のとき、状態を保存できないとき、`os.getuid` の無い環境(Windows)では、状態を使わない。このとき書き込み時の警告は返し、分担の通知は書き込みのたびに出す。完了時の再検査は行わない。標準入力の JSON は、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らず UTF-8 として読む。
+`inspect_write.py`(PostToolUse)は、Write・Edit・MultiEdit で書いた `.md` のうち、日本語の文字を 1 字でも含むファイルを検査する。`plugins/doc/skills/write/scripts/lint.py` を同じプロセスで import して呼ぶので、`uv` も別のプロセスも使わない。`lint.py` は次の 2 つのカテゴリを検出する。
 
-重大カテゴリとは、Stop が完了をブロックする検出カテゴリの宣言で、既定は `forbidden_phrase`(severity warn 以上。動詞カタログのうち空虚な動詞 4 語と、比喩語 5 語(`壊れる`・`静かに`・`黙って`・`沈黙`・`逃がす`))と `antithesis_repetition`(critical のみ)である。ブロックは既定 3 回で打ち切るため、解消できない検出があっても完了できない状態は続かない。
+- `phrase`: 語のカタログ(`plugins/doc/skills/write/scripts/forbidden_phrases.json`)の語。活用形も照合する。
+- `space`: 英数字と日本語の間の半角スペース(`doc プラグイン`・`3 件`)。`lint.py` は検出だけを行い、スペースを削除しない。
 
-設定の正本は `plugins/doc/hooks/inspection.config.json` である。利用側の変更は `.claude/doc-inspection.json` に同じキーで書く。浅い上書きなので、プラグインを更新しても残る。旧名の `.claude/write-doc-inspection.json` は、`.claude/doc-inspection.json` が無いときだけ読む。キーの一覧は `plugins/doc/skills/write/references/checks.md` 2. にある。
+照合の前に、front matter・コードブロック(フェンスと字下げ)・インラインコード・URL・リンクの宛先・HTML のタグとコメントを伏せる。`phrase` は「」『』の中も照合しない。`space` は伏せた範囲に隣り合うスペースを検出しないので、インラインコードの前後のスペースは残る。伏せる範囲は手書きの判定で決めるので、珍しい形のコードの中も警告することがある。警告は書き換えないので、誤っても警告が 1 件増えるだけである。
+
+検出があれば、警告を `hookSpecificOutput.additionalContext` で返す。警告は 1 行目にファイル名と `phrase` の件数、続いて `phrase` の検出を 5 件まで 1 件 1 行(行番号・語・言い換えの例)で書き、`space` の検出は件数と、位置を表示する `lint.py` のコマンドを 1 行にまとめる。`decision: block` は使わないので、書き込みも完了も止めない。検出が無いときは何も返さない。標準入力の JSON は、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らず UTF-8 として読み、出力は ASCII の JSON で書く。
 
 次のいずれかに当たると、検査と注入の hooks と `guard_next_line.py`・`guard_reader_context.py` は書き込みと完了を止めずに素通しする。
 
-- `uv` が無い、または `lint.py` を実行できない。
-- lint がタイムアウトした、または異常終了した。
-- 検査対象の条件(拡張子・日本語文字数・除外パターン・文書種別)を満たさない。
+- 書き込んだファイルが読めないか、語のカタログが読めない。
+- 検査対象の条件(ツール・拡張子・日本語の文字)を満たさない。
 - `plugins/respond/skills/respond/SKILL.md` が読めない(SessionStart は何も注入しない)。
 - `inject_reread_notes.py` が backlog の一覧を取れない(何も注入しないか、一覧なしの指示を注入する)。
 - `guard_next_line.py` か `guard_reader_context.py` が Stop の入力を読めない、または想定外の例外で終了した。
@@ -276,8 +256,8 @@ plugins/dev/           # dev プラグイン(marketplace.json の source)
 plugins/doc/           # doc プラグイン(marketplace.json の source)
   .claude-plugin/      # プラグインのマニフェスト plugin.json
   skills/              # 文書と図のスキル
-  hooks/               # hooks.json の配線・hook のスクリプト・検査の設定
-  tests/               # プラグインの unittest の単体テストと境界値コーパス
+  hooks/               # hooks.json の配線・hook のスクリプト
+  tests/               # プラグインの unittest の単体テスト
   evals/               # claude plugin eval のケース。結果の出力先 results/ は git 管理外
   LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク
 plugins/respond/       # respond プラグイン(marketplace.json の source)
@@ -451,6 +431,12 @@ slop の検出器は、`plugins/doc/evals/slop/` の `score.py` で比べる。s
 
 ```console
 $ python3 plugins/doc/evals/slop/score.py --detector doc-lint --slop plugins/doc/evals/slop/corpus/slop --clean <受け入れた文書のディレクトリ> --repeat 5
+```
+
+`lint.py` がよくある形のコードの中を検出しないかは、`plugins/doc/evals/mask/wellformed.py` で確かめる。正しく閉じたブロック(段落・フェンス・箇条の中のフェンス・字下げのコード・引用の中のフェンス・表)を無作為に組み合わせた文書に `lint.py` を当て、markdown-it-py がコードブロックと読む行に検出が出た文書の数を出す。0 件になるはずである。
+
+```console
+$ uv run plugins/doc/evals/mask/wellformed.py 1
 ```
 
 ケースを加える・直すときと結果を読むときは観測者効果を避ける。評価されていると分かったエージェントは普段と違う振る舞いをするためである。

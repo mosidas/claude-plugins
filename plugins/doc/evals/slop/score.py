@@ -65,9 +65,9 @@ def parse_textlint(stdout: str, path: Path, text: str) -> list[Finding]:
 
 
 REGISTRY: dict[str, Detector] = {
-    # lint.py は検出の有無に依らず 0 で終わり、入力の誤りで 1 で終わる。
+    # lint.py は検出の有無に依らず 0 で終わり、読めないファイルなどの失敗で 2 で終わる。
     "doc-lint": Detector(
-        command=lambda path: ["uv", "run", str(LINT_PY), "--json", str(path)],
+        command=lambda path: ["python3", str(LINT_PY), "--json", str(path)],
         parse=parse_doc_lint,
         ok_exit=frozenset({0}),
     ),
@@ -284,8 +284,11 @@ def main(argv: list[str] | None = None) -> int:
     targets = [("slop", p) for p in sorted(args.slop.rglob("*.md"))]
     targets += [("clean", p) for d in args.clean for p in sorted(d.rglob("*.md"))]
     with tempfile.TemporaryDirectory() as cwd:  # 対象の近くの設定と node_modules を読ませない
-        if targets:  # uv の環境と npx のキャッシュの準備を、測る時間に入れない
-            subprocess.run(detector.command(targets[0][1].resolve()), cwd=cwd, capture_output=True, timeout=300)
+        if targets:  # npx のキャッシュの準備を、測る時間に入れない。失敗は run_file が報告する
+            try:
+                subprocess.run(detector.command(targets[0][1].resolve()), cwd=cwd, capture_output=True, timeout=RUN_TIMEOUT_S)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
         results = [run_file(detector, side, p.resolve(), args.repeat, cwd, excluded) for side, p in targets]
 
     report: dict = {

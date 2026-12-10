@@ -1,6 +1,6 @@
 """標準ライブラリだけで動く、シェルのコマンドを語に読む処理。
 
-merge_gate.py と guard_md_rewrite.py が Bash のコマンドを単純コマンドの語の列に読む共通の処理である。
+merge_gate.py が Bash のコマンドを単純コマンドの語の列に読む処理である。
 """
 
 from __future__ import annotations
