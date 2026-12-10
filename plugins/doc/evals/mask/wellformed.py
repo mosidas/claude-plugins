@@ -38,6 +38,9 @@ def block(rng):
         out = [ind + "手順 G を行う。"]
         if rng.random() < 0.5: out += [pad + "- 注意 H を読む。"]
         if rng.random() < 0.5: out += [""]
+        if rng.random() < 0.3:  # 箇条の記号と同じ行で開くフェンス
+            code = fence(pad, rng)
+            return [ind + code[0].lstrip()] + code[1:]
         return out + fence(pad, rng)
     if k == 3: return ["本文 I の段落。", "", "    code J の行", "    code K の行"]
     if k == 4: return ["> 引用 L の文。", "> ```", "> code M の行", "> ```"]

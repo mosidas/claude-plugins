@@ -197,6 +197,9 @@ def mask(text: str, fill: str, quotes: bool) -> str:
             if body.strip():
                 if m := _LIST_ITEM.match(body):
                     lists = [c for c in lists if c <= indent] + [len(m.group().expandtabs(4))]
+                    if f := _FENCE.match(body[m.end():]):  # 箇条の記号と同じ行で開くフェンス
+                        fence, fence_indent, fence_in_quote = f.group(1), lists[-1], bool(quote)
+                        fence_list_indent = lists[-1]
                 elif indent == 0:
                     lists = []
                 elif prev_blank:

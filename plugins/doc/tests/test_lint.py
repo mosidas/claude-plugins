@@ -116,6 +116,7 @@ class SpaceTest(unittest.TestCase):
             "詳細は www.example.com を見る。\n",
             "参照: www.example.com/日本 A。\n",
             "- 親\n  - 子\n\n  親の段落。\n\n      echo abc 日本語\n",
+            "1. ```console\n   $ npm test\n\n   > app@1.0.0 test\n   ok 1 テスト A が通る\n   ```\n",
             "1. 試す。\n\n   ```python\n   x = 1\n\n   >>> print(\"abc 日本語\")\n   abc 日本語\n   ```\n",
         ):
             with self.subTest(text=text):
@@ -125,6 +126,7 @@ class SpaceTest(unittest.TestCase):
         text = "- 手順\n\n  ```\n  $ npm test\n\n  > app@1.0.0 test\n  結果 abc 日本語\n  ```\n\n次の本文 abc です\n\n```\necho abc 日本語\n```\n"
         self.assertEqual([(f.line, f.ng) for f in lint.find_spaces(text)], [(10, "文 a"), (10, "c で")])
         self.assertEqual(categories("1. 試す。\n\n   ```\n   x = 1\n\n   > 出力\n   設定を置く\n   ```\n"), [])
+        self.assertEqual(categories("- ```text\n  API の値を表示\n\n  原因を深掘りする\n  ```\n- 次の項目 A の行\n"), [(6, "space", "目 A"), (6, "space", "A の")])
 
     def test_URLはASCIIの空白で終わる(self) -> None:
         self.assertEqual(self.spaces("詳細は https://example.com/a\u3000日本 abc を見る。"), ["c を"])
