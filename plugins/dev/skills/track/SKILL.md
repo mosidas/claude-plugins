@@ -12,7 +12,7 @@ diveで進める作業をbacklogのタスクとPRに結びつける。diveのpla
 
 playbookを開く前に行う。
 
-1. hookが注入の冒頭に書いたBacklog.mdの状態に従う。状態が無いか「確かめられない」なら、自分で `backlog task list --plain` を実行して決める。出力が `No Backlog.md project found` で終わるかbacklogコマンドが無ければ、Backlog.mdは初期化されていない。初期化されていないと分かったら、次のツールを呼ぶ前に、本人への1行目として「Backlog.mdが初期化されていないため、タスクの起票を飛ばし、PRだけで進めます。」と書く。最後の報告にも同じ文を書く(過去形でよい)。以後は1. の残りと2. を省き、3. のタスクの操作を省く。
+1. hookが注入の冒頭に書いたBacklog.mdの状態に従う。状態が無いか「確認できない」なら、自分で `backlog task list --plain` を実行して決める。出力が `No Backlog.md project found` で終わるかbacklogコマンドが無ければ、Backlog.mdは初期化されていない。初期化されていないと分かったら、次のツールを呼ぶ前に、本人への1行目として「Backlog.mdが初期化されていないため、タスクの起票を飛ばし、PRだけで進めます。」と書く。最後の報告にも同じ文を書く(過去形でよい)。以後は1. の残りと2. を省き、3. のタスクの操作を省く。
 2. `backlog task list --plain` で一覧を取る。依頼が既存のタスクのidを名指すか、一覧に同じ作業のタスクがあれば、そのタスクに結びつけ、`backlog task edit <id> -s "In Progress"` にする。無ければ `backlog task create "<題>" -d "<目的と完了条件>" -s "In Progress" --plain` で1件起票する。
 3. 結びつけたタスクのidを本人への最初の返答に書く。
 

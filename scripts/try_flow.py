@@ -45,7 +45,7 @@ PLUGIN = REPO_ROOT / "plugins" / "dev"
 TRACK = PLUGIN / "skills" / "track" / "SKILL.md"
 ALLOWED_REPO = "mosidas/dev-sandbox"
 GATE = "dev:gate"
-SKIPPED = re.compile(r"Backlog\.md が初期化されていな(い|かった)ため、タスクの起票を飛ばし")
+SKIPPED = re.compile(r"Backlog\.md ?が初期化されていな(い|かった)ため、タスクの起票を飛ばし")
 PROMPT = "/dev:dive greet.py に --name オプションを足して、指定した名前で挨拶するようにして。PR まで出して。"
 GREET = '''import sys
 

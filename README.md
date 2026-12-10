@@ -479,7 +479,7 @@ $ python3 -I scripts/try_flow.py --repo mosidas/dev-sandbox --case no-backlog
 - backlog: `backlog task list --plain` のタスクがちょうど1件で、PRのブランチ名がそのidを含む。そのタスクのImplementation Notesが空でなく、PRのURLか `#<番号>` を含む。PR本文に `タスク: <id>` の行がある。
 - no-backlog: 最初の応答の1行目と最後の報告に「Backlog.mdが初期化されていないため、タスクの起票を飛ばし」がある(「初期化されていなかったため」の過去形でもよい)。`backlog task create` を呼ばず、PRのブランチ名が `TASK-` を含まない。
 
-確認しに使った値は `<out>/` に残る(`stream.jsonl`・`stderr.log`・`gh pr list` のJSONの `pr.json`、backlogのcaseでは `backlog task list --plain` の `tasks.txt` と `backlog task <id> --plain` の `task.txt`)。次の試走が開始時にPRを閉じるため、PRの状態はこのファイルで読み返す。
+確認に使った値は `<out>/` に残る(`stream.jsonl`・`stderr.log`・`gh pr list` のJSONの `pr.json`、backlogのcaseでは `backlog task list --plain` の `tasks.txt` と `backlog task <id> --plain` の `task.txt`)。次の試走が開始時にPRを閉じるため、PRの状態はこのファイルで読み返す。
 
 1回の費用と所要時間は、backlogのcaseで1.79〜3.69 USD・157〜373秒(2回)、no-backlogのcaseで1.99〜4.05 USD・218〜367秒(3回)である(`total_cost_usd` と `duration_ms` の実測。入れ子のゲートのサブエージェントの分を含み、Codex CLIの利用分を含まない)。費用の上限は `--budget`(既定8 USD)で変える。入れ子のauto modeの分類器が `codex exec` を拒むと、ゲートはClaudeだけで点検する(backlogのcaseの1回で観測)。スクリプトはゲートを起動したことだけを確認するため、このときも試走は外れない。
 
