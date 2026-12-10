@@ -90,7 +90,7 @@ class DiveLayersCase(helpers.TempDirTestCase):
     def assertLayerBodies(self, ctx: str) -> None:
         for heading in TRACK_HEADINGS + DOMAIN_HEADINGS + STANDARDS_HEADINGS:
             self.assertIn(heading, ctx.splitlines())
-        self.assertLess(ctx.index("# backlog と GitHub flow との連携"), ctx.index("# ドメインの層"), "track を domain より前に置く")
+        self.assertLess(ctx.index("# backlogとGitHub flowとの連携"), ctx.index("# ドメインの層"), "track を domain より前に置く")
         self.assertLess(ctx.index("# ドメインの層"), ctx.index("# 標準と流行の層"), "domain を standards より前に置く")
         self.assertNotIn("disable-model-invocation", ctx, "frontmatter を除く")
 

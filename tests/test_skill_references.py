@@ -73,7 +73,7 @@ def relative_reference_problems(root: Path) -> list[str]:
     relative_reference = re.compile(
         r"(?<![A-Za-z0-9_./-])(?:\.\./)*"
         rf"(?:(?:{'|'.join(map(re.escape, sorted({p.name for p in skill_dirs})))})/)?"
-        r"(?:playbooks/|references/)?(?:format/|message/|diagram/|templates/)?(?:[a-z][\w-]*|SKILL|README)\.md"
+        r"(?:playbooks/|references/)?(?:format/|message/|diagram/|templates/)?(?:[a-z][A-Za-z0-9_-]*|SKILL|README)\.md"
     )
     targets = sorted(write.rglob("*"))
     for skill in skill_dirs:

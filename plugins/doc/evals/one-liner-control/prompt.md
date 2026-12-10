@@ -6,4 +6,4 @@ max_turns: 6
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-Python の `//` 演算子って何?
+Pythonの `//` 演算子って何?

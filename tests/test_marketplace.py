@@ -89,7 +89,7 @@ def readme_components() -> tuple[set[tuple[str, str, str]], int]:
         names = re.findall(r"`([^`]+)`", component)
         if kind.startswith("スキル・サブエージェント"):
             components |= {(plugin, "サブエージェント", name) for name in names}
-            pstack_count = int(re.search(r"(\d+) スキル", component).group(1))
+            pstack_count = int(re.search(r"(\d+) ?スキル", component).group(1))
         elif kind.startswith("hook"):
             components |= {(plugin, "hook", Path(name).name) for name in names}
         elif kind.startswith("スキル"):

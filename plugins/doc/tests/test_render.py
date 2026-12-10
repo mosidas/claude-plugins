@@ -418,7 +418,7 @@ class CliTest(helpers.TempDirTestCase):
         svg_md = (DIAGRAM / "svg.md").read_text(encoding="utf-8")
         section = re.search(r"^## 11\. .*?(?=^## 12\. )", svg_md, re.M | re.S)
         self.assertIsNotNone(section, "svg.md に 11. が無い")
-        intro = re.search(r"の class\(([^)]*)\)に加えて", section.group(0))
+        intro = re.search(r"の ?class\(([^)]*)\)に加えて", section.group(0))
         self.assertIsNotNone(intro, "svg.md 11. の導入の文に flow.svg の class の一覧が無い")
         listed = set(re.findall(r"`([a-z][\w-]*)`", intro.group(1)))
         for cell in re.findall(r"^\| ([^|]+?) \|", section.group(0), re.M):
