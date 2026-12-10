@@ -220,6 +220,7 @@ class GuardReaderContextTest(unittest.TestCase):
             "PR #7〜#18 はマージ済み。",
             "| 一覧の画面 | #48 |",
             "[マージ済み #24] TASK-024(design-ui スキルの追加)",
+            "[PR未マージ #181] P3 は残りがマージだけである。",
             "`TASK-250.15` を検索する。",
             "TASK-250.15.md を読んだ。",
             "TASK-901(検査の試し)を直した。",

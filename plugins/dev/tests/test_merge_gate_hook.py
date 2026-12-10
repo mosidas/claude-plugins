@@ -340,6 +340,10 @@ class MergeGateRecordTest(MergeGateCase):
         self.assertRecorded()
         self.assertEqual([e["event"] for e in self.events()], ["gate_recorded", "gate_recorded"])
 
+    def test_スペースの無い本文案の行も読む(self) -> None:
+        self.record(handback(f"## 判定\nマージ可 {self.head}\n- リポジトリ: {self.repo}\n- PR本文案: {self.body}\n"))
+        self.assertRecorded()
+
     def test_判定の_SHA_と_HEAD_が違えば記録しない(self) -> None:
         self.record(handback(self.approve(head="0" * 40)))
         self.assertNotRecorded("head_moved")
