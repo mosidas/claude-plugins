@@ -154,7 +154,7 @@ def mask(text: str, fill: str, quotes: bool) -> str:
         """その字下げの行が属する箇条の本文の字下げ。箇条の外なら 0。"""
         return max((c for c in lists if c <= indent), default=0)
 
-    prev_blank = False
+    new_block = False  # 前の行が空行か、フェンスを閉じた行なら真
     for i, line in enumerate(text.split("\n")):
         # ブロックの判定は引用の記号を除いて行う。引用の外で開いたフェンスの中の > は、コードの文字である
         quote = None if fence is not None and not fence_in_quote else _QUOTE_PREFIX.match(line)
@@ -167,6 +167,7 @@ def mask(text: str, fill: str, quotes: bool) -> str:
         ):
             fence = None  # 引用か箇条の中で開いたフェンスは、その引用か箇条が終わる行で終わる
         whole = True
+        closed = False
         if i == 0 and _FRONT_MATTER.match(line):
             in_front = True
         elif in_front:
@@ -181,7 +182,7 @@ def mask(text: str, fill: str, quotes: bool) -> str:
                 and len(m.group(1)) >= len(fence)
                 and not body[m.end():].strip()
             ):
-                fence = None
+                fence, closed = None, True
         elif in_html or ((not lists or indent < lists[-1]) and _HTML_BLOCK.match(body)):
             whole = False
             in_html = bool(body.strip())
@@ -190,7 +191,7 @@ def mask(text: str, fill: str, quotes: bool) -> str:
             pass  # 字下げのコードかもしれない行は、段落の続きでも伏せる
         elif m := _FENCE.match(body):
             fence, fence_indent, fence_in_quote = m.group(1), indent, bool(quote)
-            lists = lists if indent > 0 else []
+            lists = [c for c in lists if c <= indent]  # フェンスは段落の続きにならないので、浅ければ外の箇条に戻る
             fence_list_indent = item_indent(indent)
         else:
             whole = False
@@ -202,9 +203,9 @@ def mask(text: str, fill: str, quotes: bool) -> str:
                         fence_list_indent = lists[-1]
                 elif indent == 0:
                     lists = []
-                elif prev_blank:
-                    lists = [c for c in lists if c <= indent]  # 空行の後の浅い段落は、外の箇条に戻る
-        prev_blank = not line.strip()
+                elif new_block:
+                    lists = [c for c in lists if c <= indent]  # 空行かフェンスの後の浅い段落は、外の箇条に戻る
+        new_block = not line.strip() or closed
         if whole:
             out.append(fill * len(line))
         else:

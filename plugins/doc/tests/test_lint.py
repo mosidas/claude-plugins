@@ -116,6 +116,8 @@ class SpaceTest(unittest.TestCase):
             "詳細は www.example.com を見る。\n",
             "参照: www.example.com/日本 A。\n",
             "- 親\n  - 子\n\n  親の段落。\n\n      echo abc 日本語\n",
+            "1. コマンドを実行する。\n   - 管理者で実行する。\n\n   ```sh\n   make build\n   ```\n   出力は次のとおり。\n\n       Build OK 日本\n",
+            "- 親\n  - 子\n\n  ```sh\n  echo a\n  ```\n\n      code 日本 abc\n",
             "1. ```console\n   $ npm test\n\n   > app@1.0.0 test\n   ok 1 テスト A が通る\n   ```\n",
             "1. 試す。\n\n   ```python\n   x = 1\n\n   >>> print(\"abc 日本語\")\n   abc 日本語\n   ```\n",
         ):

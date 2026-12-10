@@ -40,8 +40,12 @@ def block(rng):
         if rng.random() < 0.5: out += [""]
         if rng.random() < 0.3:  # 箇条の記号と同じ行で開くフェンス
             code = fence(pad, rng)
-            return [ind + code[0].lstrip()] + code[1:]
-        return out + fence(pad, rng)
+            out = [ind + code[0].lstrip()] + code[1:]
+        else:
+            out += fence(pad, rng)
+        for _ in range(rng.randint(0, 2)):  # 同じ箇条の中に、段落・フェンス・字下げのコードを続ける
+            out += rng.choice([[pad + "出力 AA は次のとおり。"], [""], [""] + fence(pad, rng), ["", pad + "    code AB の行"]])
+        return out
     if k == 3: return ["本文 I の段落。", "", "    code J の行", "    code K の行"]
     if k == 4: return ["> 引用 L の文。", "> ```", "> code M の行", "> ```"]
     if k == 5:
