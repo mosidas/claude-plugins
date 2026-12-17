@@ -6,7 +6,7 @@ devは、開発作業で使うスキルとサブエージェントを提供し�
 
 docは、文書と図を書くスキルを提供し、日本語の `.md` を書き込むたびにslopの候補を検査して警告を返すhookも提供する。
 
-respondは、会話の応答の形を定めるスキルrespondを提供し、セッション開始時にその本文を注入するhookも提供する。応答の最後の「次:」の行が記号で名付けた案を選ばせるときに完了を止めるhookもある。応答に読み手が持たない文脈に頼る語(番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定)があれば、同じターンの続きの応答で直させるhookもある。
+respondは、会話の応答の形を定めるスキルrespondを提供し、セッション開始時にその本文を注入するhookも提供する。応答の最後の「次:」の行が記号で名付けた案を選ばせるときに完了を止めるhookもある。応答に読み手が持たない文脈に頼る語(番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定)があれば、同じターンの続きの応答で直させるhookもある。応答の書き出し・末尾・文体・見立て・URLの形(前置き・締めの申し出・挨拶・常体の文末・二重敬語・根拠の無い推定・日本語に付いたURL)が規則から外れていれば知らせるhookもある。
 
 標準のプラグインは、それぞれ同名のスキルを1つ提供する。スキルは準拠する標準(secureはOWASP ASVS 5.0、a11yはWCAG 2.2 AA、http-apiはRFC 9110・RFC 9457・OpenAPI 3.1、observeはOpenTelemetry semantic conventions 1.45.0)を名指し、準拠と言うために確認することを示す。標準の本文は書き写さない。
 
@@ -39,6 +39,7 @@ respondは、会話の応答の形を定めるスキルrespondを提供し、セ
 | `plugins/doc/hooks/inspect_write.py` | doc | hook(PostToolUse) | 日本語の `.md` の書き込み直後に `lint.py` で検査し、slopの候補があれば警告をモデルの文脈に返す。書き込みも完了も止めない |
 | `plugins/respond/hooks/guard_next_line.py` | respond | hook(Stop) | 応答の最後の「次:」の行が記号で名付けた案を選ばせていれば完了を止め、選択肢ごとに中身を書いた「次:」の行への書き直しを求める |
 | `plugins/respond/hooks/guard_reader_context.py` | respond | hook(Stop) | 応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定を検出し、同じターンの続きの応答で直した文だけを書かせる |
+| `plugins/respond/hooks/guard_response_form.py` | respond | hook(Stop) | 応答の前置き・締めの申し出・挨拶と感情の語・常体の文末・二重敬語・根拠の無い推定・日本語に付いたURLを検出し、続きで直せるものは直した文だけを書かせ、ほかは次の応答から従わせる |
 | `plugins/dev/hooks/merge_gate.py` | dev | hook(PreToolUse・PostToolUse・SubagentStop) | ゲート(gate)の判定を記録し、`gh pr merge` の前にPRのheadと本文を記録と照合する |
 
 スキルはClaude Codeが用途を判断して自動で読み込む。`/<プラグイン名>:<スキル名>`(`/dev:dive`・`/doc:write`)で明示的に呼んでもよい。サブエージェントは `dev:gate` のようにplugin名つきで起動する。respondはSessionStart hookが常時適用する。hooksに呼び出しの操作はない。プラグインを有効にしたセッションでは、次のときに自動で発火する。
@@ -129,6 +130,7 @@ doc 5.0.0で、`write` の規範(番号を振った規則の一覧・書く工�
 | PostToolUse(Write / Edit / MultiEdit) | doc | 日本語を含む `.md` の書き込み直後 | `lint.py` で検査し、検出があれば警告をadditionalContextで返す。書き込みは取り消さず、完了も止めない |
 | Stop | respond | 応答の完了時 | 最後の「次:」の行が記号で名付けた案を選ばせていれば、1ターンに1回だけ完了をブロックし、中身を書いた「次:」の行への書き直しを求める |
 | Stop | respond | 応答の完了時 | 番号だけの並び・名前の無い識別子(`TASK-n`・`#n`)・調べた範囲の無い否定の断定があれば、当たった語と直し方をadditionalContextで返し、1ターンに1回だけ同じターンを続けさせる。環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは動かない |
+| Stop | respond | 応答の完了時 | 前置き・締めの申し出・挨拶と感情の語・常体の文末・二重敬語・根拠の無い推定・日本語に付いたURLがあれば、当たった語と直し方をadditionalContextで返し、1ターンに1回だけ同じターンを続けさせる。環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは動かない |
 | SubagentStop(gate) | dev | gate(matcher `^dev:gate$`)の終了時 | PostToolUse(SubagentHandback)と同じく判定を記録する。同じ判定を2回読んでも記録は1つである |
 
 `inject_reread_notes.py`(SessionStart(compact))は、会話の要約の後の作業をtrack 4.(再開する)の手順に戻す。hookは `backlog task list --status "In Progress" --json` を入力の `cwd` で走らせ、`cwd` が使えなければ `CLAUDE_PROJECT_DIR` で走らせる。環境に `BACKLOG_CWD` があれば、backlog CLIは `cwd` でなくその値のプロジェクトを読む。プロジェクトを上のディレクトリへたどって探すのはCLIに任せる。一覧は更新の新しい順に20件まで並べ、残りは件数だけを書く。標準入力のJSONは、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らずUTF-8として読み、出力はASCIIのJSONで書く。hookは指示を注入するだけで、Notesを読んだかを確認しない。
@@ -223,6 +225,26 @@ CLIが3秒以内に応答しないときと、出力が想定の形でないと�
 - コミットSHAは対象にしない。
 - 環境変数を渡さない `claude -p` では、当たった応答の後の続きの応答が結果になる。`-p` は最後の応答だけを結果として出すためである。
 
+`guard_response_form.py`(Stop)は、respondの3.1(最初の行に答えを書く)・3.2(読み手に求める行動を末尾に分けて書く)・3.5(事実と見立てを分ける)・3.6(識別子に名前を添える)・3.8(意味が通る文で書く)・3.9(敬体で書く)のうち、形だけで決まる部分を応答の後に検査する。どの型も、引用・他者へ送る文の下書き・ほかのスキルが定めた文言に規則どおりの形で出うるので、止めずに知らせる。検出するのは次の7つの型である。
+
+| 型 | 当てるもの | 続き |
+| :-- | :-- | :-- |
+| 締めの申し出 | フェンスの外の最後の空でない行の「お気軽に」「ご不明な点」「何かあれば〜ください」「他に〜あれば」 | 結果の文か行動の段落を末尾として書かせる |
+| 根拠の無い推定 | 「推定します」のうち、同じ文にも直後の文にも「根拠」が無いもの | 根拠の文を書かせる |
+| URLの区切り | URLの直前か続きに、日本語の文字か全角の記号が付くもの。Markdownのリンクの宛先と `<URL>` は除く | URLの前後を空白で区切った行を書かせる |
+| 前置き | 最初の行の先頭の「了解」「承知」「わかりました」「かしこまりました」「まず考え」 | 次の応答から従わせる |
+| 挨拶と感情の語 | 最初の行の先頭の挨拶と、地の文の「おっと」 | 次の応答から従わせる |
+| 常体の文末 | 箇条・表・引用・括弧の外の地の文で、句点の前が常体(る・た・だ・い・う・ず)で終わる文。応答詞だけの文(「はい。」「推奨: はい。」)は除く | 次の応答から従わせる |
+| 二重敬語 | 地の文の「させていただ」「おっしゃられ」 | 次の応答から従わせる |
+
+表示した本文は続きで消せないので、最初の行と本文全体の型は、この応答を書き直させず次の応答から従わせる。直す点が無ければ何も書かせない。コードフェンスの中・`>` の引用の行・インラインのコード・「」『』の中は検査しない。`stop_hook_active`・`DEV_SKILLS_BUILD_ITERATION`・読めない入力・想定外の例外の扱いは `guard_reader_context.py` と同じである。
+
+次は検出の範囲の外である。
+
+- 箇条の項目の常体の文(手順の文)は数えない。会話の記録で、箇条の手順の文に当てると当たる応答が多かったためである。
+- 英字・数字と日本語の間の半角スペース(3.8)と、PRとissueの完全なURL(3.6)は検査しない。会話の記録の最後の応答32件に当てると、それぞれ3件(9.4%)に当たり、知らせるたびに続きの応答が1つ増えるためである。
+- 依頼の復唱・計画・本文の言い直し・余談・丁寧語を基本にすることは、形で決まらないので検査しない。
+
 `inspect_write.py`(PostToolUse)は、Write・Edit・MultiEditで書いた `.md` のうち、日本語の文字を1字でも含むファイルを検査する。`plugins/doc/skills/write/scripts/lint.py` を同じプロセスでimportして呼ぶので、`uv` も別のプロセスも使わない。`lint.py` は次の2つのカテゴリを検出する。
 
 - `phrase`: 語のカタログ(`plugins/doc/skills/write/scripts/forbidden_phrases.json`)の語。活用形も照合する。
@@ -232,13 +254,13 @@ CLIが3秒以内に応答しないときと、出力が想定の形でないと�
 
 検出があれば、警告を `hookSpecificOutput.additionalContext` で返す。警告は1行目にファイル名と `phrase` の件数、続いて `phrase` の検出を5件まで1件1行(行番号・語・言い換えの例)で書き、`space` の検出は件数と、位置を表示する `lint.py` のコマンドを1行にまとめる。`decision: block` は使わないので、書き込みも完了も止めない。検出が無いときは何も返さない。標準入力のJSONは、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らずUTF-8として読み、出力はASCIIのJSONで書く。
 
-次のいずれかに当たると、検査と注入のhooksと `guard_next_line.py`・`guard_reader_context.py` は書き込みと完了を止めずに素通しする。
+次のいずれかに当たると、検査と注入のhooksと `guard_next_line.py`・`guard_reader_context.py`・`guard_response_form.py` は書き込みと完了を止めずに素通しする。
 
 - 書き込んだファイルが読めないか、語のカタログが読めない。
 - 検査対象の条件(ツール・拡張子・日本語の文字)を満たさない。
 - `plugins/respond/skills/respond/SKILL.md` が読めない(SessionStartは何も注入しない)。
 - `inject_reread_notes.py` がbacklogの一覧を取れない(何も注入しないか、一覧なしの指示を注入する)。
-- `guard_next_line.py` か `guard_reader_context.py` がStopの入力を読めない、または想定外の例外で終了した。
+- `guard_next_line.py`・`guard_reader_context.py`・`guard_response_form.py` がStopの入力を読めない、または想定外の例外で終了した。
 
 検査が発火しているかは、カタログに登録した語を含むMarkdownを書いて警告が返ることで確認する。
 

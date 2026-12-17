@@ -116,6 +116,7 @@ class MarketplaceTest(unittest.TestCase):
             ("PostToolUse", "SubagentHandback", "merge_gate.py", 20),
             ("Stop", "", "guard_next_line.py", 10),
             ("Stop", "", "guard_reader_context.py", 10),
+            ("Stop", "", "guard_response_form.py", 10),
             ("SubagentStop", "^dev:gate$", "merge_gate.py", 20),
             ("UserPromptExpansion", "^dev:dive$", "inject_dive_layers.py", 10),
         ])
@@ -155,9 +156,12 @@ class MarketplaceTest(unittest.TestCase):
         self.assertEqual(component_names("doc", "スキル"), ["draw-diagram", "write", "write-page"])
         self.assertEqual(component_names("doc", "hook"), ["inspect_write.py"])
 
-    def test_respondのプラグインがrespondのスキルと応答の3つのhookを持つ(self) -> None:
+    def test_respondのプラグインがrespondのスキルと応答の4つのhookを持つ(self) -> None:
         self.assertEqual(component_names("respond", "スキル"), ["respond"])
-        self.assertEqual(component_names("respond", "hook"), ["guard_next_line.py", "guard_reader_context.py", "inject_respond.py"])
+        self.assertEqual(
+            component_names("respond", "hook"),
+            ["guard_next_line.py", "guard_reader_context.py", "guard_response_form.py", "inject_respond.py"],
+        )
 
     def test_標準のプラグインが同名のスキルを1つだけ持ち準拠する標準の名前と版数を名指す(self) -> None:
         roots = dict(plugins())
