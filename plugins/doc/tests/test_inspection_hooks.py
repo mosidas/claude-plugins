@@ -35,7 +35,7 @@ class HookConfigTest(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in HOOKS.glob("*.py")), ["inspect_write.py"])
 
 
-class InspectWriteTest(helpers.TempDirTestCase):
+class HookCase(helpers.TempDirTestCase):
     def run_hook(self, payload: object, hook: Path = INSPECT_WRITE, env: dict | None = None) -> subprocess.CompletedProcess:
         proc = subprocess.run(
             [sys.executable, str(hook)],
@@ -62,6 +62,9 @@ class InspectWriteTest(helpers.TempDirTestCase):
         self.assertEqual(output["hookSpecificOutput"]["hookEventName"], "PostToolUse")
         return output["hookSpecificOutput"]["additionalContext"]
 
+
+
+class InspectWriteTest(HookCase):
     def test_検出をadditionalContextで返し終了コードは0(self) -> None:
         path = self.write("doc.md", "原因を深掘りします。\n")
         message = self.context(self.run_hook(self.payload(path)))
@@ -144,6 +147,81 @@ class InspectWriteTest(helpers.TempDirTestCase):
         path = self.write("doc.md", SPACES)
         self.run_hook(self.payload(path))
         self.assertEqual(path.read_text(encoding="utf-8"), SPACES)
+
+
+EXAMPLES = helpers.PLUGIN_ROOT / "skills" / "draw-diagram" / "references" / "examples"
+RENDER = helpers.PLUGIN_ROOT / "skills" / "draw-diagram" / "scripts" / "render.py"
+
+
+class InspectDiagramTest(HookCase):
+    """.svg・.mmd の書き込み直後に render.py を走らせる部分。hook はサブプロセスで実行する。"""
+
+    def copy(self, stem: str = "flow", sub: str = "") -> tuple[Path, Path]:
+        folder = self.tmp / sub
+        folder.mkdir(parents=True, exist_ok=True)
+        paths = []
+        for ext in (".mmd", ".svg"):
+            paths.append(Path(shutil.copy(EXAMPLES / f"{stem}{ext}", folder / f"{stem}{ext}")))
+        return paths[0], paths[1]
+
+    def break_svg(self, svg: Path, old: str, new: str) -> None:
+        svg.write_text(svg.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+
+    def test_対が通らなければ止める指摘を返し終了コードは0(self) -> None:
+        mmd, svg = self.copy()
+        self.break_svg(svg, 'd="M160,130 L278,130"', 'd="M160,130 L260,130"')
+        for written in (svg, mmd):
+            with self.subTest(written=written.name):
+                lines = self.context(self.run_hook(self.payload(written))).splitlines()
+                self.assertEqual(lines[0], "flow.svg: render.py の検査が 1 件の指摘で通らない")
+                self.assertIn("request->pr の終点", lines[1])
+                self.assertEqual(len(lines), 2)
+
+    def test_止める指摘は5件で打ち切り残りと注意の件数をコマンドと書く(self) -> None:
+        mmd, svg = self.copy()
+        for old, new in (
+            ('d="M160,130 L278,130"', 'd="M160,130 L260,130"'),
+            ('d="M380,160 L380,198"', 'd="M380,160 L380,180"'),
+            ('d="M480,220 L558,220"', 'd="M480,220 L540,220"'),
+            ('d="M780,230 L858,230"', 'd="M780,230 L840,230"'),
+            ('d="M1060,230 L1138,230"', 'd="M1060,230 L1120,230"'),
+            ('d="M280,330 L162,330"', 'd="M280,330 L180,330"'),
+            ('<text class="label" x="200" y="122"', '<text class="label" x="200" y="127"'),
+        ):
+            self.break_svg(svg, old, new)
+        lines = self.context(self.run_hook(self.payload(svg, "Edit"))).splitlines()
+        self.assertEqual(lines[0], "flow.svg: render.py の検査が 6 件の指摘で通らない")
+        command = f"python3 {RENDER} {mmd} {svg}"
+        self.assertEqual(lines[6], f"ほか 1 件(`{command}` で全件を表示できる)")
+        self.assertEqual(lines[7], f"注意: 1 件(`{command}` で表示できる)")
+        self.assertEqual(len(lines), 8)
+
+    def test_対が通れば注意があっても何も出さない(self) -> None:
+        _mmd, svg = self.copy("structure-as-is")  # --pair なしでは余白の注意が 1 件出る
+        self.assertEqual(self.run_hook(self.payload(svg)).stdout, "")
+        _mmd, svg = self.copy("flow")
+        self.assertEqual(self.run_hook(self.payload(svg, "MultiEdit")).stdout, "")
+
+    def test_対の片方しか無ければ走らせない(self) -> None:
+        mmd, svg = self.copy()
+        self.break_svg(svg, 'd="M160,130 L278,130"', 'd="M160,130 L260,130"')
+        mmd.unlink()
+        self.assertEqual(self.run_hook(self.payload(svg)).stdout, "")
+        renamed = svg.with_name("other.svg")
+        svg.rename(renamed)
+        self.assertEqual(self.run_hook(self.payload(self.tmp / "other.mmd")).stdout, "")
+
+    def test_相対パスの図も入力のcwdから解決する(self) -> None:
+        _mmd, svg = self.copy(sub="fig")
+        self.break_svg(svg, 'd="M160,130 L278,130"', 'd="M160,130 L260,130"')
+        self.assertIn("request->pr の終点", self.context(self.run_hook(self.payload("fig/flow.svg"))))
+
+    def test_図のファイルを変えない(self) -> None:
+        mmd, svg = self.copy()
+        self.break_svg(svg, 'd="M160,130 L278,130"', 'd="M160,130 L260,130"')
+        before = (mmd.read_bytes(), svg.read_bytes())
+        self.run_hook(self.payload(svg))
+        self.assertEqual((mmd.read_bytes(), svg.read_bytes()), before)
 
 
 class MessageShapeTest(unittest.TestCase):
