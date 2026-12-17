@@ -179,7 +179,7 @@ class InjectTest(DiveLayersCase):
                 plugin = self.tmp / name
                 hooks = plugin / "hooks"
                 hooks.mkdir(parents=True)
-                for script in ("inject_dive_layers.py", "inject_reread_notes.py"):
+                for script in ("inject_dive_layers.py", "inject_reread_notes.py", "dive_state.py"):
                     shutil.copy(HOOKS / script, hooks / script)
                 for skill in copied:
                     shutil.copytree(helpers.PLUGIN_ROOT / "skills" / skill, plugin / "skills" / skill)
