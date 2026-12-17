@@ -34,6 +34,45 @@ def _svg_text(node_ids: list[str], edges: list[tuple[str, str]], extra: str = ""
     return f'<svg xmlns="http://www.w3.org/2000/svg">{node_els}{edge_els}{extra}</svg>'
 
 
+def _tokens(tokens: dict[str, str]) -> str:
+    return " ".join(f"{k}: {v};" for k, v in tokens.items())
+
+
+# svg.md 2.・4.・11. に適合する <style> と矢尻
+CONFORMANT_STYLE = (
+    "<style>"
+    f":root {{ {_tokens(render.diagram_checks.LIGHT_TOKENS)} }}"
+    f"@media (prefers-color-scheme: dark) {{ :root {{ {_tokens(render.diagram_checks.DARK_TOKENS)} }} }}"
+    f"text {{ font-family: {render.diagram_checks.FONT_FAMILY}; font-size: 13px; fill: var(--fg); }}"
+    ".box { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }"
+    ".edge { stroke: var(--fg); stroke-width: 1.5; fill: none; marker-end: url(#arrow); }"
+    "</style>"
+    '<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">'
+    '<path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>'
+)
+
+
+def _conformant_svg(order: list[str], edges: list[tuple[str, str]]) -> str:
+    """svg.md の書式の検査を通る SVG。ノードを order の順に横 1 列に並べ、隣り合うノードの間にだけ辺を引く。"""
+    width, height = max(200 * len(order), 200), 140
+    paths = []
+    for src, dst in edges:
+        i, j = order.index(src), order.index(dst)
+        assert abs(i - j) == 1, "辺は隣り合うノードの間だけに引く"
+        start, end = (40 + 200 * i + 120, 40 + 200 * j - 2) if j > i else (40 + 200 * i, 40 + 200 * j + 122)
+        paths.append(f'<path class="edge" data-edge="{src}->{dst}" d="M{start},70 L{end},70"/>')
+    boxes = [f'<rect class="box" data-id="{n}" x="{40 + 200 * i}" y="40" width="120" height="60"/>' for i, n in enumerate(order)]
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" aria-label="図">'
+        f"{CONFORMANT_STYLE}{''.join(paths)}{''.join(boxes)}</svg>"
+    )
+
+
+def _mmd(body: str) -> str:
+    """mermaid.md 1. の先頭のコメント 3 行を付けた .mmd。"""
+    return "%% 主題\n%% 主体と処理\n%% 範囲\n" + body
+
+
 class ParseMmdFlowchartTest(unittest.TestCase):
     def test_flowchart_の辺とノードを抽出できる(self) -> None:
         text = (
@@ -293,8 +332,8 @@ class CliTest(helpers.TempDirTestCase):
         self.assertAnyContains([proc.stderr], "SVG に無い辺")
 
     def test_一致する対ではexit_0になる(self) -> None:
-        mmd_path = self.write("d.mmd", "flowchart TD\n    A[Start] --> B[End]\n")
-        svg_path = self.write("d.svg", _svg_text(["A", "B"], [("A", "B")]))
+        mmd_path = self.write("d.mmd", _mmd("flowchart TD\n    A[Start] --> B[End]\n"))
+        svg_path = self.write("d.svg", _conformant_svg(["A", "B"], [("A", "B")]))
         proc = helpers.run_script(SCRIPT, mmd_path, svg_path)
         self.assertEqual(proc.returncode, 0)
         self.assertEqual(proc.stderr.strip(), "")
@@ -317,28 +356,28 @@ class CliTest(helpers.TempDirTestCase):
     def test_classDiagramは照合を飛ばしてexit_0になる(self) -> None:
         mmd_path = self.write(
             "d.mmd",
-            "classDiagram\n    class Animal\n    Animal <|-- Dog\n",
+            _mmd("classDiagram\n    class Animal\n    Animal <|-- Dog\n"),
         )
-        svg_path = self.write("d.svg", _svg_text([], []))
+        svg_path = self.write("d.svg", _conformant_svg([], []))
         proc = helpers.run_script(SCRIPT, mmd_path, svg_path)
         self.assertEqual(proc.returncode, 0)
         self.assertAnyContains([proc.stdout], "照合対象外")
 
     def test_連鎖する辺を正しく拾ったSVGはexit_0になる(self) -> None:
         mmd_path = self.write(
-            "d.mmd", "flowchart LR\n    A[Start] --> B[Mid] --> C[End]\n"
+            "d.mmd", _mmd("flowchart LR\n    A[Start] --> B[Mid] --> C[End]\n")
         )
         svg_path = self.write(
-            "d.svg", _svg_text(["A", "B", "C"], [("A", "B"), ("B", "C")])
+            "d.svg", _conformant_svg(["A", "B", "C"], [("A", "B"), ("B", "C")])
         )
         proc = helpers.run_script(SCRIPT, mmd_path, svg_path)
         self.assertEqual(proc.returncode, 0)
         self.assertEqual(proc.stderr.strip(), "")
 
     def test_並列記法を正しく拾ったSVGはexit_0になる(self) -> None:
-        mmd_path = self.write("d.mmd", "flowchart LR\n    A[A] & B[B] --> C[C]\n")
+        mmd_path = self.write("d.mmd", _mmd("flowchart LR\n    A[A] & B[B] --> C[C]\n"))
         svg_path = self.write(
-            "d.svg", _svg_text(["A", "B", "C"], [("A", "C"), ("B", "C")])
+            "d.svg", _conformant_svg(["A", "C", "B"], [("A", "C"), ("B", "C")])
         )
         proc = helpers.run_script(SCRIPT, mmd_path, svg_path)
         self.assertEqual(proc.returncode, 0)
@@ -346,11 +385,11 @@ class CliTest(helpers.TempDirTestCase):
 
     def test_擬似状態を正しく拾ったSVGはexit_0になる(self) -> None:
         mmd_path = self.write(
-            "d.mmd", "stateDiagram-v2\n    [*] --> Idle\n    Idle --> [*]\n"
+            "d.mmd", _mmd("stateDiagram-v2\n    [*] --> Idle\n    Idle --> [*]\n")
         )
         svg_path = self.write(
             "d.svg",
-            _svg_text(
+            _conformant_svg(
                 [render.START_STATE_ID, "Idle", render.END_STATE_ID],
                 [(render.START_STATE_ID, "Idle"), ("Idle", render.END_STATE_ID)],
             ),
@@ -362,12 +401,14 @@ class CliTest(helpers.TempDirTestCase):
     def test_メッセージ内角括弧を含むsequenceDiagramはexit_0になる(self) -> None:
         mmd_path = self.write(
             "d.mmd",
-            "sequenceDiagram\n"
-            "    participant A as Alice\n"
-            "    participant B as Bob\n"
-            "    A->>B: fetch data[1]\n",
+            _mmd(
+                "sequenceDiagram\n"
+                "    participant A as Alice\n"
+                "    participant B as Bob\n"
+                "    A->>B: fetch data[1]\n"
+            ),
         )
-        svg_path = self.write("d.svg", _svg_text(["A", "B"], [("A", "B")]))
+        svg_path = self.write("d.svg", _conformant_svg(["A", "B"], [("A", "B")]))
         proc = helpers.run_script(SCRIPT, mmd_path, svg_path)
         self.assertEqual(proc.returncode, 0)
         self.assertEqual(proc.stderr.strip(), "")
@@ -401,14 +442,11 @@ class CliTest(helpers.TempDirTestCase):
                 proc = helpers.run_script(SCRIPT, examples / f"{stem}.mmd", examples / f"{stem}.svg")
                 self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
-    def test_収録例と閲覧ページの雛形はsvg_mdの書体を指定する(self) -> None:
-        """雛形から写した図の書体が svg.md 2. の指定とずれないよう、雛形と svg.md 8. の閲覧ページが同じ書体を指定する。"""
-        svg_md = (DIAGRAM / "svg.md").read_text(encoding="utf-8")
-        found = re.search(r"フォントは `([^`]+)` を指定する", svg_md)
-        self.assertIsNotNone(found, "svg.md 2. に書体の指定が無い")
-        expected = f"font-family: {found.group(1)};"
+    def test_収録例と閲覧ページの雛形は検査と同じ書体を指定する(self) -> None:
+        """雛形から写した図の書体が render.py の書体の検査とずれないよう、雛形と svg.md 8. の閲覧ページが同じ書体を指定する。"""
+        expected = f"font-family: {render.diagram_checks.FONT_FAMILY};"
         with self.subTest("svg.md 8. の閲覧ページの雛形"):
-            self.assertIn(expected, svg_md)
+            self.assertIn(expected, (DIAGRAM / "svg.md").read_text(encoding="utf-8"))
         for svg in sorted((DIAGRAM / "examples").glob("*.svg")):
             with self.subTest(svg=svg.name):
                 self.assertIn(expected, svg.read_text(encoding="utf-8"))
@@ -579,8 +617,8 @@ class ScreenshotTimeoutEnvTest(helpers.TempDirTestCase):
     """DRAW_DIAGRAM_CHROME_TIMEOUT が不正値でも照合だけの実行は落ちない検査。"""
 
     def test_不正な環境変数でも_png無しの照合はexit_0になる(self) -> None:
-        mmd_path = self.write("d.mmd", "flowchart TD\n    A[Start] --> B[End]\n")
-        svg_path = self.write("d.svg", _svg_text(["A", "B"], [("A", "B")]))
+        mmd_path = self.write("d.mmd", _mmd("flowchart TD\n    A[Start] --> B[End]\n"))
+        svg_path = self.write("d.svg", _conformant_svg(["A", "B"], [("A", "B")]))
         env = dict(os.environ, DRAW_DIAGRAM_CHROME_TIMEOUT="abc")
         proc = subprocess.run(
             [sys.executable, str(SCRIPT), str(mmd_path), str(svg_path)],
