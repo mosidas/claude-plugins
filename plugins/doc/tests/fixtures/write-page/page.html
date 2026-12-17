@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>検査の良い例</title>
+<style>
+  :root { --fg: #1f2328; --bg: #ffffff; --surface: #f6f8fa; --line: #d1d9e0; }
+  body { margin: 0; padding: 24px; background: var(--bg); color: var(--fg); font-family: "LINE Seed JP", system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width: 960px; margin: 0 auto; }
+  table { border-collapse: collapse; }
+  th, td { background: var(--surface); border: 1px solid var(--line); padding: 4px 8px; }
+  details { background: var(--surface); border: 1px solid var(--line); padding: 4px 8px; }
+  .diagram svg { width: 100%; height: auto; }
+  .scroll { overflow-x: auto; }
+  .scroll svg { width: 1360px; height: auto; }
+  .tablist { display: none; }
+  .js .tablist { display: flex; gap: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>検査の良い例</h1>
+  <section>
+    <h2>候補の比較</h2>
+    <p>候補Aと候補Bを比べる。表は全件を並べる。</p>
+    <table>
+      <tr><th>候補</th><th>費用</th></tr>
+      <tr><td>候補A</td><td>月10万円</td></tr>
+      <tr><td>候補B</td><td>月12万円</td></tr>
+    </table>
+    <details>
+      <summary>候補Bの対応表</summary>
+      <p>候補Bは2つの方式に対応する。</p>
+    </details>
+  </section>
+  <section>
+    <h2>図</h2>
+    <div class="tablist" role="tablist">
+      <button type="button" role="tab" aria-controls="panel-mechanism">仕組み</button>
+      <button type="button" role="tab" aria-controls="panel-lane">業務の流れ</button>
+    </div>
+    <div id="panel-mechanism" role="tabpanel">
+      <figure class="diagram" id="fig-mechanism-1">
+<!-- 図: mechanism-1 -->
+        <figcaption>仕組みの図</figcaption>
+      </figure>
+    </div>
+    <div id="panel-lane" role="tabpanel">
+      <figure class="scroll" id="fig-lane">
+<!-- 図: lane -->
+        <figcaption>業務の流れの図</figcaption>
+      </figure>
+    </div>
+  </section>
+</main>
+<script>
+  document.documentElement.classList.add('js');
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function show(tab) {
+    for (const t of tabs) {
+      document.getElementById(t.getAttribute('aria-controls')).hidden = t !== tab;
+    }
+  }
+  tabs.forEach(t => t.addEventListener('click', () => show(t)));
+  show(tabs[0]);
+</script>
+</body>
+</html>
