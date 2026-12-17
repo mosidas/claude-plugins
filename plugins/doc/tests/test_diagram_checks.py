@@ -185,6 +185,12 @@ class MmdCheckTest(MutationCase):
         self.edit("flow.mmd", '  pr["実装して PR を作る"]', '  pr["実装して PR を作る"]:::hot')
         self.assertStop("flow", "見た目の記述 `:::`")
 
+    def test_idがstyleやclickのノードの行は見た目の記述とみなさない(self) -> None:
+        for line in ('  click["押す"]', '  click["押す"] --> pr', "  style --> pr", "  class --- pr", "  pr --> click"):
+            with self.subTest(line=line):
+                text = (EXAMPLES / "flow.mmd").read_text(encoding="utf-8").replace("  request -->", f"{line}\n  request -->", 1)
+                self.assertEqual([f.message for f in diagram_checks.check_mmd(text) if "見た目" in f.message], [])
+
     def test_ノードのラベルのclassという語は見た目の記述とみなさない(self) -> None:
         self.edit("flow.mmd", '"作業を依頼する"', '"class を依頼する"')
         self.assertClean("flow", "--form", "doc")
@@ -252,8 +258,11 @@ class RootAndStyleTest(MutationCase):
         self.edit("flow.svg", "--old-bg: #2a2f36; }", "}")
         self.assertStop("flow", "ダークに無い --old-bg")
         self.copy("flow")
+
+    def test_svg_mdに無いトークンは知らせる(self) -> None:
         self.edit("flow.svg", "--old-bg: #e7ebef;", "--old-bg: #e7ebef; --brand: #123456;")
-        self.assertStop("flow", "svg.md 2. に無いトークン")
+        self.edit("flow.svg", "--old-bg: #2a2f36;", "--old-bg: #2a2f36; --brand: #654321;")
+        self.assertNote("flow", "svg.md 2. に無いトークンがある: --brand")
 
     def test_書体の指定が違えば止める(self) -> None:
         self.edit("flow.svg", '"LINE Seed JP", system-ui', "system-ui")
@@ -269,6 +278,22 @@ class RootAndStyleTest(MutationCase):
         self.copy("flow")
         self.edit("flow.svg", " marker-end: url(#arrow);", "")
         self.assertStop("flow", "marker-end の無い辺")
+
+    def test_矢尻の無い辺にはmarkerを求めない(self) -> None:
+        self.edit("flow.svg", ' fill="context-stroke"', "")
+        self.edit("flow.svg", " marker-end: url(#arrow);", "")
+        self.edit("flow.mmd", "-->", "---", -1)
+        _code, stops, _notes = self.run_render("flow")
+        self.assertNoneContains(stops, "context-stroke")
+        self.assertNoneContains(stops, "marker-end")
+
+    def test_矢尻の無い辺だけがmarker_endを持たなくても止めない(self) -> None:
+        self.edit("flow.mmd", '  request -->|"依頼"| pr', '  request ---|"依頼"| pr')
+        self.edit("flow.svg", 'data-edge="request->pr" d=', 'data-edge="request->pr" style="marker-end: none" d=')
+        _code, stops, _notes = self.run_render("flow")
+        self.assertNoneContains(stops, "marker-end")
+        self.edit("flow.mmd", '  request ---|"依頼"| pr', '  request -->|"依頼"| pr')
+        self.assertStop("flow", "marker-end の無い辺がある: request->pr")
 
     def test_dest_styleを付けるとトークンと書体の指摘を注意に下げる(self) -> None:
         self.edit("flow.svg", "--accent: #0969da", "--accent: #0000ff")

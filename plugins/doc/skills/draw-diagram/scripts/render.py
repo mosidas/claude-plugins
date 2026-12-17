@@ -549,7 +549,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.mmd.stem != args.svg.stem:
         findings.append(
             f".mmd と SVG の basename が違う: {args.mmd.stem} と {args.svg.stem}。"
-            "同じ basename で対にして残す(SKILL.md 6.)"
+            "同じ basename で対にして残す"
         )
 
     if nodes is None:
@@ -571,7 +571,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.png and png_in_worktree(args.png):
         findings.append(
             f"PNG の出力先 {args.png} が git の作業木の中にある。"
-            "PNG は生成物なので、リポジトリの外の一時ディレクトリへ出す(SKILL.md 6.)"
+            "PNG は生成物なので、リポジトリの外の一時ディレクトリへ出す"
         )
 
     for f in findings:

@@ -93,8 +93,8 @@ def _stop(message: str, group: str = "") -> Finding:
     return Finding(True, message, group)
 
 
-def _note(message: str) -> Finding:
-    return Finding(False, message)
+def _note(message: str, group: str = "") -> Finding:
+    return Finding(False, message, group)
 
 
 def _f(v: float) -> str:
@@ -773,7 +773,7 @@ NODE_ID = r"[A-Za-z0-9_]+"
 _SHAPE = r"\[\(.*?\)\]|\(\[.*?\]\)|\[.*?\]|\(.*?\)|\{.*?\}"
 _NODE_DECL = re.compile(rf"({NODE_ID})({_SHAPE})")
 _ARROW = r"-\.->|-->|---|==>|===|-\.-"
-_EDGE_RE = re.compile(rf"({NODE_ID})(?:{_SHAPE})?\s*(?:{_ARROW})\s*(?:\|([^|]*)\|\s*)?(?=({NODE_ID}))")
+_EDGE_RE = re.compile(rf"({NODE_ID})(?:{_SHAPE})?\s*({_ARROW})\s*(?:\|([^|]*)\|\s*)?(?=({NODE_ID}))")
 _LABEL_RE = re.compile(r"\|([^|]*)\|")
 
 
@@ -792,6 +792,7 @@ class MmdDetail:
     edges: list[tuple[str, str, str | None]]  # (src, dst, ラベル)
     raw_labels: list[tuple[int, str]]  # (行番号, |…| の中身)
     lines: list[str]
+    undirected: set[str] = field(default_factory=set)  # 矢尻の無い辺(---・===・-.-)の "src->dst"
 
 
 def _strip_label(raw: str) -> str:
@@ -817,6 +818,7 @@ def parse_mmd_detail(text: str) -> MmdDetail:
     nodes: dict[str, MmdNode] = {}
     edges: list[tuple[str, str, str | None]] = []
     raw_labels: list[tuple[int, str]] = []
+    undirected: set[str] = set()
     stack: list[str] = []
     if kind not in ("flowchart", "graph"):
         return MmdDetail(kind, nodes, edges, raw_labels, lines)
@@ -844,19 +846,22 @@ def parse_mmd_detail(text: str) -> MmdDetail:
                 kind_s = "cyl" if shape.startswith("[(") else "diamond" if shape.startswith("{") else "other"
                 nodes[nid] = MmdNode(nid, kind_s, _strip_label(shape), stack[-1] if stack else None)
         for m in _EDGE_RE.finditer(line):
-            src, label, dst = m.group(1), m.group(2), m.group(3)
+            src, arrow, label, dst = m.group(1), m.group(2), m.group(3), m.group(4)
             edges.append((src, dst, _strip_label(label) if label is not None else None))
+            if not arrow.endswith(">"):
+                undirected.add(f"{src}->{dst}")
             for nid in (src, dst):
                 if nid not in nodes:
                     nodes[nid] = MmdNode(nid, "other", nid, stack[-1] if stack else None)
-    return MmdDetail(kind, nodes, edges, raw_labels, lines)
+    return MmdDetail(kind, nodes, edges, raw_labels, lines, undirected)
 
 
 # ---------------------------------------------------------------------------
 # 検査: .mmd
 # ---------------------------------------------------------------------------
 
-_STYLE_LINE = re.compile(r"^(style|classDef|class|linkStyle|click)\b")
+# id が style・class・click のノードの行(`click[…] --> x`)を除くため、キーワードの後が空白と識別子の行に限る
+_STYLE_LINE = re.compile(r"^(style|classDef|class|linkStyle|click)\s+[A-Za-z0-9_,]+(?:\s|$)")
 
 
 def check_mmd(text: str) -> list[Finding]:
@@ -879,10 +884,10 @@ def check_mmd(text: str) -> list[Finding]:
         for no, raw in enumerate(lines, 1):
             s = raw.strip()
             if s.startswith("%%{") and "init" in s:
-                out.append(_stop(f".mmd の {no} 行目に見た目の設定 `%%{{init}}` がある。.mmd にはノードと辺だけを書き、色・線・配置は SVG で決める(mermaid.md 4.)"))
+                out.append(_stop(f".mmd の {no} 行目に見た目の設定 `%%{{init}}` がある。.mmd にはノードと辺だけを書き、色・線・配置は SVG で決める"))
             elif _STYLE_LINE.match(s) or ":::" in s:
                 word = ":::" if ":::" in s and not _STYLE_LINE.match(s) else _STYLE_LINE.match(s).group(1)
-                out.append(_stop(f".mmd の {no} 行目に見た目の記述 `{word}` がある。.mmd にはノードと辺だけを書き、色・線・配置は SVG で決める(mermaid.md 4.)"))
+                out.append(_stop(f".mmd の {no} 行目に見た目の記述 `{word}` がある。.mmd にはノードと辺だけを書き、色・線・配置は SVG で決める"))
 
     if head_comments < 3:
         out.append(_note(f".mmd の先頭のコメント(%%)が {head_comments} 行しかない。図の主題・主体と処理の対応・図の範囲の3つを書く(mermaid.md 1.)"))
@@ -935,7 +940,7 @@ def _norm_family(v: str) -> str:
     return re.sub(r"\s*,\s*", ",", v.strip().replace("'", '"'))
 
 
-def check_style(model: Model) -> list[Finding]:
+def check_style(model: Model, undirected: set[str] | frozenset[str] = frozenset()) -> list[Finding]:
     out: list[Finding] = []
     sheet = model.sheet
 
@@ -959,13 +964,13 @@ def check_style(model: Model) -> list[Finding]:
         if wrong:
             stop(f"{theme}の :root の値が svg.md 2. と違う: " + "、".join(wrong) + "。svg.md 2. の値を写す(svg.md 2.)")
         if unknown:
-            stop(f"{theme}の :root に svg.md 2. に無いトークンがある: " + "、".join(unknown) + "。svg.md 2. のトークンだけを使う(svg.md 2.)")
+            out.append(_note(f"{theme}の :root に svg.md 2. に無いトークンがある: " + "、".join(unknown) + "。色は svg.md 2. のトークンで足りないかを確かめる(svg.md 2.)", "style"))
     families = [r.decls["font-family"] for r in sheet.rules if "font-family" in r.decls]
     if not any(_norm_family(f) == _norm_family(FONT_FAMILY) for f in families):
         stop(f"<style> に書体の指定が無い。text に font-family: {FONT_FAMILY} を指定する")
     if sheet.font_faces:
         stop("<style> に @font-face がある。書体は埋め込まず、読み手の環境に無ければ font-family の後ろの書体で表示させる")
-    if any(e.get("data-edge") for e in model.root.iter()):
+    if any(e.get("data-edge") and e.get("data-edge") not in undirected for e in model.root.iter()):
         markers = [e for e in model.root.iter() if _local(e.tag) == "marker"]
         ok = any(
             (c.get("fill") or "") == "context-stroke" or "context-stroke" in (c.get("style") or "")
@@ -973,9 +978,9 @@ def check_style(model: Model) -> list[Finding]:
         )
         if not ok:
             stop("辺があるのに、<defs> に fill=\"context-stroke\" の矢尻を持つ <marker> が無い。svg.md 4. の <marker> を写す(svg.md 4.)")
-        no_marker = [e.name for e in model.edges if not e.marker_end]
+        no_marker = [e.name for e in model.edges if not e.marker_end and e.name not in undirected]
         if no_marker:
-            stop("marker-end の無い辺がある: " + ", ".join(no_marker) + "。辺の要素には marker-end: url(#arrow) を指定する(svg.md 4.)")
+            stop("marker-end の無い辺がある: " + ", ".join(no_marker) + "。矢印の辺(.mmd の -->・==>・-.->)の要素には marker-end: url(#arrow) を指定する")
     return out
 
 
@@ -1095,7 +1100,7 @@ def check_colors(model: Model) -> list[Finding]:
             key = f"塗り {fill} の図形の線が {pairs[fill]} でない"
             bad[key] = bad.get(key, 0) + 1
     for k, v in bad.items():
-        out.append(_stop(f"{k}({v} 個)。強調と脅威は塗りと線の色を併用する(svg.md 3.)"))
+        out.append(_stop(f"{k}({v} 個)。強調と脅威は塗りの差が小さいので、塗りと線の色を併用する"))
 
     muted = [t for t in model.texts if token_of(t.fill) == "--muted" and "label" not in t.classes]
     if muted:
@@ -1680,7 +1685,7 @@ def inspect(
     findings: list[Finding] = []
     findings += check_mmd(mmd_text)
     findings += check_root(model)
-    findings += check_style(model)
+    findings += check_style(model, detail.undirected)
     findings += check_classes(model)
     findings += check_colors(model)
     findings += check_geometry(model, kind)
