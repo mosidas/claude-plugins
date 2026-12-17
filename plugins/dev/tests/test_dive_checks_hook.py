@@ -130,12 +130,13 @@ class ToolsTest(DiveCase):
             payload.update(agent_id=agent_id, agent_type="general-purpose")
         return self.output(self.run_hook("guard_dive_tools.py", payload))
 
-    def test_未初期化を本人に書く前のツールを止める(self) -> None:
+    def test_未初期化を本人に書く前のツールで1回だけ知らせる(self) -> None:
         self.dive("missing")
         self.transcript(assistant("作業を始めます。"))
         output = self.pre("Bash", {"command": "ls"})
-        self.assertEqual(output["hookSpecificOutput"]["permissionDecision"], "deny")
-        self.assertIn(SKIPPED, output["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertNotIn("permissionDecision", output["hookSpecificOutput"])
+        self.assertIn(SKIPPED, output["hookSpecificOutput"]["additionalContext"])
+        self.assertIsNone(self.pre("Bash", {"command": "ls"}), "2 回目は知らせない")
 
     def test_未初期化を書いた後とサブエージェントと記録が無いときは止めない(self) -> None:
         directory = self.dive("missing")

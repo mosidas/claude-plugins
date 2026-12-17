@@ -4,8 +4,9 @@
 見ること:
 - skip-first: Backlog.md が初期化されていない(dive の目印の状態が missing)とき、統括のツールの前に、起票を飛ばす文
   (「Backlog.mdが初期化されていないため、タスクの起票を飛ばし、PRだけで進めます。」)が会話の記録の統括の文に無ければ
-  止める。PreToolUse の時点で、同じ応答でツールより前に書いた文は記録にある。文を見つけたら以後は見ない。
-  記録が無い(`--no-session-persistence`)・読めないときは通す。
+  1 回だけ知らせる。止めないのは、同じ応答でツールより前に書いた文が PreToolUse の時点の記録にまだ無いことがあるため
+  である(Claude Code 2.1.349 で確かめた)。文を見つけたか知らせたら以後は見ない。記録が無い(`--no-session-persistence`)・
+  読めないときは見ない。
 - domain-write: Write・Edit・MultiEdit の書く先が、git のルートの `docs/domain/` の下なら、本人の確認を求める。
   Bash の書き込みは見ない。
 - first-write: 統括の最初の Write・Edit・MultiEdit のとき、次を 1 回だけ知らせる。
@@ -43,7 +44,7 @@ SKIPPED_TEXT = "Backlog.mdが初期化されていないため、タスクの起
 STANDARDS = ("secure:secure", "a11y:a11y", "http-api:http-api", "observe:observe", "design-ui:design-ui", "tooling:tooling")
 
 SKIP_FIRST = (
-    "track: Backlog.md が初期化されていない。ツールを呼ぶ前に、本人への 1 行目として「{text}」と書いてから実行し直す。"
+    "track: Backlog.md が初期化されていない。まだ書いていなければ、本人への応答の 1 行目に「{text}」と書く。"
 )
 DOMAIN_WRITE = (
     "domain: `docs/domain/` は本人が頼んだときだけ書き換える。頼まれていなければ書かず、直す案(ファイル・今の記述・"
@@ -83,7 +84,8 @@ def skip_first(payload: dict, directory: Path) -> list[ds.Finding]:
     if any(SKIPPED.search(text) for text in ds.assistant_texts(entries)):
         ds.write_state(directory, "skip-announced", "1")
         return []
-    return [ds.Finding("skip-first", "deny", SKIP_FIRST.format(text=SKIPPED_TEXT))]
+    ds.write_state(directory, "skip-announced", "notified")
+    return [ds.Finding("skip-first", "notice", SKIP_FIRST.format(text=SKIPPED_TEXT))]
 
 
 def domain_write(path: str, top: str | None) -> list[ds.Finding]:

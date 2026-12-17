@@ -42,7 +42,7 @@ respondは、会話の応答の形を定めるスキルrespondを提供し、セ
 | `plugins/dev/hooks/merge_gate.py` | dev | hook(PreToolUse・PostToolUse・SubagentStop) | ゲート(gate)の判定を記録し、`gh pr merge` の前にPRのheadと本文を記録と照合する |
 | `plugins/dev/hooks/guard_bash.py` | dev | hook(PreToolUse) | ゲート(gate)の中のBashで、代入していない `$W`・`$C` の参照と、timeout 600000の前景でないCodexの段を止める。diveのセッションでは、track 2.(経過を書く)・track 3.(ブランチ・PR・ゲート・マージ)の決まりに反するbacklog・git・ghのコマンドを止めるか知らせる |
 | `plugins/dev/hooks/guard_gate.py` | dev | hook(PreToolUse・SubagentStop) | ゲート(gate)の起動の入力と報告の形を検査して止め、ゲートの前後で作業ツリーが変われば知らせる |
-| `plugins/dev/hooks/guard_dive_tools.py` | dev | hook(PreToolUse) | diveのセッションで、Backlog.mdが初期化されていないことを本人に書く前のツールを止め、`docs/domain/` への書き込みに本人の確認を求め、最初の書き込みで読み忘れと結びつけ忘れを知らせる |
+| `plugins/dev/hooks/guard_dive_tools.py` | dev | hook(PreToolUse) | diveのセッションで、`docs/domain/` への書き込みに本人の確認を求め、Backlog.mdが初期化されていないことを本人に書く前のツールと、最初の書き込みでの読み忘れと結びつけ忘れを知らせる |
 | `plugins/dev/hooks/record_dive.py` | dev | hook(PostToolUse) | diveのセッションで、結びつけたタスク・読んだスキルとドメインの文書・作ったPRを記録し、ブランチ・PR・マージの節目にNotesへの追記を促す |
 | `plugins/dev/hooks/inject_kickoff.py` | dev | hook(SubagentStart) | diveのセッションで、書きうるサブエージェントの開始時に、ドメインの層と標準と流行の層がキックオフに求める文を注入する |
 | `plugins/dev/hooks/guard_dive_reply.py` | dev | hook(Stop) | diveのセッションで、ゲートが「マージ可」を返した後の応答に `- 点検:` の行が無ければ止め、タスクのidと起票を飛ばす文の書き忘れと、PRの後のゲートの起動の忘れを知らせる |
@@ -204,12 +204,12 @@ CLIが3秒以内に応答しないときと、出力が想定の形でないと�
 - URL・`-R`・`GH_REPO`・`GH_HOST` の無いマージでghがcwdのgit remoteから決めるhost
 - 偽造(記録のファイルを直接書く・追跡refを書き換える・hookを避けて組んだコマンド)
 
-devの検査のhook(`guard_bash.py`・`guard_gate.py`・`guard_dive_tools.py`・`record_dive.py`・`inject_kickoff.py`・`guard_dive_reply.py`)は、gate・track・domain・standardsの決まりのうち機械で判定できるものを持つ。ゲートの決まりはどのセッションでも見る。track・domain・standardsの決まりは、`/dev:dive` の起動時に `inject_dive_layers.py` が `${CLAUDE_PLUGIN_DATA}/dive/<session_id>/backlog` に書くdiveの目印のあるセッションだけで見る。目印の無いセッションと対象外のツールでは、状態のファイルを確かめるだけで終わる。hookが見た事実(結びつけたタスク・読んだスキル・作ったPRなど)は同じディレクトリに1つずつファイルで残し、サブエージェントの中のhookも親のセッションの `session_id` で同じ置き場を読む。止めたか知らせたかは `${CLAUDE_PLUGIN_DATA}/checks/events.jsonl` に1行ずつ残し、コマンド・本文・パスは書かない。hook自身の想定外の例外では止めない。
+devの検査のhook(`guard_bash.py`・`guard_gate.py`・`guard_dive_tools.py`・`record_dive.py`・`inject_kickoff.py`・`guard_dive_reply.py`)は、gate・track・domain・standardsの決まりのうち機械で判定できるものを持つ。ゲートの決まりはどのセッションでも見る。track・domain・standardsの決まりは、`/dev:dive` の起動時に `inject_dive_layers.py` が `${CLAUDE_PLUGIN_DATA}/dive/<session_id>/backlog` に書くdiveの目印のあるセッションだけで見る。目印の無いセッションと対象外のツールでは、状態のファイルの有無を見るだけで終わる。hookが見た事実(結びつけたタスク・読んだスキル・作ったPRなど)は同じディレクトリに1つずつファイルで残し、サブエージェントの中のhookも親のセッションの `session_id` で同じ置き場を読む。止めたか知らせたかは `${CLAUDE_PLUGIN_DATA}/checks/events.jsonl` に1行ずつ残し、コマンド・本文・パスは書かない。hook自身の想定外の例外では止めない。
 
 | hook | 検査 | 強さ | 条件 |
 | :-- | :-- | :-- | :-- |
 | guard_bash.py | gate-var | 止める | ゲートの中で、同じコマンドで代入していない `$W`・`$C` を参照する |
-| guard_bash.py | gate-timeout | 止める | ゲートの中で、Codexの段(`gate.py codex`・`codex exec`)をtimeout 600000未満か背景で走らせる |
+| guard_bash.py | gate-timeout | 止める | ゲートの中で、Codexの段(`gate.py codex`・`codex exec`)をtimeout 600000未満かバックグラウンドで実行する |
 | guard_bash.py | backlog-place | 止める | backlogのコマンドを、`CLAUDE_PROJECT_DIR` と別のリポジトリか、linked worktreeで実行する |
 | guard_bash.py | backlog-missing | 止める | Backlog.mdが初期化されていないセッションの `backlog task create`・`backlog task edit` |
 | guard_bash.py | backlog-notes | 止める | `backlog task edit` の `--notes` |
@@ -223,7 +223,7 @@ devの検査のhook(`guard_bash.py`・`guard_gate.py`・`guard_dive_tools.py`・
 | guard_gate.py | gate-head・gate-body | 止める | originがgithub.comで今のブランチのPRを引けたとき、作業ツリーのHEADがPRのheadと違うか、promptのファイルのどれもPRの本文と同じ内容でない |
 | guard_gate.py | gate-report | 止める | 報告の「## 判定」の3行・見出しの順・指摘の `<ファイル>:<行>`・空の節の「なし」・「## 作業の置き場所」の行・判定の語と指摘の件数・`- 点検:` の行とCodexの段の記録・Codexの段の起動の後の `claude-findings.md` の変更のどれかが違う。同じゲートを2回止めた後は通す |
 | guard_gate.py | gate-tree | 知らせる | 報告の時点の作業ツリー(`git status --porcelain`・HEAD・refs・worktreeの一覧)が、起動の時点の控えと違う |
-| guard_dive_tools.py | skip-first | 止める | Backlog.mdが初期化されていないとき、統括が起票を飛ばす文を書く前にツールを呼ぶ。会話の記録が無いときは見ない |
+| guard_dive_tools.py | skip-first | 知らせる | Backlog.mdが初期化されていないとき、統括が起票を飛ばす文を会話の記録に書く前にツールを呼ぶ。知らせるのは1回だけで、会話の記録が無いときは見ない。同じ応答でツールより前に書いた文が、ツールの実行前の記録にまだ無いことがあるため止めない |
 | guard_dive_tools.py | domain-write | 確認 | Write・Edit・MultiEditの書く先が、gitのルートの `docs/domain/` の下にある |
 | guard_dive_tools.py | domain-unread・standards-unread・task-unlinked | 知らせる | 統括の最初の書き込みのとき、`docs/domain/README.md` を読んでいない、スキルの一覧にある標準と流行のスキルを読んでいない、Backlog.mdが使えるのにIn Progressのタスクが無い |
 | record_dive.py | notes-milestone | 知らせる | 結びつけたタスクがあり、ブランチを切った・PRを作った・マージした後に、同じコマンドで `--append-notes` していない |
