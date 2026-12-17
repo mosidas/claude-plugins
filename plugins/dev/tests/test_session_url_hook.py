@@ -232,6 +232,19 @@ class BodyFileWrittenInCommandTest(HookTestCase):
         command = "cat > $S/m <<'EOF'\n手順: git commit -F $S/m\nEOF\n"
         self.assertBlocked(self.run_hook(command), needle="読めない")
 
+    def test_書いた後にcdしてから相対パスで渡す本文ファイルは止める(self) -> None:
+        self.write("sub/msg.txt", f"feat: x\n\n{URL}\n")
+        command = f"cat > msg.txt <<'EOF'\n{self.MSG}EOF\ncd sub && git commit -F msg.txt"
+        self.assertBlocked(self.run_hook(command), needle="読めない")
+
+    def test_書いた後にgit_Cで別の場所から相対パスで渡す本文ファイルは止める(self) -> None:
+        self.write("sub/msg.txt", f"feat: x\n\n{URL}\n")
+        command = f"cat > msg.txt <<'EOF'\n{self.MSG}EOF\ngit -C sub commit -F msg.txt"
+        self.assertBlocked(self.run_hook(command), needle="読めない")
+
+    def test_相対パスでも場所を変えずに渡すヒアドキュメントの本文は通す(self) -> None:
+        self.assertPassed(self.run_hook(f"cat > msg.txt <<'EOF'\n{self.MSG}EOF\ngit commit -F msg.txt"))
+
     def test_追記のヒアドキュメントは止める(self) -> None:
         command = f"cat >> $S/m <<'EOF'\n{self.MSG}EOF\ngit commit -F $S/m"
         self.assertBlocked(self.run_hook(command), needle="読めない")

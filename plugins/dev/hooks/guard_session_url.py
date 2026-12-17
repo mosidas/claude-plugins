@@ -45,6 +45,8 @@ ASSIGN_RE = re.compile(
     r"(?:^|[;&|(\n])[ \t]*(?:export[ \t]+)?([A-Za-z_]\w*)=('[^'\n]*'|\"[^\"$`\\\n]*\"|[^\s;&|()<>$`'\"\\]+)(?=[\s;&|)]|$)"
 )
 VAR_RE = re.compile(r"\$\{(\w+)\}|\$(\w+)")
+# 作業の場所を変える語。相対パスの本文ファイルは、書いた場所と読む場所が違いうる
+MOVE_RE = re.compile(r"\b(?:cd|pushd|popd)\b|\s-C\s")
 # 本文ファイルを書くヒアドキュメント。`cat > パス <<区切り` と `cat <<区切り > パス` の 2 つの順を読む
 TARGET = r"(?P<target>\"[^\"\n]*\"|'[^'\n]*'|[^\s;&|()<>]+)"
 DELIMITER = r"<<(?P<dash>-?)[ \t]*(?P<quote>['\"]?)(?P<delimiter>\w+)(?P=quote)"
@@ -68,8 +70,8 @@ def unquote(word: str) -> str:
     return word[1:-1] if word[:1] in "\"'" else word
 
 
-def body_files(command: str, cwd: str) -> list[tuple[str, int, Path]]:
-    """`-F`・`--file`・`--body-file` で渡した本文ファイルの (書かれたままのパス, オプションの位置, パス) を返す。
+def body_files(command: str, cwd: str) -> list[tuple[str, int, bool, Path]]:
+    """`-F`・`--file`・`--body-file` で渡した本文ファイルの (書かれたままのパス, オプションの位置, 相対パスか, パス) を返す。
 
     `-` は標準入力なので除く。パスの変数は、オプションより前で直書きの値を代入したものを先に、環境変数を後に展開する。
     """
@@ -86,16 +88,17 @@ def body_files(command: str, cwd: str) -> list[tuple[str, int, Path]]:
         values = {m.group(1): unquote(m.group(2)) for m in ASSIGN_RE.finditer(command, 0, match.start())}
         text = VAR_RE.sub(lambda m: values.get(m.group(1) or m.group(2), m.group(0)), raw)
         path = Path(os.path.expanduser(os.path.expandvars(text)))
-        files.append((raw, match.start(), path if path.is_absolute() else Path(cwd) / path))
+        files.append((raw, match.start(), not path.is_absolute(), path if path.is_absolute() else Path(cwd) / path))
     return files
 
 
-def written_by_heredoc(command: str, raw: str, before: int) -> bool:
+def written_by_heredoc(command: str, raw: str, before: int, relative: bool) -> bool:
     """位置 before より前で、ヒアドキュメントが本文ファイル raw の中身の全部を書いたかを返す。
 
     ヒアドキュメントの本文はコマンド文字列にあり、コマンドの検査が読み終えている。次のときは本文がファイルの
     中身の全部と言えないので False を返す: 追記(`>>`)、区切りの語を引用符で囲まず本文に展開(`$`・`` ` ``・`\\`)
-    がある、書いた後から before までに同じパスがまた現れる(別の処理が書き換えうる)。
+    がある、書いた後から before までに同じパスがまた現れる(別の処理が書き換えうる)、相対パスで、書いてから
+    before までに `cd`・`pushd`・`popd`・`-C` がある(書いた場所と読む場所が違いうる)。
     """
     for pattern in HEREDOC_RES:
         for match in pattern.finditer(command, 0, before):
@@ -103,6 +106,8 @@ def written_by_heredoc(command: str, raw: str, before: int) -> bool:
                 continue
             end = heredoc_end(command, match.end(), match.group("delimiter"), bool(match.group("dash")))
             if end is None or end > before or raw in command[end:before]:
+                continue
+            if relative and MOVE_RE.search(command, match.start(), before):
                 continue
             if not match.group("quote") and re.search(r"[$`\\]", command[match.end() : end]):
                 continue
@@ -127,11 +132,11 @@ def find_violation(command: str, cwd: str) -> str | None:
     """止める理由を返す。混入が無ければ None。"""
     if FORBIDDEN_RE.search(command):
         return DETECTED.format(where="コマンド")
-    for raw, at, path in body_files(command, cwd):
+    for raw, at, relative, path in body_files(command, cwd):
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
-            if written_by_heredoc(command, raw, at):
+            if written_by_heredoc(command, raw, at, relative):
                 continue
             return UNREADABLE.format(path=path)
         if FORBIDDEN_RE.search(text):
