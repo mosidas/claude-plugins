@@ -21,7 +21,9 @@ URL = f"https://claude.ai/code/{SESSION_ID}"
 COAUTHOR = "Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 
 
-class GuardSessionUrlTest(helpers.TempDirTestCase):
+class HookTestCase(helpers.TempDirTestCase):
+    """hook をサブプロセスで走らせ、止めたか通したかを確かめる基底。"""
+
     def run_hook(self, command: str, tool_name: str = "Bash") -> subprocess.CompletedProcess:
         payload = {"tool_name": tool_name, "tool_input": {"command": command}, "cwd": str(self.tmp)}
         return self.run_raw(json.dumps(payload))
@@ -52,6 +54,8 @@ class GuardSessionUrlTest(helpers.TempDirTestCase):
         self.assertEqual(proc.stdout, "")
         self.assertEqual(proc.stderr, "")
 
+
+class GuardSessionUrlTest(HookTestCase):
     # 止める
 
     def test_heredocのコミットメッセージにClaude_Sessionの行とURLがあれば止める(self) -> None:
@@ -142,6 +146,95 @@ class GuardSessionUrlTest(helpers.TempDirTestCase):
 
     def test_構文が不正なJSONは通す(self) -> None:
         self.assertPassed(self.run_raw("{not json"))
+
+
+class BodyFileWrittenInCommandTest(HookTestCase):
+    """本文ファイルを同じコマンドで作るか、同じコマンドで代入した変数で指す場合。
+
+    ヒアドキュメントの本文はコマンド文字列にあるので、コマンドの検査が中身を検査済みである。
+    実行前に読めないファイルは、ヒアドキュメントの本文がファイルの中身の全部だと言えるときだけ通す。
+    """
+
+    MSG = f"feat: x\n\n{COAUTHOR}\n"
+
+    # 通す
+
+    def test_mktempの変数の下にヒアドキュメントで作った本文をFで渡すコミットは通す(self) -> None:
+        command = f"S=$(mktemp -d /tmp/msg.XXXX) && cat > $S/m1 <<'EOF'\n{self.MSG}EOF\ngit commit -q -F $S/m1"
+        self.assertPassed(self.run_hook(command))
+
+    def test_コマンド置換の中のcommit_treeに渡す本文も通す(self) -> None:
+        command = (
+            f"S=$(mktemp -d /tmp/msg.XXXX) && cat > $S/m1 <<'EOF'\n{self.MSG}EOF\n"
+            'C1=$(git commit-tree "HEAD~1^{tree}" -p 41260af0 -F $S/m1) && echo $C1'
+        )
+        self.assertPassed(self.run_hook(command))
+
+    def test_リダイレクトを後に書き引用符で囲んだパスも通す(self) -> None:
+        command = f"cat <<'EOF' > \"$S/m 1\"\n{self.MSG}EOF\ngit commit -F \"$S/m 1\""
+        self.assertPassed(self.run_hook(command))
+
+    def test_タブを外すヒアドキュメントも通す(self) -> None:
+        body = "".join(f"\t{line}\n" for line in self.MSG.splitlines())
+        self.assertPassed(self.run_hook(f"cat > $S/m <<-'EOF'\n{body}\tEOF\ngit commit -F $S/m"))
+
+    def test_gh_pr_createのbody_fileも通す(self) -> None:
+        command = f"cat > $S/b.md <<'EOF'\n本文\nEOF\ngh pr create --title t --body-file $S/b.md"
+        self.assertPassed(self.run_hook(command))
+
+    def test_展開する区切りでも本文に展開が無ければ通す(self) -> None:
+        self.assertPassed(self.run_hook(f"cat > $S/m <<EOF\n{self.MSG}EOF\ngit commit -F $S/m"))
+
+    def test_まだ無い絶対パスへヒアドキュメントで書いた本文も通す(self) -> None:
+        path = self.tmp / "new.txt"
+        self.assertPassed(self.run_hook(f"cat > {path} <<'EOF'\n{self.MSG}EOF\ngit commit -F {path}"))
+
+    def test_同じコマンドで直書きの値を代入した変数で指す既存の本文ファイルは通す(self) -> None:
+        self.write("ll.msg", self.MSG)
+        command = f"S={self.tmp}; export GIT_TERMINAL_PROMPT=0\ncd $S && git commit -q -F $S/ll.msg"
+        self.assertPassed(self.run_hook(command))
+
+    # 止める
+
+    def test_ヒアドキュメントの本文にURLがあれば止める(self) -> None:
+        command = f"cat > $S/m <<'EOF'\nfeat: x\n\nClaude-Session: {URL}\nEOF\ngit commit -F $S/m"
+        self.assertBlocked(self.run_hook(command))
+
+    def test_同じコマンドで代入した変数で指す本文ファイルにURLがあれば止める(self) -> None:
+        self.write("ll.msg", f"feat: x\n\n{URL}\n")
+        self.assertBlocked(self.run_hook(f"S={self.tmp}; git commit -F $S/ll.msg"))
+
+    def test_別のパスへ書いたヒアドキュメントでは止める(self) -> None:
+        command = f"cat > $S/m1 <<'EOF'\n{self.MSG}EOF\ngit commit -F $S/m2"
+        self.assertBlocked(self.run_hook(command), needle="読めない")
+
+    def test_コミットの後に書くヒアドキュメントでは止める(self) -> None:
+        command = f"git commit -F $S/m && cat > $S/m <<'EOF'\n{self.MSG}EOF\n"
+        self.assertBlocked(self.run_hook(command), needle="読めない")
+
+    def test_展開する区切りで本文にコマンド置換があれば止める(self) -> None:
+        command = f"cat > $S/m <<EOF\nfeat: x\n\n$(cat note.txt)\nEOF\ngit commit -F $S/m"
+        self.assertBlocked(self.run_hook(command), needle="読めない")
+
+    def test_展開する区切りで本文に変数があれば止める(self) -> None:
+        command = f"cat > $S/m <<EOF\nfeat: x\n\n$TRAILER\nEOF\ngit commit -F $S/m"
+        self.assertBlocked(self.run_hook(command), needle="読めない")
+
+    def test_ヒアドキュメント以外で作った本文ファイルは止める(self) -> None:
+        command = 'printf "%s" "$MSG" > $S/m\ngit commit -F $S/m'
+        self.assertBlocked(self.run_hook(command), needle="読めない")
+
+    def test_書いた後に別の処理が足す本文ファイルは止める(self) -> None:
+        command = f"cat > $S/m <<'EOF'\n{self.MSG}EOF\necho \"$X\" >> $S/m\ngit commit -F $S/m"
+        self.assertBlocked(self.run_hook(command), needle="読めない")
+
+    def test_ヒアドキュメントの本文の中のFは書いた本文と見なさず止める(self) -> None:
+        command = "cat > $S/m <<'EOF'\n手順: git commit -F $S/m\nEOF\n"
+        self.assertBlocked(self.run_hook(command), needle="読めない")
+
+    def test_追記のヒアドキュメントは止める(self) -> None:
+        command = f"cat >> $S/m <<'EOF'\n{self.MSG}EOF\ngit commit -F $S/m"
+        self.assertBlocked(self.run_hook(command), needle="読めない")
 
 
 if __name__ == "__main__":
