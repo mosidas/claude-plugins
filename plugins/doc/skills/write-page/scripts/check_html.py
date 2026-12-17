@@ -201,6 +201,8 @@ def unscoped_reason(selector: str) -> str | None:
     compound = leftmost_compound(selector)
     if ":root" in compound:
         return ":root"
+    if "#" in compound:
+        return None
     m = re.match(r"[A-Za-z][\w-]*|\*", compound)
     return m.group() if m else None
 
@@ -316,7 +318,7 @@ def _id_findings(doc: Node) -> list[Finding]:
         Finding(
             True,
             "1ページの中で id が重複している: " + "、".join(dup[:10])
-            + "。図を貼る前に、図の id と、それを指す url(#…)・href に図ごとの接頭辞(arrow-mechanism-3 など)を付ける",
+            + "。id を1ページの中で一意にする。図の id は、それを指す url(#…)・href と一緒に図ごとの接頭辞(arrow-mechanism-3 など)を付ける",
         )
     ]
 
@@ -538,7 +540,7 @@ MEASURE_JS = r"""
     const roots = [...d.querySelectorAll('svg')].filter(s => !s.parentElement.closest('svg'));
     r.svgs = roots.map((s, i) => { const fonts = [...s.querySelectorAll('text')].map(t => parseFloat(cs(t).fontSize)).filter(x => x > 0); return { index: i + 1, width: s.getBoundingClientRect().width, viewBoxWidth: s.viewBox && s.viewBox.baseVal ? s.viewBox.baseVal.width : 0, minFont: fonts.length ? Math.min(...fonts) : 0, scroller: scroller(s) }; });
     r.narrow = [...d.querySelectorAll('p, li')].filter(e => clean(e.textContent) && !e.closest('table, figure, figcaption, nav, aside, header, footer, summary, blockquote, svg') && visible(e)).filter(e => { const p = e.parentElement, ps = cs(p); if (!['block', 'list-item'].includes(ps.display)) return false; const inner = p.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight); return e.getBoundingClientRect().width < inner - 2; }).slice(0, 5).map(e => ({ tag: e.tagName.toLowerCase(), text: clean(e.textContent).slice(0, 30) }));
-    r.hidden = [...d.body.querySelectorAll('h1, h2, h3, h4, h5, h6, table, svg, figure, p, li')].filter(e => !(e.tagName.toLowerCase() === 'svg' && e.parentElement.closest('svg')) && (e.tagName.toLowerCase() === 'svg' || clean(e.textContent)) && !(e.closest('details:not([open])') && !e.closest('summary')) && !visible(e)).map(e => ({ tag: e.tagName.toLowerCase(), text: clean(e.textContent).slice(0, 30) }));
+    r.hidden = [...d.body.querySelectorAll('h1, h2, h3, h4, h5, h6, table, svg, figure, p, li')].filter(e => !(e.tagName.toLowerCase() === 'svg' && e.parentElement.closest('svg')) && (e.tagName.toLowerCase() === 'svg' || clean(e.textContent)) && !(e.closest('details:not([open])') && !e.closest('summary')) && !e.closest('[role="tablist"], button, dialog, [popover], [aria-hidden="true"]') && !visible(e)).map(e => ({ tag: e.tagName.toLowerCase(), text: clean(e.textContent).slice(0, 30) }));
     const tabs = [...d.querySelectorAll('[role="tab"]')];
     r.tabs = tabs.map(t => { const group = tabs.filter(o => o.closest('[role="tablist"]') === t.closest('[role="tablist"]')); t.click(); return { text: clean(t.textContent).slice(0, 30), controls: t.getAttribute('aria-controls'), shown: group.map(o => o.getAttribute('aria-controls')).filter(c => c && d.getElementById(c) && visible(d.getElementById(c))) }; });
     return r;

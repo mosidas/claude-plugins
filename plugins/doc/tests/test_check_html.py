@@ -172,6 +172,10 @@ class 複数の図(unittest.TestCase):
         lane = prefix_svg(example("lane"), "lane").replace("</style>", ".scroll#fig-lane svg { display: block; }\n</style>", 1)
         self.assertEqual(messages(good_page({"lane": lane})), ([], []))
 
+    def test_idを付けた要素型セレクターは止めない(self) -> None:
+        lane = prefix_svg(example("lane"), "lane").replace("#fig-lane {", "svg#fig-lane {", 1)
+        self.assertEqual(messages(good_page({"lane": lane}))[0], [])
+
     def test_図の外に当たるclassを注意に返す(self) -> None:
         mechanism = prefix_svg(example("mechanism-1"), "mechanism-1").replace(".box-mechanism-1 {", ".box {")
         lane = prefix_svg(example("lane"), "lane").replace('class="box-lane', 'class="box box-lane', 1)
@@ -222,6 +226,11 @@ class 節と図の欠け(helpers.TempDirTestCase):
         stops, _ = messages(good_page(), svg=[EXAMPLES / "mechanism-1.svg", EXAMPLES / "flow.svg"])
         self.assertEqual(len(stops), 1, stops)
         self.assertIn("flow.svg", stops[0])
+
+    def test_渡した図の数より少ないsvgを止める(self) -> None:
+        stops, _ = messages(good_page(), svg=[EXAMPLES / "mechanism-1.svg"] * 3)
+        self.assertEqual(len(stops), 1, stops)
+        self.assertIn("3個渡したが", stops[0])
 
     def test_接頭辞を付けて貼った図はdata_idで見つける(self) -> None:
         self.assertEqual(messages(good_page(), svg=[EXAMPLES / "mechanism-1.svg", EXAMPLES / "lane.svg"]), ([], []))
@@ -283,6 +292,15 @@ def _judged(**changes) -> tuple[list[str], list[str]]:
 class 表示の判定(unittest.TestCase):
     def test_良い例の値では何も出さない(self) -> None:
         self.assertEqual(_judged(), ([], []))
+
+    def test_測れなかった表示を止める(self) -> None:
+        for fid in ("w1280", "w390", "nojs"):
+            with self.subTest(fid):
+                measured = _measured()
+                measured[fid] = {"error": "TypeError"}
+                stops = [f.message for f in check_html.judge(measured) if f.stop]
+                self.assertEqual(len(stops), 1, stops)
+                self.assertIn("測れなかった", stops[0])
 
     def test_ページの横スクロールを幅ごとに止める(self) -> None:
         for fid, width in (("w1280", 1280), ("w390", 390)):
@@ -414,6 +432,24 @@ class ダミーのChrome(helpers.TempDirTestCase):
         self.assertIn("Chrome が見つからない", proc.stderr)
         self.assertIn("--md を渡していない", proc.stderr)
 
+    def test_nodeが無ければ構文を検査していないと書く(self) -> None:
+        page = self.write("page.html", good_page().replace("show(tabs[0]);", "show(tabs[0];"))
+        empty = self.tmp / "bin"
+        empty.mkdir()
+        env = dict(os.environ, PATH=str(empty), CHROME_BIN=str(self.tmp / "no-chrome"))
+        proc = subprocess.run([sys.executable, str(SCRIPT), page, "--static"], capture_output=True, text=True, env=env)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("node が見つからないので", proc.stderr)
+
+    def test_PNGの出力先がgitの作業木の中なら止める(self) -> None:
+        repo = self.tmp / "repo"
+        repo.mkdir()
+        subprocess.run(["git", "init", "-q", str(repo)], check=True, env=helpers.git_isolated_env())
+        proc = self.run_dummy(_measured(), "--md", self.write("a.md", "# 1\n"), "--png", repo / "page.png")
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("git の作業木の中", proc.stderr)
+        self.assertFalse((repo / "page.png").exists())
+
     def test_Chromeの出力が読めなければ止める(self) -> None:
         dummy = self.write("chrome.sh", "#!/bin/sh\necho broken\n")
         dummy.chmod(0o755)
@@ -438,6 +474,14 @@ class 実機のChrome(helpers.TempDirTestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stderr, "")
         self.assertGreater(check_html.png_height(png), 1000)
+
+    def test_JavaScriptが無いと隠れる箇条のタブとスクロールの枠の中の縮んだ図は見ない(self) -> None:
+        page = good_page().replace('<div class="tablist" role="tablist">', '<ul class="tablist" role="tablist"><li>').replace(
+            '業務の流れ</button>\n    </div>', '業務の流れ</button></li>\n    </ul>'
+        )
+        page = page.replace(".scroll svg { width: 1360px;", ".scroll svg { width: 900px;")
+        proc = helpers.run_script(SCRIPT, self.write("page.html", page), "--md", self.write("a.md", "# 1\n"))
+        self.assertEqual((proc.returncode, proc.stderr), (0, ""))
 
     def test_面の無い表と横にはみ出す要素とJavaScriptが無いと見えない本文を止める(self) -> None:
         page = good_page().replace("th, td { background: var(--surface);", "th, td {")
