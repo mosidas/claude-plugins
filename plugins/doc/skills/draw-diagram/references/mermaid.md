@@ -18,7 +18,7 @@
 
 流れは左から右(`flowchart LR`)、または上から下(`flowchart TB`)へ書く。処理の段階が複数あるときは、同じ段の要素を縦にそろえる。例は `examples/mechanism-3.mmd` を参照する。
 
-矢印は `-->`・`---`・`==>`・`===`・`-.->`・`-.-` のいずれかを使う。ラベルは `-->|ラベル|` の形で辺に付ける。辺ラベルに括弧を含むときは、`-->|"ラベル (補足)"|` のように二重引用符でクォートする。クォートしないと構文エラーになる。複数のノードから同じ辺を引くときは `A & B --> C` の並列記法を使う。
+矢印は `-->`・`---`・`==>`・`===`・`-.->`・`-.-` のいずれかを使う。ラベルは `-->|ラベル|` の形で辺に付ける。複数のノードから同じ辺を引くときは `A & B --> C` の並列記法を使う。
 
 ### sequenceDiagram
 
@@ -65,7 +65,7 @@ stateDiagram-v2
 
 ## 4. アーキテクチャ図・ポンチ絵
 
-構造だけを `flowchart` と `subgraph` で書く。配置(座標)と装飾(色・影・アイコン・人型・吹き出し・引き出し線・結合子)はSVG側で確定する。`.mmd` には「何がある」「何につながる」だけを書き、見た目を書き込まない。構成図の例は `examples/structure-as-is.mmd`・`examples/structure-to-be.mmd`、ポンチ絵の例は `examples/concept-callout.mmd`・`examples/concept-2x2.mmd` を参照する。
+構造だけを `flowchart` と `subgraph` で書く。配置(座標)と装飾(色・影・アイコン・人型・吹き出し・引き出し線・結合子)はSVG側で確定する。構成図の例は `examples/structure-as-is.mmd`・`examples/structure-to-be.mmd`、ポンチ絵の例は `examples/concept-callout.mmd`・`examples/concept-2x2.mmd` を参照する。
 
 ファイル・DB・外に保存する状態は、円筒のノード `id[(ラベル)]` で宣言する。
 

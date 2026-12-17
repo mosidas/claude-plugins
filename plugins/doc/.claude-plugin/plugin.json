@@ -1,7 +1,7 @@
 {
   "name": "doc",
-  "description": "文書のスキル集。日本語の文書の入口 write(3つの原則・lint の実行・テンプレートの探し方・別のエージェントによる推敲)、mermaid と SVG で図を作る draw-diagram、HTML の資料の工程を本文に持つ write-page と、日本語の .md の書き込み直後に slop の候補(語のカタログの語と、英数字と日本語の間の半角スペース)を警告する hook。",
-  "version": "5.0.0",
+  "description": "文書のスキル集。日本語の文書の入口 write(3つの原則・lint の実行・テンプレートの探し方・別のエージェントによる推敲)、mermaid と SVG で図を作る draw-diagram、HTML の資料の工程を本文に持つ write-page と、日本語の .md の書き込み直後に slop の候補(語のカタログの語と、英数字と日本語の間の半角スペース)を警告し、.svg・.mmd の対の書き込み直後に render.py の検査の指摘を警告する hook。",
+  "version": "5.1.0",
   "license": "MIT",
   "author": {
     "name": "mosidas"
