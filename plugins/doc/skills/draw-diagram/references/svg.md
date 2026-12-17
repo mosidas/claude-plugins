@@ -141,7 +141,7 @@ M x,y+r v h-2r a w/2,r 0 0 0 w,0 v -(h-2r) a w/2,r 0 0 0 -w,0 a w/2,r 0 0 0 w,0
 
 複数の図を1ページに並べるときは、貼る前にその図の `id` とclassに図ごとの接頭辞(`arrow-mechanism-3`・`box-mechanism-3` など)を付け、`<style>` の衝突を避ける。要素型セレクター(`text`・`svg`)と `:root` は使わず、接頭辞付きのclassと図のルート要素(`#fig-<basename>`)へのセレクターに置き換える。
 
-雛形を次に示す。雛形はCSSだけで書く。スクリプトは使わない。
+閲覧ページを作ったら、`python3 <write-page のディレクトリ>/scripts/check_html.py --viewer <HTML>` を実行し、止める指摘が無くなるまで直す。`<write-page のディレクトリ>` は、本ファイルのディレクトリから `../../write-page` の絶対パスに置き換える。雛形を次に示す。
 
 ```html
 <!doctype html>
