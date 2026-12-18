@@ -1,6 +1,7 @@
 """マーケットプレイスが登録する全プラグインの hooks・スキル・エージェントの特性テスト。
 
-利用者が受け取る登録(hooks の一覧・doc と respond と dev のスキルとエージェント・標準と流行のプラグインの構成)を固定し、
+利用者が受け取る登録(hooks.jsonとスキルのfrontmatterのhooksの一覧・docとrespondとdevのスキルとエージェント・
+標準と流行のプラグインの構成)を固定し、
 README の「1. 提供するもの」の表を全プラグインのスキル・エージェント・hooks の実物と突き合わせる。
 """
 
@@ -9,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 import shlex
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -33,17 +35,48 @@ def plugins() -> list[tuple[str, Path]]:
     return [(plugin["name"], (helpers.REPO_ROOT / plugin["source"]).resolve()) for plugin in marketplace["plugins"]]
 
 
+def skill_hook_commands(skill: Path) -> list[tuple[str, str, str, int]]:
+    """スキルのfrontmatterの `hooks` の (event, matcher, command, timeout)。
+
+    YAMLの読み手を使わず、`hooks:` の下の字下げした行からevent(2字下げの `<名前>:`)・`matcher:`・`command:`・
+    `timeout:` を読む。timeoutの無いhookは0にする(登録の一覧の検査で落とす)。
+    """
+    text = skill.read_text(encoding="utf-8")
+    if not text.startswith("---\n"):
+        return []
+    front = text[4:].split("\n---\n", 1)[0].splitlines()
+    if "hooks:" not in front:
+        return []
+    hooks: list[list] = []
+    event = matcher = ""
+    for line in front[front.index("hooks:") + 1:]:
+        if line and not line.startswith(" "):
+            break
+        if m := re.fullmatch(r"  ([A-Za-z]+):", line):
+            event, matcher = m.group(1), ""
+        elif m := re.fullmatch(r"\s+(?:- )?matcher: (.+)", line):
+            matcher = m.group(1).strip("'\"")
+        elif m := re.fullmatch(r"\s+(?:- )?command: (.+)", line):
+            hooks.append([event, matcher, m.group(1), 0])
+        elif (m := re.fullmatch(r"\s+timeout: (\d+)", line)) and hooks:
+            hooks[-1][3] = int(m.group(1))
+    return [tuple(hook) for hook in hooks]
+
+
 def hook_commands() -> list[tuple[Path, str, str, str, int]]:
-    """(プラグインの root, event, matcher, command, timeout) を全プラグインから集める。"""
+    """(プラグインのroot, event, matcher, command, timeout) を全プラグインのhooks.jsonとスキルのfrontmatterから集める。"""
     commands = []
     for _, root in plugins():
         hooks_json = root / "hooks" / "hooks.json"
-        if not hooks_json.exists():
-            continue
-        for event, groups in json.loads(hooks_json.read_text(encoding="utf-8"))["hooks"].items():
-            for group in groups:
-                for hook in group["hooks"]:
-                    commands.append((root, event, group.get("matcher", ""), hook["command"], hook["timeout"]))
+        if hooks_json.exists():
+            for event, groups in json.loads(hooks_json.read_text(encoding="utf-8"))["hooks"].items():
+                for group in groups:
+                    for hook in group["hooks"]:
+                        commands.append((root, event, group.get("matcher", ""), hook["command"], hook["timeout"]))
+        manifest = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        for skills_dir in manifest.get("skills", ["./skills"]):
+            for skill in sorted((root / skills_dir).glob("*/SKILL.md")):
+                commands += [(root, *hook) for hook in skill_hook_commands(skill)]
     return commands
 
 
@@ -123,6 +156,9 @@ class MarketplaceTest(unittest.TestCase):
             ("PostToolUse", "SubagentHandback", "merge_gate.py", 20),
             ("Stop", "", "guard_next_line.py", 10),
             ("Stop", "", "guard_reader_context.py", 10),
+            ("Stop", "", "guard_response_form.py", 10),
+            ("Stop", "", "check_adopted.py", 10),
+            ("Stop", "", "check_adopted.py", 10),
             ("SubagentStop", "^dev:gate$", "merge_gate.py", 20),
             ("UserPromptExpansion", "^dev:dive$", "inject_dive_layers.py", 10),
         ])
@@ -162,9 +198,39 @@ class MarketplaceTest(unittest.TestCase):
         self.assertEqual(component_names("doc", "スキル"), ["draw-diagram", "write", "write-page"])
         self.assertEqual(component_names("doc", "hook"), ["inspect_write.py"])
 
-    def test_respondのプラグインがrespondのスキルと応答の3つのhookを持つ(self) -> None:
+    def test_respondのプラグインがrespondのスキルと応答の4つのhookを持つ(self) -> None:
         self.assertEqual(component_names("respond", "スキル"), ["respond"])
-        self.assertEqual(component_names("respond", "hook"), ["guard_next_line.py", "guard_reader_context.py", "inject_respond.py"])
+        self.assertEqual(
+            component_names("respond", "hook"),
+            ["guard_next_line.py", "guard_reader_context.py", "guard_response_form.py", "inject_respond.py"],
+        )
+
+    def test_流行のプラグインは報告の検査のhookをスキルのfrontmatterにだけ自分の名前で登録する(self) -> None:
+        roots = dict(plugins())
+        for name in sorted(TRENDS):
+            with self.subTest(plugin=name):
+                self.assertFalse((roots[name] / "hooks" / "hooks.json").exists(), "全セッションで動く hooks.json を持たない")
+                commands = [
+                    (event, matcher, Path(script_path(command)).name, shlex.split(command)[-1])
+                    for root, event, matcher, command, _ in hook_commands()
+                    if root == roots[name]
+                ]
+                self.assertEqual(commands, [("Stop", "", "check_adopted.py", f"{name}:{name}")])
+
+    def test_スキルのfrontmatterのhooksを読む(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = Path(tmp) / "SKILL.md"
+            skill.write_text(
+                "---\nname: a\ndescription: b\nhooks:\n  PostToolUse:\n    - matcher: \"Write|Edit\"\n      hooks:\n"
+                "        - type: command\n          command: python3 x.py\n          timeout: 5\n  Stop:\n    - hooks:\n"
+                "        - type: command\n          command: python3 y.py\nother: c\n---\n# 本文\nhooks:\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                skill_hook_commands(skill), [("PostToolUse", "Write|Edit", "python3 x.py", 5), ("Stop", "", "python3 y.py", 0)]
+            )
+            skill.write_text("---\nname: a\n---\nhooks:\n  Stop:\n", encoding="utf-8")
+            self.assertEqual(skill_hook_commands(skill), [])
 
     def test_標準のプラグインが同名のスキルを1つだけ持ち準拠する標準の名前と版数を名指す(self) -> None:
         roots = dict(plugins())

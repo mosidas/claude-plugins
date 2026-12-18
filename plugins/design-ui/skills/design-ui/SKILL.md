@@ -1,6 +1,12 @@
 ---
 name: design-ui
 description: 画面の見た目と UI の部品・書き方をその時点の主流で決める手順と、主流から外れるときの決まり。Web・iOS・Android・デスクトップの画面・コンポーネントの見た目(色・書体・間隔・状態の表し方)と、UI の部品・書き方(UI ライブラリ・コンポーネントの構成・操作の形)を決めるときに使う。
+hooks:
+  Stop:
+    - hooks:
+        - type: command
+          command: python3 "${CLAUDE_PLUGIN_ROOT}/hooks/check_adopted.py" design-ui:design-ui
+          timeout: 10
 ---
 
 # 画面を主流で作る
