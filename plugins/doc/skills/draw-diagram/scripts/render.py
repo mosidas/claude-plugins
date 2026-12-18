@@ -6,12 +6,15 @@ LLM が .mmd を元に SVG を直接書く運用を前提に、SVG 側の書式�
 SVG の属性の集合を突き合わせる。標準ライブラリのみで動く(python3 で実行)。
 
 使い方:
-    python3 render.py <diagram.mmd> <diagram.svg> [--png OUT] [--width W] [--height H] [--timeout SEC]
+    python3 render.py <diagram.mmd> <diagram.svg> [--form doc|slide|html|single] [--body-width PX]
+        [--pair OTHER.svg] [--dest-style] [--png OUT] [--width W] [--height H] [--timeout SEC]
 
 対応する記法: flowchart/graph, stateDiagram-v2, sequenceDiagram。
 classDiagram・erDiagram は照合対象外(整形式検査と禁止要素の検査のみ)。
 data-edge を持つ path・line の斜めの線分(L/H/V と相対形、Z の戻り線)を検出する
 (A/Q/C/S/T の曲線は対象外。polyline・polygon・transform は検査しない)。
+照合の後に diagram_checks.py の書式の検査を当てる。止める指摘があれば exit 1 で返し、
+注意の指摘は exit 0 のまま標準エラーに `注意:` の行で出す。
 """
 
 from __future__ import annotations
@@ -25,6 +28,9 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import diagram_checks  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # .mmd のパース
@@ -479,10 +485,37 @@ def screenshot(
 # ---------------------------------------------------------------------------
 
 
+def png_in_worktree(png: Path) -> bool:
+    """PNG の出力先が git の作業木の中かを返す。テストや hook から継いだ GIT_* の変数は外して判定する。"""
+    folder = png.resolve().parent
+    while not folder.exists() and folder != folder.parent:
+        folder = folder.parent
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(folder), "rev-parse", "--show-toplevel"], capture_output=True, text=True, env=env
+        )
+    except OSError:
+        return False
+    return proc.returncode == 0
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=".mmd と SVG の対応を機械照合する")
+    parser = argparse.ArgumentParser(description=".mmd と SVG の対応を機械照合し、書式を検査する")
     parser.add_argument("mmd", type=Path, help=".mmd ファイル")
     parser.add_argument("svg", type=Path, help="SVG ファイル")
+    parser.add_argument(
+        "--form",
+        choices=diagram_checks.FORMS,
+        help="図の形式(doc: 文書に埋め込む図、slide: スライドの図、html: HTMLの資料の図、single: 1枚で読む図)。svg.md 10. の文字の大きさを検査する",
+    )
+    parser.add_argument("--body-width", type=float, help="埋め込み先の本文の幅(px)。svg.md 1. の式で図の幅を検査する")
+    parser.add_argument("--pair", type=Path, help="As-Is と To-Be の対のもう1枚の SVG。viewBox と共通のノードの座標を照合する")
+    parser.add_argument(
+        "--dest-style",
+        action="store_true",
+        help="宛先の既存の図と記法に合わせた図。色トークン・書体・矢尻・部品の class の検査を注意に下げる",
+    )
     parser.add_argument("--png", type=Path, help="指定すると Chrome で PNG を撮る")
     parser.add_argument("--width", type=int, help="スクリーンショットの幅")
     parser.add_argument("--height", type=int, help="スクリーンショットの高さ")
@@ -510,16 +543,42 @@ def main(argv: list[str] | None = None) -> int:
     svg_result = (svg_ids, svg_edges, violations)
 
     findings = list(violations)
+    notes: list[str] = []
     malformed = any(v.startswith(MALFORMED_PREFIX) for v in violations)
+
+    if args.mmd.stem != args.svg.stem:
+        findings.append(
+            f".mmd と SVG の basename が違う: {args.mmd.stem} と {args.svg.stem}。"
+            "同じ basename で対にして残す"
+        )
 
     if nodes is None:
         print(f"{diagram_type} は照合対象外。整形式検査と禁止要素の検査だけを行った。")
     elif not malformed:
         findings.extend(compare(mmd_result, svg_result))
 
+    if not malformed:
+        try:
+            checked = diagram_checks.inspect(
+                args.svg, mmd_text, form=args.form, body_width=args.body_width, pair=args.pair, dest_style=args.dest_style
+            )
+        except (ET.ParseError, OSError) as e:
+            findings.append(f"{MALFORMED_PREFIX}: {e}")
+            checked = []
+        findings.extend(f.message for f in checked if f.stop)
+        notes.extend(f.message for f in checked if not f.stop)
+
+    if args.png and png_in_worktree(args.png):
+        findings.append(
+            f"PNG の出力先 {args.png} が git の作業木の中にある。"
+            "PNG は生成物なので、リポジトリの外の一時ディレクトリへ出す"
+        )
+
+    for f in findings:
+        print(f, file=sys.stderr)
+    for n in notes:
+        print(f"注意: {n}", file=sys.stderr)
     if findings:
-        for f in findings:
-            print(f, file=sys.stderr)
         return 1
 
     if args.png:

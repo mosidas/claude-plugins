@@ -4,7 +4,7 @@ Claude Codeの9つのプラグイン(dev・doc・respondと、標準のプラグ
 
 devは、開発作業で使うスキルとサブエージェントを提供し、`/dev:dive` の起動時にBacklog.mdの状態とbacklog・GitHub flowとの連携の層とドメインの層を注入し、会話の要約の後にIn ProgressのタスクのNotesを読み直す指示を注入し、コミットとPR本文のセッションURLを拒否するhooksも提供する。ゲート(gate)の判定を記録し、`gh pr merge` の前にゲートの記録と照合するhookもある。
 
-docは、文書と図を書くスキルを提供し、日本語の `.md` を書き込むたびにslopの候補を検査して警告を返すhookも提供する。
+docは、文書と図を書くスキルを提供し、日本語の `.md` を書き込むたびにslopの候補を検査し、`.svg`・`.mmd` の対を書き込むたびに `render.py` で検査して、警告を返すhookも提供する。
 
 respondは、会話の応答の形を定めるスキルrespondを提供し、セッション開始時にその本文を注入するhookも提供する。応答の最後の「次:」の行が記号で名付けた案を選ばせるときに完了を止めるhookもある。応答に読み手が持たない文脈に頼る語(番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定)があれば、同じターンの続きの応答で直させるhookもある。応答の書き出し・末尾・文体・見立て・URLの形(前置き・締めの申し出・挨拶・常体の文末・二重敬語・根拠の無い推定・日本語に付いたURL)が規則から外れていれば知らせるhookもある。
 
@@ -23,7 +23,7 @@ respondは、会話の応答の形を定めるスキルrespondを提供し、セ
 | `standards` | dev | スキル | 標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルのうち、セッションのスキルの一覧にある(有効な)ものだけをdiveの統括に読ませ、書くサブエージェントにも渡させる標準と流行の層。自動では読み込まれず、`/dev:dive` の起動時にhookが本文を注入する |
 | pstackの49スキル・`poteto-agent`・`comment-sicko` | dev | スキル・サブエージェント(`plugins/dev/pstack/`) | 上流のpstackから英語の本文のまま取り込んだ原則ごとのスキル・状況スキルと、diveとno-commentsが起動するサブエージェント。スキルは自動では読み込まれず、diveが手順の中で読むか、`/dev:<名前>` で呼んだときに働く。取り込み方と見送ったスキルは6.3.(pstackの同期)にある |
 | `write` | doc | スキル | 日本語の文書の依頼を受ける入口。3つの原則(読み手を決める・結論から書く・根拠の範囲で書く)、lint(`scripts/lint.py`)の実行、テンプレートの探し方(利用側のリポジトリが示す場所)、別のエージェントによる推敲を定める |
-| `draw-diagram` | doc | スキル | 説明のための図をmermaid(`.mmd`)とSVGの対で作る手順。記法と描き方(`references/`)と、対応を照合する `scripts/render.py` を持つ |
+| `draw-diagram` | doc | スキル | 説明のための図をmermaid(`.mmd`)とSVGの対で作る手順。記法と描き方(`references/`)と、対応を照合し書式を検査する `scripts/render.py` を持つ |
 | `write-page` | doc | スキル | HTMLで配布する1ページの説明資料の依頼で起動し、資料の作り方の工程を本文に持つ。HTML固有の規則(`references/html.md`)を持ち、本文の検査は `write` のlint、図は `draw-diagram` を使う |
 | `respond` | respond | スキル | 会話の応答を、読み手が行動できる形に組み立てる規範 |
 | `secure` | secure | スキル | OWASP ASVS 5.0に準拠させる手順。変更が触れる章の要件をIDで挙げ、満たすことを確認する |
@@ -36,7 +36,7 @@ respondは、会話の応答の形を定めるスキルrespondを提供し、セ
 | `plugins/dev/hooks/inject_reread_notes.py` | dev | hook(SessionStartのcompact) | 会話の要約の後に、In Progressのタスクの一覧と、要約に書かれたタスクのImplementation Notesを読み直す指示を注入する |
 | `plugins/dev/hooks/inject_dive_layers.py` | dev | hook(UserPromptExpansion) | `/dev:dive` の起動時に、Backlog.mdの状態の行と `plugins/dev/skills/track/SKILL.md`・`plugins/dev/skills/domain/SKILL.md`・`plugins/dev/skills/standards/SKILL.md` の本文を注入する |
 | `plugins/dev/hooks/guard_session_url.py` | dev | hook(PreToolUse) | コミットとPR本文に入るセッションURLを実行前に止める |
-| `plugins/doc/hooks/inspect_write.py` | doc | hook(PostToolUse) | 日本語の `.md` の書き込み直後に `lint.py` で検査し、slopの候補があれば警告をモデルの文脈に返す。書き込みも完了も止めない |
+| `plugins/doc/hooks/inspect_write.py` | doc | hook(PostToolUse) | 日本語の `.md` の書き込み直後に `lint.py` で検査し、slopの候補があれば警告をモデルの文脈に返す。`.svg`・`.mmd` の書き込み直後は、同じbasenameの対に `render.py` を走らせ、通らなければ指摘を返す。書き込みも完了も止めない |
 | `plugins/respond/hooks/guard_next_line.py` | respond | hook(Stop) | 応答の最後の「次:」の行が記号で名付けた案を選ばせていれば完了を止め、選択肢ごとに中身を書いた「次:」の行への書き直しを求める |
 | `plugins/respond/hooks/guard_reader_context.py` | respond | hook(Stop) | 応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定を検出し、同じターンの続きの応答で直した文だけを書かせる |
 | `plugins/respond/hooks/guard_response_form.py` | respond | hook(Stop) | 応答の前置き・締めの申し出・挨拶と感情の語・常体の文末・二重敬語・根拠の無い推定・日本語に付いたURLを検出し、続きで直せるものは直した文だけを書かせ、ほかは次の応答から従わせる |
@@ -140,6 +140,7 @@ doc 5.0.0で、`write` の規範(番号を振った規則の一覧・書く工�
 | PreToolUse(Bash) | dev | `gh pr merge` の実行前 | PRのheadと本文をゲート(gate)の判定の記録と照合する。記録どおりなら何も返さずに通し、記録が無いか、ゲートの後に本文を変えたかコミットを追加したならdenyしてゲートでの点検のやり直しを求め、照合できなければ本人の確認(ask)を求める |
 | PostToolUse(SubagentHandback) | dev | ゲート(gate)がSubagentHandbackで報告を返した直後 | 報告の「## 判定」を読み、「マージ可」なら記録を書き、「差し戻し」なら同じSHAの記録を削除する |
 | PostToolUse(Write / Edit / MultiEdit) | doc | 日本語を含む `.md` の書き込み直後 | `lint.py` で検査し、検出があれば警告をadditionalContextで返す。書き込みは取り消さず、完了も止めない |
+| PostToolUse(Write / Edit / MultiEdit) | doc | `.svg`・`.mmd` の書き込み直後(同じbasenameの対があるとき) | `render.py` を引数なしで走らせ、exit 1なら止める指摘を5件までと注意の件数をadditionalContextで返す。書き込みは取り消さず、完了も止めない |
 | Stop | respond | 応答の完了時 | 最後の「次:」の行が記号で名付けた案を選ばせていれば、1ターンに1回だけ完了をブロックし、中身を書いた「次:」の行への書き直しを求める |
 | Stop | respond | 応答の完了時 | 番号だけの並び・名前の無い識別子(`TASK-n`・`#n`)・調べた範囲の無い否定の断定があれば、当たった語と直し方をadditionalContextで返し、1ターンに1回だけ同じターンを続けさせる。環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは動かない |
 | Stop | respond | 応答の完了時 | 前置き・締めの申し出・挨拶と感情の語・常体の文末・二重敬語・根拠の無い推定・日本語に付いたURLがあれば、当たった語と直し方をadditionalContextで返し、1ターンに1回だけ同じターンを続けさせる。環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは動かない |
@@ -324,6 +325,8 @@ devの検査のhook(`guard_bash.py`・`guard_gate.py`・`guard_dive_tools.py`・
 照合の前に、front matter・コードブロック(フェンスと字下げ)・インラインコード・URL・リンクの宛先・HTMLのタグとコメントを伏せる。`phrase` は「」『』の中も照合しない。`space` は伏せた範囲に隣り合うスペースを検出しないので、インラインコードの前後のスペースは残る。伏せる範囲は手書きの判定で決めるので、珍しい形のコードの中も警告することがある。警告は書き換えないので、誤っても警告が1件増えるだけである。
 
 検出があれば、警告を `hookSpecificOutput.additionalContext` で返す。警告は1行目にファイル名と `phrase` の件数、続いて `phrase` の検出を5件まで1件1行(行番号・語・言い換えの例)で書き、`space` の検出は件数と、位置を表示する `lint.py` のコマンドを1行にまとめる。`decision: block` は使わないので、書き込みも完了も止めない。検出が無いときは何も返さない。標準入力のJSONは、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らずUTF-8として読み、出力はASCIIのJSONで書く。
+
+`inspect_write.py` は、Write・Edit・MultiEditで書いたファイルが `.svg` か `.mmd` で、同じディレクトリに同じbasenameの `.mmd` と `.svg` がそろっていれば、`plugins/doc/skills/draw-diagram/scripts/render.py` を引数なし(`--form`・`--pair` なし)の別のプロセスで走らせる。対の片方しか無いとき(`.mmd` を先に書いたときなど)は走らせない。`render.py` がexit 1で終われば、1行目にSVGのファイル名と止める指摘の件数、続いて指摘を5件まで1件1行で書き、残りの件数と注意の件数は全件を表示するコマンドと一緒に書く。exit 0のときは、注意の行があっても何も返さない。注意の行は、モデルが手順どおり `render.py` を走らせたときに読む。
 
 次のいずれかに当たると、検査と注入のhooksと `guard_next_line.py`・`guard_reader_context.py`・`guard_response_form.py`・`check_adopted.py` は書き込みと完了を止めずに素通しする。
 
