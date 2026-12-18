@@ -156,9 +156,9 @@ CLIが3秒以内に応答しないときと、出力が想定の形でないと�
 - 標準入力が読めない。
 - track・domain・standardsのSKILL.mdのどれかが読めない(標準エラーに `error.type=skill_unreadable` を書く)。
 
-`guard_session_url.py`(PreToolUse(Bash))の対象は、`git commit`(`git -C <path> commit` を含む)・`gh pr create`・`gh pr edit` を含むBashのコマンドである。`claude.ai/code/session_` のURLと `Claude-Session:` の行(大文字と小文字を区別しない)を、コマンド文字列全体と、`-F`・`--file`・`--body-file` で渡した本文ファイルから探す。相対パスは `cwd` から解決し、`-` は読まない。`Co-Authored-By` と `Generated with` の行は止めない。再利用するメッセージ(`--amend --no-edit`・`-C <commit>`)と、中身がコマンド文字列に現れない `--body "$(cat body.md)"`・`-m "$(cat msg.txt)"` は検査しない。
+`guard_session_url.py`(PreToolUse(Bash))の対象は、`git commit`(`git -C <path> commit` を含む)・`gh pr create`・`gh pr edit` を含むBashのコマンドである。`claude.ai/code/session_` のURLと `Claude-Session:` の行(大文字と小文字を区別しない)を、コマンド文字列全体と、`-F`・`--file`・`--body-file` で渡した本文ファイルから探す。パスの変数は、同じコマンドでオプションより前に直書きの値を代入したもの(`S=/tmp/x`)を先に、環境変数を後に展開する。相対パスは `cwd` から解決し、`-` は読まない。`Co-Authored-By` と `Generated with` の行は止めない。再利用するメッセージ(`--amend --no-edit`・`-C <commit>`)と、中身がコマンド文字列に現れない `--body "$(cat body.md)"`・`-m "$(cat msg.txt)"` は検査しない。
 
-`guard_session_url.py` は、対象と判定したコマンドを、本文が読めないときや検査に失敗したときも止める(fail-closed)。同じコマンドで作ったファイルや `cd` のあとの相対パスも止まるため、先に作って絶対パスで渡す。標準入力のJSONは、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らずUTF-8として読む。
+`guard_session_url.py` は、対象と判定したコマンドを、本文が読めないときや検査に失敗したときも止める(fail-closed)。同じコマンドで作ったファイルは、オプションより前に `cat > パス <<'EOF'` か `cat <<'EOF' > パス` で書いたものだけを通す。その本文はコマンド文字列にあり、検査が読み終えているためである。追記(`>>`)、区切りの語を引用符で囲まず本文に `$`・`` ` ``・`\` があるもの、書いた後に同じパスがまた現れるもの、ほかの方法で作ったファイル、`cd` のあとの相対パスは止まる。標準入力のJSONは、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らずUTF-8として読む。
 
 `merge_gate.py` の照合は、ゲートを通していないPRのマージと、ゲートの後の変更を判定の取り直しなしにマージすることを止める。対象はBashのコマンドの中の `gh pr merge` である。PRはURL・番号・ブランチ名で指定するか、指定を省いて作業ツリーのブランチで決める。URL・`-R`・`GH_REPO` でリポジトリを示さない指定は、hookの `cwd` とコマンドの `cd`・`pushd` の行き先の作業ツリーでPRを引く。hookは `gh pr view` でPRのhead・本文・コミットを取り、(リポジトリ, head) の記録と次のように照らす。
 
