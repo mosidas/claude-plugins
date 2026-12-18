@@ -1,6 +1,12 @@
 ---
 name: tooling
 description: 道具と書き方をその時点の主流で選ぶ手順と、主流から外れるときの決まり。道具(言語の版・ライブラリ・フレームワーク・ビルド・テスト・lint・整形・パッケージ管理・CI)と書き方(構成・命名・設定ファイルの形)を選ぶとき、新しいリポジトリや雛形を作るとき、依存や道具を足すときに使う。
+hooks:
+  Stop:
+    - hooks:
+        - type: command
+          command: python3 "${CLAUDE_PLUGIN_ROOT}/hooks/check_adopted.py" tooling:tooling
+          timeout: 10
 ---
 
 # 主流に従う
