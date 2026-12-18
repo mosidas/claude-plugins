@@ -142,7 +142,57 @@ class SpaceTest(unittest.TestCase):
         self.assertEqual((finding.ng, finding.ok, finding.excerpt), ("の A", "のA", "二行目の API を"))
 
 
+class StyleTest(unittest.TestCase):
+    def endings(self, text: str, style: str) -> list[tuple[int, str]]:
+        return [(f.line, f.ng) for f in lint.find_style(text, style)]
+
+    def test_常体の指定で敬体の文末を検出する(self) -> None:
+        text = "設計を変える。\n変更しました。理由です。\n- 手順を書きます。\n"
+        self.assertEqual(self.endings(text, "plain"), [(2, "ました。"), (2, "です。"), (3, "ます。")])
+
+    def test_敬体の指定で常体の文末を検出する(self) -> None:
+        self.assertEqual(self.endings("設計を変えます。\n理由は費用である。原因だ。\n", "polite"), [(2, "である。"), (2, "だ。")])
+
+    def test_カギ括弧とコードの中の文末は検出しない(self) -> None:
+        text = "「承知しました。」と返す。\n\n```text\n完了しました。\n```\n\n`です。` を使わない。\n"
+        self.assertEqual(self.endings(text, "plain"), [])
+        self.assertEqual(self.endings("「設計である。」と書きます。\n", "polite"), [])
+
+    def test_指定が無ければ文体を見ない(self) -> None:
+        self.assertNotIn("style", [f.category for f in lint.lint_text("変更しました。\n")])
+        self.assertIn("style", [f.category for f in lint.lint_text("変更しました。\n", style="plain")])
+
+
+class PageTableTest(unittest.TestCase):
+    def tables(self, text: str) -> list[int]:
+        return [f.line for f in lint.find_tables(text)]
+
+    def test_コードの外のHTMLの表を検出する(self) -> None:
+        self.assertEqual(self.tables("# 節\n\n<table>\n<tr><td>a</td></tr>\n</table>\n\n本文の <TABLE class=x> も。\n"), [3, 7])
+
+    def test_コードとコメントの中の表は検出しない(self) -> None:
+        self.assertEqual(self.tables("```html\n<table>\n```\n\n`<table>` を使わない。\n\n<!-- <table> -->\n\n| a | b |\n| - | - |\n"), [])
+
+    def test_pageの指定が無ければ表を見ない(self) -> None:
+        self.assertEqual([f for f in lint.lint_text("<table>\n") if f.category == "table"], [])
+
+
 class CliTest(helpers.TempDirTestCase):
+    def test_pageの指定でHTMLの表があれば終了コードは1(self) -> None:
+        a = self.write("a.md", "<table><tr><td>a</td></tr></table>\n")
+        b = self.write("b.md", "| a | b |\n| - | - |\n")
+        proc = helpers.run_script(LINT, "--page", a, b)
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertEqual(proc.stdout.splitlines(), [f"{a}:1:1: table: 「<table>」→ 表はMarkdownの表(| の行)で書く"])
+        self.assertEqual(helpers.run_script(LINT, "--page", b).returncode, 0)
+        self.assertEqual(helpers.run_script(LINT, a).returncode, 0)
+
+    def test_文体の検出があっても終了コードは0(self) -> None:
+        a = self.write("a.md", "変更しました。\n")
+        proc = helpers.run_script(LINT, "--style", "plain", a)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout.splitlines(), [f"{a}:1:4: style: 「ました。」→ 常体の文末(である・する)にする"])
+
     def test_jsonはファイルごとに1行で検出があっても終了コードは0(self) -> None:
         a = self.write("a.md", "原因を深掘りします。API の設計。\n")
         b = self.write("b.md", "検出の無い本文。\n")

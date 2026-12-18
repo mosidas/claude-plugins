@@ -2,15 +2,17 @@
 """日本語の文書から slop の候補を検出する lint。標準ライブラリだけで動く。
 
 使い方:
-    python3 lint.py [--json] FILE...
+    python3 lint.py [--json] [--style plain|polite] [--page] FILE...
 
 照合しない範囲(コード・URL など)は手書きの判定で決めるので、珍しい形のコードの中も警告することがある。
 
 カテゴリ:
     phrase  語のカタログ(forbidden_phrases.json)の語
     space   英数字と日本語の間の半角スペース
+    style   --style で指定した文体と違う文末(plain は「です。」「ます。」など、polite は「である。」「だ。」)
+    table   --page のときの HTML の表(<table>)。write-page の節の Markdown は表を Markdown の表で書く
 
-検出があっても終了コードは 0 で、読めないファイルがあれば 2 で終わる。
+検出があっても終了コードは 0 で、--page で table を検出すれば 1、読めないファイルがあれば 2 で終わる。
 --json はファイルごとに 1 行の JSON を書く。カタログの語の出典は CREDITS.md にある。
 """
 
@@ -41,9 +43,10 @@ _HTML_BLOCK = re.compile(
 )
 # インラインコード。同じ長さの ` の列で閉じ、空行をまたがずに行をまたぐ
 _CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`)((?:(?!\n[ \t]*\n).)*?)(?<!`)\1(?!`)", re.DOTALL)
+_HTML_TAG = re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>\n]*)?/?>")
 _INLINE = [
     re.compile(r"!\[[^\]\n]*\]\([^)\n]*\)"),  # 画像
-    re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>\n]*)?/?>"),  # HTML のタグ
+    _HTML_TAG,  # HTML のタグ
     re.compile(r"(?<=\]\()[^)\n]*(?=\))"),  # リンクの宛先
     re.compile(r"(?i:https?://|www\.)[^\x00-\x20<>]+"),  # URL。GFM の自動リンクと同じく http(s):// か www. から ASCII の空白まで
 ]
@@ -136,11 +139,11 @@ def _mask_comment(line: str, in_comment: bool, fill: str) -> tuple[str, bool]:
     return "".join(out), in_comment
 
 
-def mask(text: str, fill: str, quotes: bool) -> str:
+def mask(text: str, fill: str, quotes: bool, tags: bool = True) -> str:
     """照合しない範囲を fill で伏せた、同じ長さの文字列を返す。
 
     伏せるのは front matter・フェンスと字下げのコードブロック・HTML のコメントとタグ・インラインコード・
-    画像・リンクの宛先・URL と、quotes なら「」『』の中。
+    画像・リンクの宛先・URL と、quotes なら「」『』の中。tags が偽なら HTML のタグを伏せない。
     """
     out = []
     fence: str | None = None
@@ -210,7 +213,7 @@ def mask(text: str, fill: str, quotes: bool) -> str:
             out.append(fill * len(line))
         else:
             line, in_comment = _mask_comment(line, in_comment, fill)
-            for rx in _INLINE + ([_QUOTED] if quotes else []):
+            for rx in [r for r in _INLINE if tags or r is not _HTML_TAG] + ([_QUOTED] if quotes else []):
                 line = rx.sub(lambda m: fill * len(m.group()), line)
             out.append(line)
     # インラインコードは元の本文でも探し、伏せる範囲に足す(行の判定で伏せた ` から始まる範囲を落とさないため)
@@ -292,10 +295,45 @@ def find_spaces(text: str) -> list[Finding]:
     return findings
 
 
-def lint_text(text: str) -> list[Finding]:
-    """本文を検査し、位置の順に並べて返す。"""
+# 文末。「」の中とコードは伏せてから見る
+STYLES = {
+    "plain": (re.compile(r"(?:です|ます|でした|ました|ません|でしょう|ましょう|ください)[。．]"), "常体の文末(である・する)にする"),
+    "polite": (re.compile(rf"(?<=[{JAPANESE_CHARS}])(?:である|だ)[。．]"), "敬体の文末(です・ます)にする"),
+}
+_TABLE_TAG = re.compile(r"<table\b", re.IGNORECASE)
+
+
+def find_style(text: str, style: str) -> list[Finding]:
+    """指定の文体と違う文末を探す。"""
+    rx, ok = STYLES[style]
+    findings = []
+    raw_lines = text.split("\n")
+    for no, line in enumerate(mask(text, " ", quotes=True).split("\n"), start=1):
+        for m in rx.finditer(line):
+            findings.append(Finding(no, m.start() + 1, "style", _excerpt(raw_lines[no - 1], m.start(), m.end()), m.group(), ok))
+    return findings
+
+
+def find_tables(text: str) -> list[Finding]:
+    """コードの外の HTML の表を探す。"""
+    findings = []
+    raw_lines = text.split("\n")
+    for no, line in enumerate(mask(text, "\x00", quotes=False, tags=False).split("\n"), start=1):
+        for m in _TABLE_TAG.finditer(line):
+            findings.append(
+                Finding(no, m.start() + 1, "table", _excerpt(raw_lines[no - 1], m.start(), m.end()), "<table>", "表はMarkdownの表(| の行)で書く")
+            )
+    return findings
+
+
+def lint_text(text: str, style: str | None = None, page: bool = False) -> list[Finding]:
+    """本文を検査し、位置の順に並べて返す。style と page を渡したときだけ、文体と HTML の表も見る。"""
     text = text.replace("\r\n", "\n")
     findings = find_phrases(text) + find_spaces(text)
+    if style:
+        findings += find_style(text, style)
+    if page:
+        findings += find_tables(text)
     return sorted(findings, key=lambda f: (f.line, f.column, f.category, f.ng))
 
 
@@ -308,9 +346,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="日本語の文書から slop の候補を検出する(CI のゲートではない)")
     parser.add_argument("files", nargs="+", type=Path, metavar="FILE")
     parser.add_argument("--json", action="store_true", help="ファイルごとに 1 行の JSON を書く")
+    parser.add_argument("--style", choices=sorted(STYLES), help="文体。plain(常体)か polite(敬体)と違う文末を検出する")
+    parser.add_argument("--page", action="store_true", help="write-page の節の Markdown として、HTML の表を検出し終了コード 1 で終わる")
     args = parser.parse_args(argv)
 
     failed = False
+    tables = False
     for path in args.files:
         try:
             body = read(path)
@@ -318,13 +359,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"エラー: {path} を読めない({type(exc).__name__}: {exc})", file=sys.stderr)
             failed = True
             continue
-        findings = lint_text(body)
+        findings = lint_text(body, args.style, args.page)
+        tables = tables or any(f.category == "table" for f in findings)
         if args.json:
             print(json.dumps({"file": str(path), "findings": [dataclasses.asdict(f) for f in findings]}, ensure_ascii=False))
         else:
             for f in findings:
                 print(f"{path}:{f.line}:{f.column}: {f.category}: 「{f.ng}」→ {f.ok}")
-    return 2 if failed else 0
+    return 2 if failed else 1 if tables else 0
 
 
 if __name__ == "__main__":

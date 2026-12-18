@@ -24,7 +24,7 @@ respondは、会話の応答の形を定めるスキルrespondを提供し、セ
 | pstackの49スキル・`poteto-agent`・`comment-sicko` | dev | スキル・サブエージェント(`plugins/dev/pstack/`) | 上流のpstackから英語の本文のまま取り込んだ原則ごとのスキル・状況スキルと、diveとno-commentsが起動するサブエージェント。スキルは自動では読み込まれず、diveが手順の中で読むか、`/dev:<名前>` で呼んだときに働く。取り込み方と見送ったスキルは6.3.(pstackの同期)にある |
 | `write` | doc | スキル | 日本語の文書の依頼を受ける入口。3つの原則(読み手を決める・結論から書く・根拠の範囲で書く)、lint(`scripts/lint.py`)の実行、テンプレートの探し方(利用側のリポジトリが示す場所)、別のエージェントによる推敲を定める |
 | `draw-diagram` | doc | スキル | 説明のための図をmermaid(`.mmd`)とSVGの対で作る手順。記法と描き方(`references/`)と、対応を照合し書式を検査する `scripts/render.py` を持つ |
-| `write-page` | doc | スキル | HTMLで配布する1ページの説明資料の依頼で起動し、資料の作り方の工程を本文に持つ。HTML固有の規則(`references/html.md`)を持ち、本文の検査は `write` のlint、図は `draw-diagram` を使う |
+| `write-page` | doc | スキル | HTMLで配布する1ページの説明資料の依頼で起動し、資料の作り方の工程を本文に持つ。HTML固有の規則(`references/html.md`)と、生成したHTMLと図の閲覧ページを検査して撮る `scripts/check_html.py` を持ち、本文の検査は `write` のlint、図は `draw-diagram` を使う |
 | `respond` | respond | スキル | 会話の応答を、読み手が行動できる形に組み立てる規範 |
 | `secure` | secure | スキル | OWASP ASVS 5.0に準拠させる手順。変更が触れる章の要件をIDで挙げ、満たすことを確認する |
 | `a11y` | a11y | スキル | WCAG 2.2 AAに準拠させる手順。変更した画面に当たるレベルA・AAの達成基準を、自動の検査と手での操作で確認する |
@@ -68,6 +68,7 @@ design-uiとtoolingのhookはスキルのfrontmatterに登録するので、そ�
 
 - `python3` が使えること。hooksと `lint.py` は標準ライブラリだけで動く。
 - draw-diagramが使う `plugins/doc/skills/draw-diagram/scripts/render.py` によるPNG出力はGoogle Chromeを必要とする(パスは環境変数 `CHROME_BIN` で変更できる)。Chromeが無い環境では `--png` を付けずに実行し、照合と検査だけを行う。Claude Codeのサンドボックス内ではChromeが起動できないため、PNG出力はサンドボックス外で実行する。
+- write-pageが使う `plugins/doc/skills/write-page/scripts/check_html.py` は、表示の検査と撮影にGoogle Chromeを、埋め込んだJavaScriptの構文の検査にNode.jsを使う(Chromeのパスは `CHROME_BIN` で変更できる)。どちらかが無い環境では、その検査を行わなかったことを `注意:` の行で知らせ、残りの検査を行う。
 - diveのBabysitとShippingのplaybookが使うPRの見張り(`plugins/dev/pstack/skills/dive/scripts/watch-pr/watch-pr`)はBunを必要とし、初めて実行するときに `bun install --frozen-lockfile` で依存のcommanderを取得する。Bunが無い環境では `env: bun: No such file or directory` を表示し、終了コード127で止まる。そのときは見張りの代わりに `gh pr checks <番号> --watch` と `gh pr view <番号>` でCIとレビューの状態を読む。
 
 ## 3. 導入
