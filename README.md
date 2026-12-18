@@ -16,9 +16,9 @@ respondは、会話の応答の形を定めるスキルrespondを提供し、セ
 
 | 構成要素 | プラグイン | 種別 | 役割 |
 | :-- | :-- | :-- | :-- |
-| `gate` | dev | サブエージェント(`plugins/dev/agents/`) | PRを作った後・マージの前に、ClaudeとCodex CLIの2席で同じ差分を独立に点検し、実行で確認した指摘を両方・片方だけに分けて「マージ可」か「差し戻し」を返すゲート |
+| `gate` | dev | サブエージェント(`plugins/dev/agents/`) | PRを作った後・マージの前に、ClaudeとCodex CLIの2席で同じ差分を独立に点検し、実行で確認した指摘を両方・片方だけに分けて「マージ可」か「差し戻し」を返すゲート。写しの準備・Codex CLIの起動・後始末は `plugins/dev/scripts/gate.py` が段ごとに行う |
 | `dive` | dev | スキル(`plugins/dev/pstack/skills/`) | 上流のpstackの統括のモード。依頼に合うplaybookの手順をTodoに展開し、サブエージェントに委ねながら進める。`/dev:dive` で起動したときだけ働く |
-| `track` | dev | スキル | diveで進める作業をbacklogのタスクとPRに結びつける連携の層。タスクの決め方・経過の書き方・ブランチとPRとゲートとマージの順序・再開の手順を持つ。自動では読み込まれず、`/dev:dive` の起動時にhookが本文を注入する |
+| `track` | dev | スキル | diveで進める作業をbacklogのタスクとPRに結びつける連携の層。タスクの決め方・経過の書き方・ブランチとPRとゲートとマージの順序・再開の手順(実物は `plugins/dev/scripts/resume.py` がまとめて出力する)を持つ。自動では読み込まれず、`/dev:dive` の起動時にhookが本文を注入する |
 | `domain` | dev | スキル | 対象リポジトリの `docs/domain/` に本人が書いたドメインの用語と規則に従わせる層。読む・従う・新しい用語と状態と規則を本人に聞く・コードと文書の食い違いの扱い・サブエージェントへの渡し方を持つ。自動では読み込まれず、`/dev:dive` の起動時にhookが本文を注入する |
 | `standards` | dev | スキル | 標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルのうち、セッションのスキルの一覧にある(有効な)ものだけをdiveの統括に読ませ、書くサブエージェントにも渡させる標準と流行の層。自動では読み込まれず、`/dev:dive` の起動時にhookが本文を注入する |
 | pstackの49スキル・`poteto-agent`・`comment-sicko` | dev | スキル・サブエージェント(`plugins/dev/pstack/`) | 上流のpstackから英語の本文のまま取り込んだ原則ごとのスキル・状況スキルと、diveとno-commentsが起動するサブエージェント。スキルは自動では読み込まれず、diveが手順の中で読むか、`/dev:<名前>` で呼んだときに働く。取り込み方と見送ったスキルは6.3.(pstackの同期)にある |
@@ -43,6 +43,12 @@ respondは、会話の応答の形を定めるスキルrespondを提供し、セ
 | `plugins/design-ui/hooks/check_adopted.py` | design-ui | hook(Stop、スキルのfrontmatter) | design-uiを読んだ後の応答で、`採用した道具と根拠:` の報告の形・根拠・決まった文と、サブエージェントの報告の写し・調べられないときに足した依存を検査し、外れていれば知らせる。toolingも読んだセッションではtoolingの写しに任せる |
 | `plugins/tooling/hooks/check_adopted.py` | tooling | hook(Stop、スキルのfrontmatter) | toolingを読んだ後の応答で、design-uiの写しと同じ検査を行う。2つの写しは同じバイト列で、引数で自分のスキルを受け取る |
 | `plugins/dev/hooks/merge_gate.py` | dev | hook(PreToolUse・PostToolUse・SubagentStop) | ゲート(gate)の判定を記録し、`gh pr merge` の前にPRのheadと本文を記録と照合する |
+| `plugins/dev/hooks/guard_bash.py` | dev | hook(PreToolUse) | ゲート(gate)の中のBashで、代入していない `$W`・`$C` の参照と、timeout 600000の前景でないCodexの段を止める。diveのセッションでは、track 2.(経過を書く)・track 3.(ブランチ・PR・ゲート・マージ)の決まりに反するbacklog・git・ghのコマンドを止めるか知らせる |
+| `plugins/dev/hooks/guard_gate.py` | dev | hook(PreToolUse・SubagentStop) | ゲート(gate)の起動の入力と報告の形を検査して止め、ゲートの前後で作業ツリーが変われば知らせる |
+| `plugins/dev/hooks/guard_dive_tools.py` | dev | hook(PreToolUse) | diveのセッションで、`docs/domain/` への書き込みに本人の確認を求め、Backlog.mdが初期化されていないことを本人に書く前のツールと、最初の書き込みでの読み忘れと結びつけ忘れを知らせる |
+| `plugins/dev/hooks/record_dive.py` | dev | hook(PostToolUse) | diveのセッションで、結びつけたタスク・読んだスキルとドメインの文書・作ったPRを記録し、ブランチ・PR・マージの節目にNotesへの追記を促す |
+| `plugins/dev/hooks/inject_kickoff.py` | dev | hook(SubagentStart) | diveのセッションで、書きうるサブエージェントの開始時に、ドメインの層と標準と流行の層がキックオフに求める文を注入する |
+| `plugins/dev/hooks/guard_dive_reply.py` | dev | hook(Stop) | diveのセッションで、ゲートが「マージ可」を返した後の応答に `- 点検:` の行が無ければ止め、タスクのidと起票を飛ばす文の書き忘れと、PRの後のゲートの起動の忘れを知らせる |
 
 スキルはClaude Codeが用途を判断して自動で読み込む。`/<プラグイン名>:<スキル名>`(`/dev:dive`・`/doc:write`)で明示的に呼んでもよい。サブエージェントは `dev:gate` のようにplugin名つきで起動する。respondはSessionStart hookが常時適用する。hooksに呼び出しの操作はない。プラグインを有効にしたセッションでは、次のときに自動で発火する。
 
@@ -50,7 +56,9 @@ respondは、会話の応答の形を定めるスキルrespondを提供し、セ
 - 会話の要約の後
 - `/dev:dive` の起動
 - `git commit`・`gh pr create`・`gh pr edit`・`gh pr merge` の実行前
-- ゲート(gate)の報告の受け取り
+- ゲート(gate)の起動と報告の受け取り
+- ゲートの中のBashの実行前
+- diveのセッションのツールの実行前と実行後・サブエージェントの開始・応答の完了
 - 日本語Markdownの書き込み
 - セッション完了
 
@@ -138,6 +146,13 @@ doc 5.0.0で、`write` の規範(番号を振った規則の一覧・書く工�
 | Stop | respond | 応答の完了時 | 前置き・締めの申し出・挨拶と感情の語・常体の文末・二重敬語・根拠の無い推定・日本語に付いたURLがあれば、当たった語と直し方をadditionalContextで返し、1ターンに1回だけ同じターンを続けさせる。環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは動かない |
 | Stop(スキルのfrontmatter) | design-ui・tooling | そのスキルを読んだ後の応答の完了時 | `採用した道具と根拠:` の報告の形・根拠・決まった文と、サブエージェントの報告の写し・調べられないときに足した依存を検査し、外れていればadditionalContextで知らせ、1ターンに1回だけ同じターンを続けさせる |
 | SubagentStop(gate) | dev | gate(matcher `^dev:gate$`)の終了時 | PostToolUse(SubagentHandback)と同じく判定を記録する。同じ判定を2回読んでも記録は1つである |
+| PreToolUse(Bash) | dev | ゲート(gate)の中のBashと、diveのセッションのbacklog・git・ghのコマンドの実行前 | 下の検査の表のguard_bash.pyの行を見る |
+| PreToolUse(Agent・SubagentHandback) | dev | `dev:gate` の起動前と、gateがSubagentHandbackで報告を返す前 | 下の検査の表のguard_gate.pyの行を見る |
+| SubagentStop(gate) | dev | gate(matcher `^dev:gate$`)の終了時 | `last_assistant_message` に報告があるときだけ、PreToolUse(SubagentHandback)と同じく報告の形を見て、1回だけ止める |
+| PreToolUse(すべてのツール) | dev | diveのセッションのツールの実行前 | 下の検査の表のguard_dive_tools.pyの行を見る |
+| PostToolUse(Bash / Skill / Read) | dev | diveのセッションのツールの成功の後 | 結びつけたタスク・読んだスキルとドメインの文書・作ったPRを記録し、節目にNotesへの追記を促す |
+| SubagentStart | dev | diveのセッションのサブエージェントの開始時 | 読むだけのもの(Explore・Plan・`dev:gate` など)を除き、ドメインの層と標準と流行の層がキックオフに求める文を注入する |
+| Stop | dev | diveのセッションの応答の完了時 | 下の検査の表のguard_dive_reply.pyの行を見る |
 
 `inject_reread_notes.py`(SessionStart(compact))は、会話の要約の後の作業をtrack 4.(再開する)の手順に戻す。hookは `backlog task list --status "In Progress" --json` を入力の `cwd` で走らせ、`cwd` が使えなければ `CLAUDE_PROJECT_DIR` で走らせる。環境に `BACKLOG_CWD` があれば、backlog CLIは `cwd` でなくその値のプロジェクトを読む。プロジェクトを上のディレクトリへたどって探すのはCLIに任せる。一覧は更新の新しい順に20件まで並べ、残りは件数だけを書く。標準入力のJSONは、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らずUTF-8として読み、出力はASCIIのJSONで書く。hookは指示を注入するだけで、Notesを読んだかを確認しない。
 
@@ -196,6 +211,34 @@ CLIが3秒以内に応答しないときと、出力が想定の形でないと�
 - `--auto` を有効にした後の変更
 - URL・`-R`・`GH_REPO`・`GH_HOST` の無いマージでghがcwdのgit remoteから決めるhost
 - 偽造(記録のファイルを直接書く・追跡refを書き換える・hookを避けて組んだコマンド)
+
+devの検査のhook(`guard_bash.py`・`guard_gate.py`・`guard_dive_tools.py`・`record_dive.py`・`inject_kickoff.py`・`guard_dive_reply.py`)は、gate・track・domain・standardsの決まりのうち機械で判定できるものを持つ。ゲートの決まりはどのセッションでも見る。track・domain・standardsの決まりは、`/dev:dive` の起動時に `inject_dive_layers.py` が `${CLAUDE_PLUGIN_DATA}/dive/<session_id>/backlog` に書くdiveの目印のあるセッションだけで見る。目印の無いセッションと対象外のツールでは、状態のファイルの有無を見るだけで終わる。hookが見た事実(結びつけたタスク・読んだスキル・作ったPRなど)は同じディレクトリに1つずつファイルで残し、サブエージェントの中のhookも親のセッションの `session_id` で同じ置き場を読む。止めたか知らせたかは `${CLAUDE_PLUGIN_DATA}/checks/events.jsonl` に1行ずつ残し、コマンド・本文・パスは書かない。hook自身の想定外の例外では止めない。
+
+| hook | 検査 | 強さ | 条件 |
+| :-- | :-- | :-- | :-- |
+| guard_bash.py | gate-var | 止める | ゲートの中で、同じコマンドで代入していない `$W`・`$C` を参照する |
+| guard_bash.py | gate-timeout | 止める | ゲートの中で、Codexの段(`gate.py codex`・`codex exec`)をtimeout 600000未満かバックグラウンドで実行する |
+| guard_bash.py | backlog-place | 止める | backlogのコマンドを、`CLAUDE_PROJECT_DIR` と別のリポジトリか、linked worktreeで実行する |
+| guard_bash.py | backlog-missing | 止める | Backlog.mdが初期化されていないセッションの `backlog task create`・`backlog task edit` |
+| guard_bash.py | backlog-notes | 止める | `backlog task edit` の `--notes` |
+| guard_bash.py | backlog-commit | 止める | 既定のブランチでないブランチの `git commit` に `backlog/` の下の変更が入る(ステージ済み・`-a`・パスの指定・同じコマンドの `git add`) |
+| guard_bash.py | branch-name | 止める | `gh pr create` のheadのブランチが `<type>/<TASK-id>-<slug>`(タスクが無ければ `<type>/<slug>`)の形でないか、結びつけたタスクのidを持たない |
+| guard_bash.py | pr-task | 止める・知らせる | 結びつけたタスクがあり、`gh pr create`・`gh pr edit` の本文に `タスク: <TASK-id>` の行が無ければ止める。`gh pr create` の本文をコマンドから読めなければ知らせる |
+| guard_bash.py | merge-route | 知らせる | `gh api` の `pulls/<n>/merge` と、既定のブランチへの `git push` |
+| guard_bash.py | task-done | 止める・確認 | `backlog task edit <id> -s Done` で、ブランチ名にidを持つPRがMERGEDでなければ止め、PRが無いか引けなければ確認を求める |
+| guard_gate.py | gate-background | 止める | `dev:gate` を `run_in_background: true` で起動する |
+| guard_gate.py | gate-input | 止める | 起動のpromptに、gitの作業ツリーの絶対パスと通常のファイルの絶対パスが無い |
+| guard_gate.py | gate-head・gate-body | 止める | originがgithub.comで今のブランチのPRを引けたとき、作業ツリーのHEADがPRのheadと違うか、promptのファイルのどれもPRの本文と同じ内容でない |
+| guard_gate.py | gate-report | 止める | 報告の「## 判定」の3行・見出しの順・指摘の `<ファイル>:<行>`・空の節の「なし」・「## 作業の置き場所」の行・判定の語と指摘の件数・`- 点検:` の行とCodexの段の記録・Codexの段の起動の後の `claude-findings.md` の変更のどれかが違う。同じゲートを2回止めた後は通す |
+| guard_gate.py | gate-tree | 知らせる | 報告の時点の作業ツリー(`git status --porcelain`・HEAD・refs・worktreeの一覧)が、起動の時点の控えと違う |
+| guard_dive_tools.py | skip-first | 知らせる | Backlog.mdが初期化されていないとき、統括が起票を飛ばす文を会話の記録に書く前にツールを呼ぶ。知らせるのは1回だけで、会話の記録が無いときは見ない。同じ応答でツールより前に書いた文が、ツールの実行前の記録にまだ無いことがあるため止めない |
+| guard_dive_tools.py | domain-write | 確認 | Write・Edit・MultiEditの書く先が、gitのルートの `docs/domain/` の下にある |
+| guard_dive_tools.py | domain-unread・standards-unread・task-unlinked | 知らせる | 統括の最初の書き込みのとき、`docs/domain/README.md` を読んでいない、スキルの一覧にある標準と流行のスキルを読んでいない、Backlog.mdが使えるのにIn Progressのタスクが無い |
+| record_dive.py | notes-milestone | 知らせる | 結びつけたタスクがあり、ブランチを切った・PRを作った・マージした後に、同じコマンドで `--append-notes` していない |
+| guard_dive_reply.py | gate-inspect | 止める | ゲートが「マージ可」を返した後の最初の応答に、判定の `- 点検:` の行が無い。止めるのは1回だけである |
+| guard_dive_reply.py | task-announce・skip-final・gate-missing | 知らせる | 結びつけた後の最初の応答にタスクのidが無い、未初期化のセッションの応答に起票を飛ばす文が無い、PRを作った後にゲートを起動しないまま応答を終える |
+
+`guard_bash.py` の検査は、コマンドを `shell_words.py` で単純コマンドに読み、先頭の `cd` を追った作業ディレクトリで判定する。本文のファイルは `guard_session_url.py` と同じく読む。`gh pr view`・`gh pr list` はPRを照らす検査(gate-head・gate-body・task-done)のときだけ走らせ、失敗すれば通すか確認を求める。脅威の範囲は `merge_gate.py` と同じで、hookを避けるために組んだコマンドは範囲の外とする。
 
 `guard_next_line.py`(Stop)は、respond 3.2(読み手に求める行動を末尾に分けて書く)の「次:」の行を検査する。「次:」の行は3.2では任意である。検査するのは、コードフェンスの外にある最後の空でない行が「次:」で始まるときだけである。止めるのは「案A」「B案」「第2案」「(a) か (b)」のように記号で名付けた案を選ばせる形である。記号は前の本文を読んだ読み手にしか意味が通らないため、選択肢ごとに中身を書いた「次:」の行を返し直させる。インラインコード・URL・パス・ファイル名の中の記号と、「案3件」のように数の後に助数詞が続く語は止めない。
 

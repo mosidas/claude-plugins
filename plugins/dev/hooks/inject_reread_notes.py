@@ -35,11 +35,12 @@ TITLE_LIMIT = 200
 # str.splitlines が行の区切りとみなす文字をすべて含む(C0・DEL・C1・U+2028・U+2029)
 LINE_BREAKING = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 TRACK = Path(__file__).resolve().parent.parent / "skills" / "track" / "SKILL.md"
+RESUME = Path(__file__).resolve().parent.parent / "scripts" / "resume.py"
 
 HEADING = "dev プラグイン: 会話の要約の後である。\n"
 LISTED = (
     HEADING + "要約だけで作業を続けない。要約に書かれた作業のタスクを下の一覧から id かタイトルで選び、"
-    f"`backlog task <id> --plain` で Implementation Notes を読み、`{TRACK}` の 4.(再開する)の手順で再開点を決めてから続ける。"
+    f"`python3 \"{RESUME}\" <id>` で Implementation Notes と実物を読み、`{TRACK}` の 4.(再開する)の手順で再開点を決めてから続ける。"
     "一覧には並行する別のセッションのタスクも入る。要約に無いタスクは読まず、続けない。要約の作業が一覧に無ければ、この指示は当てはまらない。\n"
     "\n"
     "In Progress のタスク(更新の新しい順。タイトルはタスクのファイルの値):"
@@ -47,7 +48,7 @@ LISTED = (
 MORE = "- ほか {n} 件(`backlog task list --status \"In Progress\" --plain` で見る)"
 FALLBACK = (
     HEADING + "In Progress のタスクの一覧を取れなかった。要約だけで作業を続けない。"
-    "要約に書かれた作業が backlog のタスクなら、`backlog task <id> --plain` で Implementation Notes を読み、"
+    f"要約に書かれた作業が backlog のタスクなら、`python3 \"{RESUME}\" <id>` で Implementation Notes と実物を読み、"
     f"`{TRACK}` の 4.(再開する)の手順で再開点を決めてから続ける。"
 )
 

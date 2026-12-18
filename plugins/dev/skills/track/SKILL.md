@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # backlogとGitHub flowとの連携
 
-diveで進める作業をbacklogのタスクとPRに結びつける。diveのplaybookの手順に、次の手順を追加する。backlogのコマンドは、セッションを始めたディレクトリで実行する。worktreeの中では実行しない。
+diveで進める作業をbacklogのタスクとPRに結びつける。diveのplaybookの手順に、次の手順を追加する。
 
 ## 1. タスクを決める
 
@@ -18,7 +18,7 @@ playbookを開く前に行う。
 
 ## 2. 経過を書く
 
-節目ごとに、`backlog task edit <id> --append-notes "<したこと・決めたこと・所在>"` で1件ずつ追記する。節目は、タスクを決めた・ブランチを切った・設計を決めた・PRを作った・ゲートの判定が出た・マージした・中断したときである。所在には、コミットのSHA・PRのURL・ファイルを書く。`--notes` は既存のNotesを置き換えるので使わない。`backlog/` の下のファイルの変更はPRのコミットに入れない。
+節目ごとに、`backlog task edit <id> --append-notes "<したこと・決めたこと・所在>"` で1件ずつ追記する。節目は、タスクを決めた・ブランチを切った・設計を決めた・PRを作った・ゲートの判定が出た・マージした・中断したときである。所在には、コミットのSHA・PRのURL・ファイルを書く。
 
 ## 3. ブランチ・PR・ゲート・マージ
 
@@ -33,6 +33,5 @@ playbookを開く前に行う。
 
 会話の要約・中断・別のセッションからの引き継ぎの後は、次の順で再開点を決めてから続ける。
 
-1. `backlog task <id> --plain` でNotesを読む。タスクが無いときは、PRの本文と `gh pr view` の結果から決める。
-2. `git branch --list '*/<TASK-id>-*'` でブランチを探す。`*<TASK-id>*` ではTASK-27がTASK-270のブランチにも当たる。タスクが無いときは、PRのheadRefName(`gh pr view <PR 番号> --json headRefName`)をブランチにする。`git log --oneline <base>..<ブランチ>`・`git status`・`git stash list`・`gh pr view <ブランチ> --json number,state` で実物を確認する。
-3. そのブランチで作ったstashがあれば、作業ツリーに戻す。そのブランチのstashは `git stash list | grep -F -e ': On <ブランチ>:' -e ': WIP on <ブランチ>:'` の行である。ほかのブランチのstashは別の作業の変更なので戻さない。Notesと実物から済んだことを決め、繰り返さずに続ける。
+1. 対象リポジトリで `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/resume.py" <TASK-id>` を実行する。タスクが無いときはPR番号を渡す。スクリプトがNotes・ブランチ・コミット・作業ツリー・そのブランチのstash・PRの状態をまとめて出力する。
+2. そのブランチで作ったstashがあれば、出力のコマンドで作業ツリーに戻す。ほかのブランチのstashは別の作業の変更なので戻さない。Notesと実物から済んだことを決め、繰り返さずに続ける。

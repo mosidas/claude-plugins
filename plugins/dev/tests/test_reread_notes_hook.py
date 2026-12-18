@@ -100,7 +100,7 @@ class RereadNotesCase(helpers.TempDirTestCase):
         ctx = self.context(proc)
         self.assertIn("一覧を取れなかった", ctx)
         self.assertIn("要約だけで作業を続けない", ctx)
-        self.assertIn("`backlog task <id> --plain`", ctx)
+        self.assertRegex(ctx, r"`python3 \"/[^\"]+/scripts/resume\.py\" <id>`")
         self.assertIn("Implementation Notes", ctx)
         self.assertEqual(items(ctx), [], "一覧の行を含まない")
         self.assertIn(f"inject_reread_notes: 一覧を取らない error.type={error_type}", self.stderr(proc))
@@ -120,7 +120,7 @@ class CompactTest(RereadNotesCase):
         self.assertEqual(items(ctx), ["- TASK-2 新しいタスク", "- TASK-1 古いタスク"])
         self.assertTrue(ctx.startswith("dev プラグイン: 会話の要約の後である。"), ctx)
         self.assertLess(ctx.index("要約だけで作業を続けない"), ctx.index("- TASK-2"), "指示の後ろに一覧を置く")
-        self.assertIn("`backlog task <id> --plain`", ctx)
+        self.assertRegex(ctx, r"`python3 \"/[^\"]+/scripts/resume\.py\" <id>`")
         self.assertIn("Implementation Notes", ctx)
         self.assertIn("要約に無いタスクは読まず、続けない。", ctx)
         self.assertNotIn("一覧を取れなかった", ctx)
@@ -219,7 +219,7 @@ class CompactTest(RereadNotesCase):
                 self.assertEqual(self.stderr(proc), "inject_reread_notes: 一覧を取らない error.type=cwd_unavailable\n")
                 self.assertNotIn(missing, self.stderr(proc), "パスを書かない")
 
-    def test_注入する指示が指す再開の手順が実在する(self) -> None:
+    def test_注入する指示が指す再開の手順と再開のスクリプトが実在する(self) -> None:
         for name, stdout in (
             ("一覧あり", listing([task("TASK-1", "タスク", "2026-11-24T09:00:00Z")])),
             ("一覧なし", "JSON でない"),
@@ -232,6 +232,8 @@ class CompactTest(RereadNotesCase):
                 skill = Path(match.group(1))
                 self.assertTrue(skill.is_absolute(), skill)
                 self.assertIn("## 4. 再開する", skill.read_text(encoding="utf-8").splitlines(), skill)
+                script = Path(re.search(r'`python3 "([^"]+)" <id>`', ctx).group(1))
+                self.assertTrue(script.is_absolute() and script.is_file(), script)
 
     def test_符号化が日本語を表せなくてもASCIIのJSONで日本語のタイトルを渡す(self) -> None:
         self.respond(listing([task("TASK-1", "日本語のタイトル", "2026-11-24T09:00:00Z")]))
