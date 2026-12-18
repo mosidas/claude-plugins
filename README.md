@@ -6,19 +6,19 @@ devは、開発作業で使うスキルとサブエージェントを提供し�
 
 docは、文書と図を書くスキルを提供し、日本語の `.md` を書き込むたびにslopの候補を検査し、`.svg`・`.mmd` の対を書き込むたびに `render.py` で検査して、警告を返すhookも提供する。
 
-respondは、会話の応答の形を定めるスキルrespondを提供し、セッション開始時にその本文を注入するhookも提供する。応答の最後の「次:」の行が記号で名付けた案を選ばせるときに完了を止めるhookもある。応答に読み手が持たない文脈に頼る語(番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定)があれば、同じターンの続きの応答で直させるhookもある。
+respondは、会話の応答の形を定めるスキルrespondを提供し、セッション開始時にその本文を注入するhookも提供する。応答の最後の「次:」の行が記号で名付けた案を選ばせるときに完了を止めるhookもある。応答に読み手が持たない文脈に頼る語(番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定)があれば、同じターンの続きの応答で直させるhookもある。応答の書き出し・末尾・文体・見立て・URLの形(前置き・締めの申し出・挨拶・常体の文末・二重敬語・根拠の無い推定・日本語に付いたURL)が規則から外れていれば知らせるhookもある。
 
 標準のプラグインは、それぞれ同名のスキルを1つ提供する。スキルは準拠する標準(secureはOWASP ASVS 5.0、a11yはWCAG 2.2 AA、http-apiはRFC 9110・RFC 9457・OpenAPI 3.1、observeはOpenTelemetry semantic conventions 1.45.0)を名指し、準拠と言うために確認することを示す。標準の本文は書き写さない。
 
-流行のプラグインも、それぞれ同名のスキルを1つ提供する。スキルは、主流を調べる手順(何を見て主流と判断するか)と主流から外れるときの決まりだけを持つ。design-uiは画面の見た目とUIの部品・書き方を、toolingは道具(言語の版・ライブラリ・ビルド・テスト・CIなど)と書き方を扱う。
+流行のプラグインも、それぞれ同名のスキルを1つ提供する。スキルは、主流を調べる手順(何を見て主流と判断するか)と主流から外れるときの決まりだけを持つ。design-uiは画面の見た目とUIの部品・書き方を、toolingは道具(言語の版・ライブラリ・ビルド・テスト・CIなど)と書き方を扱う。どちらも、スキルを読んだ後だけ動くhookをスキルのfrontmatterに持ち、`採用した道具と根拠:` の報告が決まりから外れていれば知らせる。
 
 ## 1. 提供するもの
 
 | 構成要素 | プラグイン | 種別 | 役割 |
 | :-- | :-- | :-- | :-- |
-| `gate` | dev | サブエージェント(`plugins/dev/agents/`) | PRを作った後・マージの前に、ClaudeとCodex CLIの2席で同じ差分を独立に点検し、実行で確認した指摘を両方・片方だけに分けて「マージ可」か「差し戻し」を返すゲート |
+| `gate` | dev | サブエージェント(`plugins/dev/agents/`) | PRを作った後・マージの前に、ClaudeとCodex CLIの2席で同じ差分を独立に点検し、実行で確認した指摘を両方・片方だけに分けて「マージ可」か「差し戻し」を返すゲート。写しの準備・Codex CLIの起動・後始末は `plugins/dev/scripts/gate.py` が段ごとに行う |
 | `dive` | dev | スキル(`plugins/dev/pstack/skills/`) | 上流のpstackの統括のモード。依頼に合うplaybookの手順をTodoに展開し、サブエージェントに委ねながら進める。`/dev:dive` で起動したときだけ働く |
-| `track` | dev | スキル | diveで進める作業をbacklogのタスクとPRに結びつける連携の層。タスクの決め方・経過の書き方・ブランチとPRとゲートとマージの順序・再開の手順を持つ。自動では読み込まれず、`/dev:dive` の起動時にhookが本文を注入する |
+| `track` | dev | スキル | diveで進める作業をbacklogのタスクとPRに結びつける連携の層。タスクの決め方・経過の書き方・ブランチとPRとゲートとマージの順序・再開の手順(実物は `plugins/dev/scripts/resume.py` がまとめて出力する)を持つ。自動では読み込まれず、`/dev:dive` の起動時にhookが本文を注入する |
 | `domain` | dev | スキル | 対象リポジトリの `docs/domain/` に本人が書いたドメインの用語と規則に従わせる層。読む・従う・新しい用語と状態と規則を本人に聞く・コードと文書の食い違いの扱い・サブエージェントへの渡し方を持つ。自動では読み込まれず、`/dev:dive` の起動時にhookが本文を注入する |
 | `standards` | dev | スキル | 標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルのうち、セッションのスキルの一覧にある(有効な)ものだけをdiveの統括に読ませ、書くサブエージェントにも渡させる標準と流行の層。自動では読み込まれず、`/dev:dive` の起動時にhookが本文を注入する |
 | pstackの49スキル・`poteto-agent`・`comment-sicko` | dev | スキル・サブエージェント(`plugins/dev/pstack/`) | 上流のpstackから英語の本文のまま取り込んだ原則ごとのスキル・状況スキルと、diveとno-commentsが起動するサブエージェント。スキルは自動では読み込まれず、diveが手順の中で読むか、`/dev:<名前>` で呼んだときに働く。取り込み方と見送ったスキルは6.3.(pstackの同期)にある |
@@ -39,7 +39,16 @@ respondは、会話の応答の形を定めるスキルrespondを提供し、セ
 | `plugins/doc/hooks/inspect_write.py` | doc | hook(PostToolUse) | 日本語の `.md` の書き込み直後に `lint.py` で検査し、slopの候補があれば警告をモデルの文脈に返す。`.svg`・`.mmd` の書き込み直後は、同じbasenameの対に `render.py` を走らせ、通らなければ指摘を返す。書き込みも完了も止めない |
 | `plugins/respond/hooks/guard_next_line.py` | respond | hook(Stop) | 応答の最後の「次:」の行が記号で名付けた案を選ばせていれば完了を止め、選択肢ごとに中身を書いた「次:」の行への書き直しを求める |
 | `plugins/respond/hooks/guard_reader_context.py` | respond | hook(Stop) | 応答の番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定を検出し、同じターンの続きの応答で直した文だけを書かせる |
+| `plugins/respond/hooks/guard_response_form.py` | respond | hook(Stop) | 応答の前置き・締めの申し出・挨拶と感情の語・常体の文末・二重敬語・根拠の無い推定・日本語に付いたURLを検出し、続きで直せるものは直した文だけを書かせ、ほかは次の応答から従わせる |
+| `plugins/design-ui/hooks/check_adopted.py` | design-ui | hook(Stop、スキルのfrontmatter) | design-uiを読んだ後の応答で、`採用した道具と根拠:` の報告の形・根拠・決まった文と、サブエージェントの報告の写し・調べられないときに足した依存を検査し、外れていれば知らせる。toolingも読んだセッションではtoolingの写しに任せる |
+| `plugins/tooling/hooks/check_adopted.py` | tooling | hook(Stop、スキルのfrontmatter) | toolingを読んだ後の応答で、design-uiの写しと同じ検査を行う。2つの写しは同じバイト列で、引数で自分のスキルを受け取る |
 | `plugins/dev/hooks/merge_gate.py` | dev | hook(PreToolUse・PostToolUse・SubagentStop) | ゲート(gate)の判定を記録し、`gh pr merge` の前にPRのheadと本文を記録と照合する |
+| `plugins/dev/hooks/guard_bash.py` | dev | hook(PreToolUse) | ゲート(gate)の中のBashで、代入していない `$W`・`$C` の参照と、timeout 600000の前景でないCodexの段を止める。diveのセッションでは、track 2.(経過を書く)・track 3.(ブランチ・PR・ゲート・マージ)の決まりに反するbacklog・git・ghのコマンドを止めるか知らせる |
+| `plugins/dev/hooks/guard_gate.py` | dev | hook(PreToolUse・SubagentStop) | ゲート(gate)の起動の入力と報告の形を検査して止め、ゲートの前後で作業ツリーが変われば知らせる |
+| `plugins/dev/hooks/guard_dive_tools.py` | dev | hook(PreToolUse) | diveのセッションで、`docs/domain/` への書き込みに本人の確認を求め、Backlog.mdが初期化されていないことを本人に書く前のツールと、最初の書き込みでの読み忘れと結びつけ忘れを知らせる |
+| `plugins/dev/hooks/record_dive.py` | dev | hook(PostToolUse) | diveのセッションで、結びつけたタスク・読んだスキルとドメインの文書・作ったPRを記録し、ブランチ・PR・マージの節目にNotesへの追記を促す |
+| `plugins/dev/hooks/inject_kickoff.py` | dev | hook(SubagentStart) | diveのセッションで、書きうるサブエージェントの開始時に、ドメインの層と標準と流行の層がキックオフに求める文を注入する |
+| `plugins/dev/hooks/guard_dive_reply.py` | dev | hook(Stop) | diveのセッションで、ゲートが「マージ可」を返した後の応答に `- 点検:` の行が無ければ止め、タスクのidと起票を飛ばす文の書き忘れと、PRの後のゲートの起動の忘れを知らせる |
 
 スキルはClaude Codeが用途を判断して自動で読み込む。`/<プラグイン名>:<スキル名>`(`/dev:dive`・`/doc:write`)で明示的に呼んでもよい。サブエージェントは `dev:gate` のようにplugin名つきで起動する。respondはSessionStart hookが常時適用する。hooksに呼び出しの操作はない。プラグインを有効にしたセッションでは、次のときに自動で発火する。
 
@@ -47,9 +56,13 @@ respondは、会話の応答の形を定めるスキルrespondを提供し、セ
 - 会話の要約の後
 - `/dev:dive` の起動
 - `git commit`・`gh pr create`・`gh pr edit`・`gh pr merge` の実行前
-- ゲート(gate)の報告の受け取り
+- ゲート(gate)の起動と報告の受け取り
+- ゲートの中のBashの実行前
+- diveのセッションのツールの実行前と実行後・サブエージェントの開始・応答の完了
 - 日本語Markdownの書き込み
 - セッション完了
+
+design-uiとtoolingのhookはスキルのfrontmatterに登録するので、そのスキルを読んだ後のセッション完了でだけ発火する。
 
 ## 2. 前提
 
@@ -131,7 +144,16 @@ doc 5.0.0で、`write` の規範(番号を振った規則の一覧・書く工�
 | PostToolUse(Write / Edit / MultiEdit) | doc | `.svg`・`.mmd` の書き込み直後(同じbasenameの対があるとき) | `render.py` を引数なしで走らせ、exit 1なら止める指摘を5件までと注意の件数をadditionalContextで返す。書き込みは取り消さず、完了も止めない |
 | Stop | respond | 応答の完了時 | 最後の「次:」の行が記号で名付けた案を選ばせていれば、1ターンに1回だけ完了をブロックし、中身を書いた「次:」の行への書き直しを求める |
 | Stop | respond | 応答の完了時 | 番号だけの並び・名前の無い識別子(`TASK-n`・`#n`)・調べた範囲の無い否定の断定があれば、当たった語と直し方をadditionalContextで返し、1ターンに1回だけ同じターンを続けさせる。環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは動かない |
+| Stop | respond | 応答の完了時 | 前置き・締めの申し出・挨拶と感情の語・常体の文末・二重敬語・根拠の無い推定・日本語に付いたURLがあれば、当たった語と直し方をadditionalContextで返し、1ターンに1回だけ同じターンを続けさせる。環境変数 `DEV_SKILLS_BUILD_ITERATION` が `1` のときは動かない |
+| Stop(スキルのfrontmatter) | design-ui・tooling | そのスキルを読んだ後の応答の完了時 | `採用した道具と根拠:` の報告の形・根拠・決まった文と、サブエージェントの報告の写し・調べられないときに足した依存を検査し、外れていればadditionalContextで知らせ、1ターンに1回だけ同じターンを続けさせる |
 | SubagentStop(gate) | dev | gate(matcher `^dev:gate$`)の終了時 | PostToolUse(SubagentHandback)と同じく判定を記録する。同じ判定を2回読んでも記録は1つである |
+| PreToolUse(Bash) | dev | ゲート(gate)の中のBashと、diveのセッションのbacklog・git・ghのコマンドの実行前 | 下の検査の表のguard_bash.pyの行を見る |
+| PreToolUse(Agent・SubagentHandback) | dev | `dev:gate` の起動前と、gateがSubagentHandbackで報告を返す前 | 下の検査の表のguard_gate.pyの行を見る |
+| SubagentStop(gate) | dev | gate(matcher `^dev:gate$`)の終了時 | `last_assistant_message` に報告があるときだけ、PreToolUse(SubagentHandback)と同じく報告の形を見て、1回だけ止める |
+| PreToolUse(すべてのツール) | dev | diveのセッションのツールの実行前 | 下の検査の表のguard_dive_tools.pyの行を見る |
+| PostToolUse(Bash / Skill / Read) | dev | diveのセッションのツールの成功の後 | 結びつけたタスク・読んだスキルとドメインの文書・作ったPRを記録し、節目にNotesへの追記を促す |
+| SubagentStart | dev | diveのセッションのサブエージェントの開始時 | 読むだけのもの(Explore・Plan・`dev:gate` など)を除き、ドメインの層と標準と流行の層がキックオフに求める文を注入する |
+| Stop | dev | diveのセッションの応答の完了時 | 下の検査の表のguard_dive_reply.pyの行を見る |
 
 `inject_reread_notes.py`(SessionStart(compact))は、会話の要約の後の作業をtrack 4.(再開する)の手順に戻す。hookは `backlog task list --status "In Progress" --json` を入力の `cwd` で走らせ、`cwd` が使えなければ `CLAUDE_PROJECT_DIR` で走らせる。環境に `BACKLOG_CWD` があれば、backlog CLIは `cwd` でなくその値のプロジェクトを読む。プロジェクトを上のディレクトリへたどって探すのはCLIに任せる。一覧は更新の新しい順に20件まで並べ、残りは件数だけを書く。標準入力のJSONは、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らずUTF-8として読み、出力はASCIIのJSONで書く。hookは指示を注入するだけで、Notesを読んだかを確認しない。
 
@@ -158,9 +180,9 @@ CLIが3秒以内に応答しないときと、出力が想定の形でないと�
 - 標準入力が読めない。
 - track・domain・standardsのSKILL.mdのどれかが読めない(標準エラーに `error.type=skill_unreadable` を書く)。
 
-`guard_session_url.py`(PreToolUse(Bash))の対象は、`git commit`(`git -C <path> commit` を含む)・`gh pr create`・`gh pr edit` を含むBashのコマンドである。`claude.ai/code/session_` のURLと `Claude-Session:` の行(大文字と小文字を区別しない)を、コマンド文字列全体と、`-F`・`--file`・`--body-file` で渡した本文ファイルから探す。相対パスは `cwd` から解決し、`-` は読まない。`Co-Authored-By` と `Generated with` の行は止めない。再利用するメッセージ(`--amend --no-edit`・`-C <commit>`)と、中身がコマンド文字列に現れない `--body "$(cat body.md)"`・`-m "$(cat msg.txt)"` は検査しない。
+`guard_session_url.py`(PreToolUse(Bash))の対象は、`git commit`(`git -C <path> commit` を含む)・`gh pr create`・`gh pr edit` を含むBashのコマンドである。`claude.ai/code/session_` のURLと `Claude-Session:` の行(大文字と小文字を区別しない)を、コマンド文字列全体と、`-F`・`--file`・`--body-file` で渡した本文ファイルから探す。パスの変数は、同じコマンドでオプションより前に直書きの値を代入したもの(`S=/tmp/x`)を先に、環境変数を後に展開する。相対パスは `cwd` から解決し、`-` は読まない。`Co-Authored-By` と `Generated with` の行は止めない。再利用するメッセージ(`--amend --no-edit`・`-C <commit>`)と、中身がコマンド文字列に現れない `--body "$(cat body.md)"`・`-m "$(cat msg.txt)"` は検査しない。
 
-`guard_session_url.py` は、対象と判定したコマンドを、本文が読めないときや検査に失敗したときも止める(fail-closed)。同じコマンドで作ったファイルや `cd` のあとの相対パスも止まるため、先に作って絶対パスで渡す。標準入力のJSONは、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らずUTF-8として読む。
+`guard_session_url.py` は、対象と判定したコマンドを、本文が読めないときや検査に失敗したときも止める(fail-closed)。同じコマンドで作ったファイルは、オプションより前に `cat > パス <<'EOF'` か `cat <<'EOF' > パス` で書いたものだけを通す。その本文はコマンド文字列にあり、検査が読み終えているためである。追記(`>>`)、区切りの語を引用符で囲まず本文に `$`・`` ` ``・`\` があるもの、書いた後に同じパスがまた現れるもの、ほかの方法で作ったファイル、`cd` のあとの相対パスは止まる。標準入力のJSONは、環境の符号化(`PYTHONIOENCODING`・ロケール)に依らずUTF-8として読む。
 
 `merge_gate.py` の照合は、ゲートを通していないPRのマージと、ゲートの後の変更を判定の取り直しなしにマージすることを止める。対象はBashのコマンドの中の `gh pr merge` である。PRはURL・番号・ブランチ名で指定するか、指定を省いて作業ツリーのブランチで決める。URL・`-R`・`GH_REPO` でリポジトリを示さない指定は、hookの `cwd` とコマンドの `cd`・`pushd` の行き先の作業ツリーでPRを引く。hookは `gh pr view` でPRのhead・本文・コミットを取り、(リポジトリ, head) の記録と次のように照らす。
 
@@ -190,6 +212,34 @@ CLIが3秒以内に応答しないときと、出力が想定の形でないと�
 - `--auto` を有効にした後の変更
 - URL・`-R`・`GH_REPO`・`GH_HOST` の無いマージでghがcwdのgit remoteから決めるhost
 - 偽造(記録のファイルを直接書く・追跡refを書き換える・hookを避けて組んだコマンド)
+
+devの検査のhook(`guard_bash.py`・`guard_gate.py`・`guard_dive_tools.py`・`record_dive.py`・`inject_kickoff.py`・`guard_dive_reply.py`)は、gate・track・domain・standardsの決まりのうち機械で判定できるものを持つ。ゲートの決まりはどのセッションでも見る。track・domain・standardsの決まりは、`/dev:dive` の起動時に `inject_dive_layers.py` が `${CLAUDE_PLUGIN_DATA}/dive/<session_id>/backlog` に書くdiveの目印のあるセッションだけで見る。目印の無いセッションと対象外のツールでは、状態のファイルの有無を見るだけで終わる。hookが見た事実(結びつけたタスク・読んだスキル・作ったPRなど)は同じディレクトリに1つずつファイルで残し、サブエージェントの中のhookも親のセッションの `session_id` で同じ置き場を読む。止めたか知らせたかは `${CLAUDE_PLUGIN_DATA}/checks/events.jsonl` に1行ずつ残し、コマンド・本文・パスは書かない。hook自身の想定外の例外では止めない。
+
+| hook | 検査 | 強さ | 条件 |
+| :-- | :-- | :-- | :-- |
+| guard_bash.py | gate-var | 止める | ゲートの中で、同じコマンドで代入していない `$W`・`$C` を参照する |
+| guard_bash.py | gate-timeout | 止める | ゲートの中で、Codexの段(`gate.py codex`・`codex exec`)をtimeout 600000未満かバックグラウンドで実行する |
+| guard_bash.py | backlog-place | 止める | backlogのコマンドを、`CLAUDE_PROJECT_DIR` と別のリポジトリか、linked worktreeで実行する |
+| guard_bash.py | backlog-missing | 止める | Backlog.mdが初期化されていないセッションの `backlog task create`・`backlog task edit` |
+| guard_bash.py | backlog-notes | 止める | `backlog task edit` の `--notes` |
+| guard_bash.py | backlog-commit | 止める | 既定のブランチでないブランチの `git commit` に `backlog/` の下の変更が入る(ステージ済み・`-a`・パスの指定・同じコマンドの `git add`) |
+| guard_bash.py | branch-name | 止める | `gh pr create` のheadのブランチが `<type>/<TASK-id>-<slug>`(タスクが無ければ `<type>/<slug>`)の形でないか、結びつけたタスクのidを持たない |
+| guard_bash.py | pr-task | 止める・知らせる | 結びつけたタスクがあり、`gh pr create`・`gh pr edit` の本文に `タスク: <TASK-id>` の行が無ければ止める。`gh pr create` の本文をコマンドから読めなければ知らせる |
+| guard_bash.py | merge-route | 知らせる | `gh api` の `pulls/<n>/merge` と、既定のブランチへの `git push` |
+| guard_bash.py | task-done | 止める・確認 | `backlog task edit <id> -s Done` で、ブランチ名にidを持つPRがMERGEDでなければ止め、PRが無いか引けなければ確認を求める |
+| guard_gate.py | gate-background | 止める | `dev:gate` を `run_in_background: true` で起動する |
+| guard_gate.py | gate-input | 止める | 起動のpromptに、gitの作業ツリーの絶対パスと通常のファイルの絶対パスが無い |
+| guard_gate.py | gate-head・gate-body | 止める | originがgithub.comで今のブランチのPRを引けたとき、作業ツリーのHEADがPRのheadと違うか、promptのファイルのどれもPRの本文と同じ内容でない |
+| guard_gate.py | gate-report | 止める | 報告の「## 判定」の3行・見出しの順・指摘の `<ファイル>:<行>`・空の節の「なし」・「## 作業の置き場所」の行・判定の語と指摘の件数・`- 点検:` の行とCodexの段の記録・Codexの段の起動の後の `claude-findings.md` の変更のどれかが違う。同じゲートを2回止めた後は通す |
+| guard_gate.py | gate-tree | 知らせる | 報告の時点の作業ツリー(`git status --porcelain`・HEAD・refs・worktreeの一覧)が、起動の時点の控えと違う |
+| guard_dive_tools.py | skip-first | 知らせる | Backlog.mdが初期化されていないとき、統括が起票を飛ばす文を会話の記録に書く前にツールを呼ぶ。知らせるのは1回だけで、会話の記録が無いときは見ない。同じ応答でツールより前に書いた文が、ツールの実行前の記録にまだ無いことがあるため止めない |
+| guard_dive_tools.py | domain-write | 確認 | Write・Edit・MultiEditの書く先が、gitのルートの `docs/domain/` の下にある |
+| guard_dive_tools.py | domain-unread・standards-unread・task-unlinked | 知らせる | 統括の最初の書き込みのとき、`docs/domain/README.md` を読んでいない、スキルの一覧にある標準と流行のスキルを読んでいない、Backlog.mdが使えるのにIn Progressのタスクが無い |
+| record_dive.py | notes-milestone | 知らせる | 結びつけたタスクがあり、ブランチを切った・PRを作った・マージした後に、同じコマンドで `--append-notes` していない |
+| guard_dive_reply.py | gate-inspect | 止める | ゲートが「マージ可」を返した後の最初の応答に、判定の `- 点検:` の行が無い。止めるのは1回だけである |
+| guard_dive_reply.py | task-announce・skip-final・gate-missing | 知らせる | 結びつけた後の最初の応答にタスクのidが無い、未初期化のセッションの応答に起票を飛ばす文が無い、PRを作った後にゲートを起動しないまま応答を終える |
+
+`guard_bash.py` の検査は、コマンドを `shell_words.py` で単純コマンドに読み、先頭の `cd` を追った作業ディレクトリで判定する。本文のファイルは `guard_session_url.py` と同じく読む。`gh pr view`・`gh pr list` はPRを照らす検査(gate-head・gate-body・task-done)のときだけ走らせ、失敗すれば通すか確認を求める。脅威の範囲は `merge_gate.py` と同じで、hookを避けるために組んだコマンドは範囲の外とする。
 
 `guard_next_line.py`(Stop)は、respond 3.2(読み手に求める行動を末尾に分けて書く)の「次:」の行を検査する。「次:」の行は3.2では任意である。検査するのは、コードフェンスの外にある最後の空でない行が「次:」で始まるときだけである。止めるのは「案A」「B案」「第2案」「(a) か (b)」のように記号で名付けた案を選ばせる形である。記号は前の本文を読んだ読み手にしか意味が通らないため、選択肢ごとに中身を書いた「次:」の行を返し直させる。インラインコード・URL・パス・ファイル名の中の記号と、「案3件」のように数の後に助数詞が続く語は止めない。
 
@@ -225,6 +275,49 @@ CLIが3秒以内に応答しないときと、出力が想定の形でないと�
 - コミットSHAは対象にしない。
 - 環境変数を渡さない `claude -p` では、当たった応答の後の続きの応答が結果になる。`-p` は最後の応答だけを結果として出すためである。
 
+`guard_response_form.py`(Stop)は、respondの3.1(最初の行に答えを書く)・3.2(読み手に求める行動を末尾に分けて書く)・3.5(事実と見立てを分ける)・3.6(識別子に名前を添える)・3.8(意味が通る文で書く)・3.9(敬体で書く)のうち、形だけで決まる部分を応答の後に検査する。どの型も、引用・他者へ送る文の下書き・ほかのスキルが定めた文言に規則どおりの形で出うるので、止めずに知らせる。検出するのは次の7つの型である。
+
+| 型 | 当てるもの | 続き |
+| :-- | :-- | :-- |
+| 締めの申し出 | フェンスの外の最後の空でない行の「お気軽に」「ご不明な点」「何かあれば〜ください」「他に〜あれば」 | 結果の文か行動の段落を末尾として書かせる |
+| 根拠の無い推定 | 「推定します」のうち、同じ文にも直後の文にも「根拠」が無いもの | 根拠の文を書かせる |
+| URLの区切り | URLの直前か続きに、日本語の文字か全角の記号が付くもの。Markdownのリンクの宛先と `<URL>` は除く | URLの前後を空白で区切った行を書かせる |
+| 前置き | 最初の行の先頭の「了解」「承知」「わかりました」「かしこまりました」「まず考え」 | 次の応答から従わせる |
+| 挨拶と感情の語 | 最初の行の先頭の挨拶と、地の文の「おっと」 | 次の応答から従わせる |
+| 常体の文末 | 箇条・表・引用・括弧の外の地の文で、句点の前が常体(る・た・だ・い・う・ず)で終わる文。応答詞だけの文(「はい。」「推奨: はい。」)は除く | 次の応答から従わせる |
+| 二重敬語 | 地の文の「させていただ」「おっしゃられ」 | 次の応答から従わせる |
+
+表示した本文は続きで消せないので、最初の行と本文全体の型は、この応答を書き直させず次の応答から従わせる。直す点が無ければ何も書かせない。コードフェンスの中・`>` の引用の行・インラインのコード・「」『』の中は検査しない。`stop_hook_active`・`DEV_SKILLS_BUILD_ITERATION`・読めない入力・想定外の例外の扱いは `guard_reader_context.py` と同じである。
+
+次は検出の範囲の外である。
+
+- 箇条の項目の常体の文(手順の文)は数えない。会話の記録で、箇条の手順の文に当てると当たる応答が多かったためである。
+- 英字・数字と日本語の間の半角スペース(3.8)と、PRとissueの完全なURL(3.6)は検査しない。会話の記録の最後の応答32件に当てると、それぞれ3件(9.4%)に当たり、知らせるたびに続きの応答が1つ増えるためである。
+- 依頼の復唱・計画・本文の言い直し・余談・丁寧語を基本にすることは、形で決まらないので検査しない。
+
+`check_adopted.py`(Stop)は、design-uiとtoolingの1.の4.(採用した道具と根拠の報告)と2.(主流から外れるときの決まり)の報告の形を検査する。hookはスキルのfrontmatterの `hooks` に登録するので、そのスキルを読んだ後のStopでだけ動き、スキルを使わないセッションでは動かない。2つのプラグインは同じバイト列の写しを持ち(`tests/test_shared_hooks.py`)、引数で自分のスキルの名前を受け取る。両方を読んだセッションでは、同じ指摘を2回出さないよう、design-uiの写しは何もしない。検出する型と条件は次のとおりで、どれも知らせるだけで止めない。
+
+| 型 | 条件 |
+| :-- | :-- |
+| 道具の行の形 | 応答の `採用した道具と根拠:` の下の行が `- <道具>: <根拠>` の形でないか、下に行が無い |
+| 主流の行の形 | 根拠が「主流は」で始まる行が `主流は <道具>(<URL>)。<理由>` の形でない。toolingの写しだけが見る |
+| 根拠の種類 | 根拠が、URL・作業のディレクトリ(`cwd`)から見えるパス・決まった語(`プラットフォームの標準の要素`・`標準ライブラリ`・`公式の道具`)のどれでもない |
+| 開いていないURL | 根拠のURLが、セッション(サブエージェントの記録を含む)の成功した調べる呼び出し(WebSearch・WebFetch・MCPのWebと文書の道具・`curl` などのBash)の入力にも結果にも無い。MCPは道具の名前の最後の区切りで決め、メール・ファイル・予定を探す道具は数えない |
+| 既存に従った文 | 根拠がリポジトリのファイルの行があるのに `既存の道具と書き方に従った` が無い |
+| 宣言の無い根拠 | 根拠のファイルに、行の道具の名前の英字の語が1つも無い |
+| 調べられない文 | 調べる呼び出しをしてすべて失敗したのに `主流を調べられなかったため、既存の道具と書き方に従った` が無いか、成功したのにその文がある |
+| 写していない行 | このターンに届いたサブエージェントの報告(Agentの結果・報告の通知)にある見出しか決まった文が応答に無い |
+| 書いていない報告 | このターンでスキルを読み、ファイルを書いたのに、応答に見出しもスキルの名前(対象外とした理由)も無い |
+| 足した依存 | セッションの調べる呼び出しがすべて失敗したのに、このターンで依存を追加するコマンド(`go get`・`npm install <名前>` など)を実行したか依存の宣言のファイルを書いた。調べる呼び出しの無い作業(既存の道具や本人の名指しに従う作業)と、道具の全体へのインストール(`npm i -g`・`--global`)は数えない |
+
+ターンは、会話の記録(`transcript_path`)の最後の本人の発言かサブエージェントの報告の通知より後である。サブエージェントが実行中のときは、統括の報告はまだ先なので、写していない行と書いていない報告は検査しない。frontmatterのhookはスキルを読んだ後のターンでも動き続けるため、見出しの無い応答を検査する型は、スキルを読んだかサブエージェントの報告が届いたそのターンに限る。
+
+次は検出の範囲の外である。
+
+- サブエージェントだけがスキルを読んだとき、統括の応答は検査しない。hookは統括がスキルを読んだときに登録される。diveでは、devのstandardsの1.が統括にすべての有効なスキルを読ませる。
+- 標準のプラグイン(secure・a11y・http-api・observe)のスキルの対象外の報告は検査しない。
+- 登録所に問い合わせて保守の止まった候補を除くこと(1.の3.)は検査しない。
+
 `inspect_write.py`(PostToolUse)は、Write・Edit・MultiEditで書いた `.md` のうち、日本語の文字を1字でも含むファイルを検査する。`plugins/doc/skills/write/scripts/lint.py` を同じプロセスでimportして呼ぶので、`uv` も別のプロセスも使わない。`lint.py` は次の2つのカテゴリを検出する。
 
 - `phrase`: 語のカタログ(`plugins/doc/skills/write/scripts/forbidden_phrases.json`)の語。活用形も照合する。
@@ -236,13 +329,13 @@ CLIが3秒以内に応答しないときと、出力が想定の形でないと�
 
 `inspect_write.py` は、Write・Edit・MultiEditで書いたファイルが `.svg` か `.mmd` で、同じディレクトリに同じbasenameの `.mmd` と `.svg` がそろっていれば、`plugins/doc/skills/draw-diagram/scripts/render.py` を引数なし(`--form`・`--pair` なし)の別のプロセスで走らせる。対の片方しか無いとき(`.mmd` を先に書いたときなど)は走らせない。`render.py` がexit 1で終われば、1行目にSVGのファイル名と止める指摘の件数、続いて指摘を5件まで1件1行で書き、残りの件数と注意の件数は全件を表示するコマンドと一緒に書く。exit 0のときは、注意の行があっても何も返さない。注意の行は、モデルが手順どおり `render.py` を走らせたときに読む。
 
-次のいずれかに当たると、検査と注入のhooksと `guard_next_line.py`・`guard_reader_context.py` は書き込みと完了を止めずに素通しする。
+次のいずれかに当たると、検査と注入のhooksと `guard_next_line.py`・`guard_reader_context.py`・`guard_response_form.py`・`check_adopted.py` は書き込みと完了を止めずに素通しする。
 
 - 書き込んだファイルが読めないか、語のカタログが読めない。
 - 検査対象の条件(ツール・拡張子・日本語の文字)を満たさない。
 - `plugins/respond/skills/respond/SKILL.md` が読めない(SessionStartは何も注入しない)。
 - `inject_reread_notes.py` がbacklogの一覧を取れない(何も注入しないか、一覧なしの指示を注入する)。
-- `guard_next_line.py` か `guard_reader_context.py` がStopの入力を読めない、または想定外の例外で終了した。
+- `guard_next_line.py`・`guard_reader_context.py`・`guard_response_form.py`・`check_adopted.py` がStopの入力を読めない、または想定外の例外で終了した。`check_adopted.py` は会話の記録を読めなければ、応答の中だけで決まる型を検査する。
 
 検査が発火しているかは、カタログに登録した語を含むMarkdownを書いて警告が返ることで確認する。
 
@@ -276,9 +369,11 @@ plugins/<標準>/         # 標準のプラグイン secure・a11y・http-api・
   .claude-plugin/      # プラグインのマニフェスト plugin.json
   skills/<標準>/        # 準拠する標準と、準拠と言うために確認することを書いた SKILL.md
   LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク
-plugins/<流行>/         # 流行のプラグイン design-ui・tooling(2 つとも同じ構成。marketplace.json の source)
+plugins/<流行>/         # 流行のプラグイン design-ui・tooling(tests/ のほかは同じ構成。marketplace.json の source)
   .claude-plugin/      # プラグインのマニフェスト plugin.json
-  skills/<流行>/        # 主流を調べる手順と主流から外れるときの決まりだけを書いた SKILL.md
+  skills/<流行>/        # 主流を調べる手順と主流から外れるときの決まりだけを書いた SKILL.md(frontmatter に報告の検査の hook)
+  hooks/               # 報告の検査の hook のスクリプト check_adopted.py(2 つのプラグインで同じバイト列)
+  tests/               # tooling だけ。check_adopted.py の unittest の単体テスト(design-ui の写しの動きも確かめる)
   LICENSE・CREDITS.md   # ルートの同名のファイルへのシンボリックリンク
 scripts/sync_pstack.py # 上流の pstack を plugins/dev/pstack/ に同期するスクリプト
 scripts/pstack-patches/ # 同期のスクリプトが上流の pstack に当てるパッチ(上流の 1 ファイルに 1 パッチ)

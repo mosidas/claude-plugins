@@ -6,6 +6,11 @@
 `claude.ai/code/session_` の URL か `Claude-Session:` の行があれば、実行させずに止める。
 `Co-Authored-By` と `Generated with` の行は止めない。
 
+本文ファイルのパスの変数は、同じコマンドでオプションより前に直書きの値を代入したもの(`S=/tmp/x`)を
+先に、環境変数を後に展開する。実行前に読めない本文ファイルは、同じコマンドでオプションより前に
+`cat > パス <<'EOF'` か `cat <<'EOF' > パス` で書いたものに限り通す。その本文はコマンド文字列にあり、
+コマンドの検査が読み終えているためである。
+
 入出力の契約:
   標準入力  PreToolUse の JSON(`tool_name`・`tool_input.command`・`cwd` を読む)。環境の符号化
             (`PYTHONIOENCODING`・ロケール)に依らず UTF-8 のバイト列として読み、UTF-8 の JSON
@@ -35,41 +40,104 @@ FORBIDDEN_RE = re.compile(r"claude\.ai/code/session_|claude-session\s*:", re.I)
 FILE_RE = re.compile(
     r"\"[^\"]*\"|'[^']*'|(?:^|\s)(?:-F|--file|--body-file)(?:=|\s+)(\"[^\"\n]*\"|'[^'\n]*'|[^\s;&|)]+)"
 )
+# 単純コマンドの先頭で、値を直書きで代入した変数(`S=/tmp/x`)。展開を含む値(`$(mktemp)`)は解決できないので読まない
+ASSIGN_RE = re.compile(
+    r"(?:^|[;&|(\n])[ \t]*(?:export[ \t]+)?([A-Za-z_]\w*)=('[^'\n]*'|\"[^\"$`\\\n]*\"|[^\s;&|()<>$`'\"\\]+)(?=[\s;&|)]|$)"
+)
+VAR_RE = re.compile(r"\$\{(\w+)\}|\$(\w+)")
+# 作業の場所を変える語。相対パスの本文ファイルは、書いた場所と読む場所が違いうる
+MOVE_RE = re.compile(r"\b(?:cd|pushd|popd)\b|\s-C\s")
+# 本文ファイルを書くヒアドキュメント。`cat > パス <<区切り` と `cat <<区切り > パス` の 2 つの順を読む
+TARGET = r"(?P<target>\"[^\"\n]*\"|'[^'\n]*'|[^\s;&|()<>]+)"
+DELIMITER = r"<<(?P<dash>-?)[ \t]*(?P<quote>['\"]?)(?P<delimiter>\w+)(?P=quote)"
+HEREDOC_RES = (
+    re.compile(rf"\bcat[ \t]+(?P<op>>>|>\|?)[ \t]*{TARGET}[ \t]+{DELIMITER}[^\n]*\n"),
+    re.compile(rf"\bcat[ \t]+{DELIMITER}[ \t]*(?P<op>>>|>\|?)[ \t]*{TARGET}[^\n]*\n"),
+)
 
 DETECTED = (
     "コミットメッセージ・PR 本文から Claude-Session の行と claude.ai/code/session_ の URL を消して"
     "実行し直す(検出箇所: {where})。"
 )
-UNREADABLE = "本文ファイル {path} を読めないため止めた。ファイルを先に作り、絶対パスで渡して実行し直す。"
+UNREADABLE = (
+    "本文ファイル {path} を読めないため止めた。ファイルを先に作るか、同じコマンドで `cat > パス <<'EOF'` で書き、"
+    "同じパスを渡して実行し直す。"
+)
 FAILED = "セッション URL の検査が失敗したため止めた({name})。"
 
 
-def body_files(command: str, cwd: str) -> list[Path]:
-    """`-F`・`--file`・`--body-file` で渡した本文ファイルのパスを返す(`-` は標準入力なので除く)。"""
+def unquote(word: str) -> str:
+    return word[1:-1] if word[:1] in "\"'" else word
+
+
+def body_files(command: str, cwd: str) -> list[tuple[str, int, bool, Path]]:
+    """`-F`・`--file`・`--body-file` で渡した本文ファイルの (書かれたままのパス, オプションの位置, 相対パスか, パス) を返す。
+
+    `-` は標準入力なので除く。パスの変数は、オプションより前で直書きの値を代入したものを先に、環境変数を後に展開する。
+    """
     # 対象のコマンドより前の `-F`(`grep -F 'git commit'` など)は別のコマンドのオプションなので読まない。
     start = min(m.start() for m in (COMMIT_RE.search(command), PR_RE.search(command)) if m)
-    paths = []
+    files = []
     for match in FILE_RE.finditer(command):
         raw = match.group(1)
         if not raw or match.start() < start:
             continue
-        if raw[0] in "\"'":
-            raw = raw[1:-1]
+        raw = unquote(raw)
         if raw == "-":
             continue
-        path = Path(os.path.expanduser(os.path.expandvars(raw)))
-        paths.append(path if path.is_absolute() else Path(cwd) / path)
-    return paths
+        values = {m.group(1): unquote(m.group(2)) for m in ASSIGN_RE.finditer(command, 0, match.start())}
+        text = VAR_RE.sub(lambda m: values.get(m.group(1) or m.group(2), m.group(0)), raw)
+        path = Path(os.path.expanduser(os.path.expandvars(text)))
+        files.append((raw, match.start(), not path.is_absolute(), path if path.is_absolute() else Path(cwd) / path))
+    return files
+
+
+def written_by_heredoc(command: str, raw: str, before: int, relative: bool) -> bool:
+    """位置 before より前で、ヒアドキュメントが本文ファイル raw の中身の全部を書いたかを返す。
+
+    ヒアドキュメントの本文はコマンド文字列にあり、コマンドの検査が読み終えている。次のときは本文がファイルの
+    中身の全部と言えないので False を返す: 追記(`>>`)、区切りの語を引用符で囲まず本文に展開(`$`・`` ` ``・`\\`)
+    がある、書いた後から before までに同じパスがまた現れる(別の処理が書き換えうる)、相対パスで、書いてから
+    before までに `cd`・`pushd`・`popd`・`-C` がある(書いた場所と読む場所が違いうる)。
+    """
+    for pattern in HEREDOC_RES:
+        for match in pattern.finditer(command, 0, before):
+            if match.group("op") == ">>" or unquote(match.group("target")) != raw:
+                continue
+            end = heredoc_end(command, match.end(), match.group("delimiter"), bool(match.group("dash")))
+            if end is None or end > before or raw in command[end:before]:
+                continue
+            if relative and MOVE_RE.search(command, match.start(), before):
+                continue
+            if not match.group("quote") and re.search(r"[$`\\]", command[match.end() : end]):
+                continue
+            return True
+    return False
+
+
+def heredoc_end(command: str, start: int, delimiter: str, strip_tabs: bool) -> int | None:
+    """位置 start から始まるヒアドキュメントの、区切りの行の次の位置を返す。区切りの行が無ければ None。"""
+    pos = start
+    while pos < len(command):
+        end = command.find("\n", pos)
+        end = len(command) if end < 0 else end
+        line = command[pos:end]
+        if (line.lstrip("\t") if strip_tabs else line) == delimiter:
+            return end
+        pos = end + 1
+    return None
 
 
 def find_violation(command: str, cwd: str) -> str | None:
     """止める理由を返す。混入が無ければ None。"""
     if FORBIDDEN_RE.search(command):
         return DETECTED.format(where="コマンド")
-    for path in body_files(command, cwd):
+    for raw, at, relative, path in body_files(command, cwd):
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
+            if written_by_heredoc(command, raw, at, relative):
+                continue
             return UNREADABLE.format(path=path)
         if FORBIDDEN_RE.search(text):
             return DETECTED.format(where=path)
