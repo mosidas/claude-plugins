@@ -4,7 +4,7 @@ Claude Codeの9つのプラグイン(dev・doc・respondと、標準のプラグ
 
 devは、開発作業で使うスキルとサブエージェントを提供し、`/dev:dive` の起動時にBacklog.mdの状態とbacklog・GitHub flowとの連携の層とドメインの層を注入し、会話の要約の後にIn ProgressのタスクのNotesを読み直す指示を注入し、コミットとPR本文のセッションURLを拒否するhooksも提供する。ゲート(gate)の判定を記録し、`gh pr merge` の前にゲートの記録と照合するhookもある。
 
-docは、文書と図を書くスキルを提供し、日本語の `.md` を書き込むたびにslopの候補を検査し、`.svg`・`.mmd` の対を書き込むたびに `render.py` で検査して、警告を返すhookも提供する。
+docは、文書と図を作るスキルを提供する。文書のスキルは、種類ごとの工程と、codexとagyによるレビューを持つ。日本語の `.md` を書き込むたびにslopの候補を検査し、`.svg`・`.mmd` の対を書き込むたびに `render.py` で検査して、警告を返すhookも提供する。
 
 respondは、会話の応答の形を定めるスキルrespondを提供し、セッション開始時にその本文を注入するhookも提供する。応答の最後の「次:」の行が記号で名付けた案を選ばせるときに完了を止めるhookもある。応答に読み手が持たない文脈に頼る語(番号だけの並び・名前の無い識別子・調べた範囲の無い否定の断定)があれば、同じターンの続きの応答で直させるhookもある。応答の書き出し・末尾・文体・見立て・URLの形(前置き・締めの申し出・挨拶・常体の文末・二重敬語・根拠の無い推定・日本語に付いたURL)が規則から外れていれば知らせるhookもある。
 
@@ -22,7 +22,7 @@ respondは、会話の応答の形を定めるスキルrespondを提供し、セ
 | `domain` | dev | スキル | 対象リポジトリの `docs/domain/` に本人が書いたドメインの用語と規則に従わせる層。読む・従う・新しい用語と状態と規則を本人に聞く・コードと文書の食い違いの扱い・サブエージェントへの渡し方を持つ。自動では読み込まれず、`/dev:dive` の起動時にhookが本文を注入する |
 | `standards` | dev | スキル | 標準のプラグイン(secure・a11y・http-api・observe)と流行のプラグイン(design-ui・tooling)のスキルのうち、セッションのスキルの一覧にある(有効な)ものだけをdiveの統括に読ませ、書くサブエージェントにも渡させる標準と流行の層。自動では読み込まれず、`/dev:dive` の起動時にhookが本文を注入する |
 | pstackの49スキル・`poteto-agent`・`comment-sicko` | dev | スキル・サブエージェント(`plugins/dev/pstack/`) | 上流のpstackから英語の本文のまま取り込んだ原則ごとのスキル・状況スキルと、diveとno-commentsが起動するサブエージェント。スキルは自動では読み込まれず、diveが手順の中で読むか、`/dev:<名前>` で呼んだときに働く。取り込み方と見送ったスキルは6.3.(pstackの同期)にある |
-| `write` | doc | スキル | 日本語の文書の依頼を受ける入口。3つの原則(読み手を決める・結論から書く・根拠の範囲で書く)、lint(`scripts/lint.py`)の実行、テンプレートの探し方(利用側のリポジトリが示す場所)、別のエージェントによる推敲を定める |
+| `write` | doc | スキル | 日本語の文書の依頼を受ける入口。3つの原則(読み手を決める・結論から書く・根拠の範囲で書く)と、種類の決定から骨組みの合意・執筆・lint(`scripts/lint.py`)・レビュー(`scripts/review.py`)・反映までの共通の工程を定める。種類ごとの `playbooks/`(レポート・推敲)は、共通の工程に追加することとレビューの重点だけを持つ |
 | `draw-diagram` | doc | スキル | 説明のための図をmermaid(`.mmd`)とSVGの対で作る手順。記法と描き方(`references/`)と、対応を照合し書式を検査する `scripts/render.py` を持つ |
 | `write-page` | doc | スキル | HTMLで配布する1ページの説明資料の依頼で起動し、資料の作り方の工程を本文に持つ。HTML固有の規則(`references/html.md`)と、生成したHTMLと図の閲覧ページを検査して撮る `scripts/check_html.py` を持ち、本文の検査は `write` のlint、図は `draw-diagram` を使う |
 | `respond` | respond | スキル | 会話の応答を、読み手が行動できる形に組み立てる規範 |
@@ -67,6 +67,7 @@ design-uiとtoolingのhookはスキルのfrontmatterに登録するので、そ�
 ## 2. 前提
 
 - `python3` が使えること。hooksと `lint.py` は標準ライブラリだけで動く。
+- writeが使う `plugins/doc/skills/write/scripts/review.py` は、文書と素材の写しをcodex(Codex CLI)とagy(Antigravity CLI)に渡し、並行でレビューさせる。使う道具は `PATH` にあるかだけで決め、無いものは省く。文書と素材の本文は、それぞれのサービスに送られる。どちらも無い環境では、Claudeの別のエージェントに渡す課題のファイルを出力する。
 - draw-diagramが使う `plugins/doc/skills/draw-diagram/scripts/render.py` によるPNG出力はGoogle Chromeを必要とする(パスは環境変数 `CHROME_BIN` で変更できる)。Chromeが無い環境では `--png` を付けずに実行し、照合と検査だけを行う。Claude Codeのサンドボックス内ではChromeが起動できないため、PNG出力はサンドボックス外で実行する。
 - write-pageが使う `plugins/doc/skills/write-page/scripts/check_html.py` は、表示の検査と撮影にGoogle Chromeを、埋め込んだJavaScriptの構文の検査にNode.jsを使う(Chromeのパスは `CHROME_BIN` で変更できる)。どちらかが無い環境では、その検査を行わなかったことを `注意:` の行で知らせ、残りの検査を行う。
 - diveのBabysitとShippingのplaybookが使うPRの見張り(`plugins/dev/pstack/skills/dive/scripts/watch-pr/watch-pr`)はBunを必要とし、初めて実行するときに `bun install --frozen-lockfile` で依存のcommanderを取得する。Bunが無い環境では `env: bun: No such file or directory` を表示し、終了コード127で止まる。そのときは見張りの代わりに `gh pr checks <番号> --watch` と `gh pr view <番号>` でCIとレビューの状態を読む。
